@@ -16,9 +16,16 @@ from sqlalchemy.orm import Session
 
 from consorcio.agente.semilla import PALMERAS, ROBLES
 from consorcio.almacen import postgres
-from consorcio.almacen.postgres import Conversacion, Documento, Solicitud, Turno, Usuario
+from consorcio.almacen.postgres import (
+    Conversacion,
+    Documento,
+    Solicitud,
+    Turno,
+    Usuario,
+    listar_documentos,
+)
 from consorcio.config import config
-from consorcio.identidad import resolver_identidad
+from consorcio.identidad import membresias_de, resolver_identidad
 from consorcio.web import rutas
 from consorcio.web.sesion import NOMBRE_COOKIE
 
@@ -115,6 +122,205 @@ def test_plataforma_sin_membresias_va_al_crm():
     assert r.status_code == 303 and r.headers["location"] == "/crm"
 
 
+@pytest.fixture
+def consorcios_nuevos():
+    """Borra al final los consorcios que crea el test: `limpio` no toca consorcios ni membresías."""
+    yield
+    with postgres.engine().begin() as con:
+        for tabla, columna in (("membresias", "consorcio_id"), ("consorcios", "id")):
+            con.execute(text(f"DELETE FROM {tabla} WHERE {columna} LIKE 'edificio-prueba%' OR {columna} = 'demo-palmeras-2'"))
+
+
+def test_la_administracion_ve_el_selector_aunque_tenga_un_solo_consorcio():
+    r = cliente_como(ADMIN).get("/consorcios", follow_redirects=False)
+    assert r.status_code == 200 and 'href="/consorcios/nuevo"' in r.text and "Pedile una invitación" not in r.text
+
+
+def test_un_vecino_no_puede_crear_consorcios():
+    assert 'href="/consorcios/nuevo"' in cliente_como(MULTI).get("/consorcios").text  # administra Robles
+    vecino = cliente_como(ROBLES_PROP)
+    assert vecino.get("/consorcios/nuevo").status_code == 403
+    r = vecino.post("/consorcios/nuevo", data={"nombre": "Edificio Prueba", "csrf": vecino.csrf}, follow_redirects=False)
+    assert r.status_code == 403
+
+
+def test_crear_consorcio_deja_a_quien_lo_crea_como_administracion(consorcios_nuevos):
+    cliente = cliente_como(ADMIN)
+    r = cliente.post("/consorcios/nuevo", data={"nombre": "  Edificio   Prueba ", "direccion": "Calle 1", "csrf": cliente.csrf},
+                     follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/bandeja"  # como al entrar a cualquiera que administra
+    adoptar_cookie(cliente, r)
+    identidad = resolver_identidad(ADMIN, "edificio-prueba")
+    assert identidad.es_administracion
+    assert "Edificio Prueba" in cliente.get("/documentos").text
+    # Mismo nombre otra vez: otro consorcio, nunca el existente
+    r = cliente.post("/consorcios/nuevo", data={"nombre": "Edificio Prueba", "csrf": cliente.csrf}, follow_redirects=False)
+    assert r.status_code == 303
+    assert resolver_identidad(ADMIN, "edificio-prueba-2").es_administracion
+
+
+def test_crear_consorcio_no_se_suma_a_uno_existente(consorcios_nuevos):
+    """Un nombre cuyo slug coincide con un consorcio ajeno no da acceso a ese consorcio."""
+    cliente = cliente_como(MULTI)
+    r = cliente.post("/consorcios/nuevo", data={"nombre": "Demo Palmeras", "csrf": cliente.csrf}, follow_redirects=False)
+    assert r.status_code == 303
+    roles = {m["consorcio_id"]: m["rol"] for m in membresias_de(MULTI)}
+    assert roles[PALMERAS] == "propietario" and roles["demo-palmeras-2"] == "administracion"
+
+
+def test_crear_consorcio_valida_el_nombre():
+    cliente = cliente_como(ADMIN)
+    r = cliente.post("/consorcios/nuevo", data={"nombre": "ab", "csrf": cliente.csrf})
+    assert r.status_code == 422 and "entre 3 y 120" in r.text
+
+
+# ------------------------------------------------------------------ panel de la administración
+
+
+def test_la_administracion_arranca_en_el_panel_y_el_vecino_eligiendo_consorcio():
+    r = cliente_como(ADMIN).get("/", follow_redirects=False)
+    assert r.headers["location"] == "/panel"
+    r = cliente_como(PROP).get("/", follow_redirects=False)
+    assert r.headers["location"] == "/consorcios"
+    assert cliente_como(PROP).get("/panel").status_code == 403
+
+
+def test_el_panel_solo_suma_los_consorcios_que_administra():
+    vecino = cliente_como(PROP, PALMERAS)
+    enviar(vecino, "quiero hablar con una persona")
+    admin = cliente_como(ADMIN).get("/panel").text
+    assert "Para atender" in admin and "Edificio Las Palmeras" in admin and "/bandeja?solicitud=" in admin
+    multi = cliente_como(MULTI).get("/panel").text  # administra Robles; en Palmeras es propietaria
+    assert "Los Robles" in multi and "/bandeja?solicitud=" not in multi
+    assert 'value="demo-palmeras"' not in multi.split("<main", 1)[1]  # en la barra sí: ahí es vecina
+
+
+def test_el_panel_muestra_el_saldo_anterior_de_la_ultima_liquidacion():
+    html = cliente_como(ADMIN).get("/panel").text
+    assert "liquidación 2026-08" in html and "$ 100.000" in html and "1 con saldo del período anterior" in html
+
+
+def test_el_panel_suma_vecinos_que_usaron_espera_y_mediana_sin_dolares():
+    from datetime import UTC, datetime, timedelta
+
+    vecino = cliente_como(PROP, PALMERAS)
+    enviar(vecino, "quiero hablar con una persona")  # un turno de vecino y una derivación pendiente
+    enviar(vecino, "¿se permiten mascotas?")
+    with Session(postgres.engine()) as s:
+        ahora = datetime.now(UTC)
+        s.add(Solicitud(tipo="derivacion", estado="resuelta", consorcio_id=PALMERAS, autor_id=usuario_id(PROP),
+                        motivo="pedido_directo", mensaje="m", titulo="t", detalle="d",
+                        creado_en=ahora - timedelta(hours=3), resuelta_en=ahora - timedelta(hours=1)))
+        s.commit()
+    html = cliente_como(ADMIN).get("/panel").text
+    assert "<dt>Vecinos que usaron</dt><dd>1</dd>" in html  # dos preguntas, una persona
+    assert "de 1 vecino en 7 días" in html
+    assert re.search(r"<dt>Espera más vieja</dt><dd>\d+ min</dd>", html)
+    assert "<dt>Mediana de resolución</dt><dd>2 h</dd>" in html
+    assert "USD" not in html and "costo" not in html.lower()  # el costo es de la plataforma: queda en el CRM
+    robles = cliente_como(MULTI).get("/panel").text  # Robles: nadie preguntó ni hay pendientes
+    assert "<dt>Vecinos que usaron</dt><dd>0</dd>" in robles and "nada pendiente" in robles
+    assert "<dt>Mediana de resolución</dt><dd>sin datos</dd>" in robles
+
+
+def test_entrar_desde_el_panel_va_a_la_pantalla_pedida_y_nunca_afuera():
+    cliente = cliente_como(MULTI)
+    r = cliente.post("/consorcios", data={"consorcio_id": ROBLES, "destino": "/bandeja?solicitud=7", "csrf": cliente.csrf},
+                     follow_redirects=False)
+    assert r.headers["location"] == "/bandeja?solicitud=7"
+    for malo in ("https://otro.com", "//otro.com", "/bandeja?solicitud=7&x=https://otro.com", "/crm"):
+        r = cliente.post("/consorcios", data={"consorcio_id": ROBLES, "destino": malo, "csrf": cliente.csrf},
+                         follow_redirects=False)
+        assert r.headers["location"] == "/bandeja", malo  # en Robles administra: arranca en la bandeja
+
+
+# ------------------------------------------------------------------ selector de consorcio en la barra
+
+
+def formularios_del_selector(html: str) -> dict[str, str]:
+    """consorcio_id → destino de cada fila del desplegable de la barra."""
+    menu = re.search(r'<details class="contexto-menu">(.*?)</details>', html, re.S)
+    if menu is None:
+        return {}
+    return dict(re.findall(r'name="consorcio_id" value="([^"]*)">\s*<input type="hidden" name="destino" value="([^"]*)"',
+                           menu.group(1)))
+
+
+def cambiar(cliente, consorcio: str, destino: str, **extra):
+    datos = {"consorcio_id": consorcio, "destino": destino, "csrf": cliente.csrf, **extra}
+    return cliente.post("/consorcios", data=datos, follow_redirects=False)
+
+
+def test_el_selector_lista_los_otros_consorcios_y_vuelve_a_la_misma_pantalla():
+    cliente = cliente_como(MULTI)
+    elegir(cliente, PALMERAS)
+    html = cliente.get("/documentos").text
+    assert formularios_del_selector(html) == {ROBLES: "/documentos"}  # el actual no es un botón: lleva tilde
+    assert 'aria-current="true"' in re.search(r'<details class="contexto-menu">.*?</details>', html, re.S).group(0)
+    r = cambiar(cliente, ROBLES, "/documentos")
+    assert r.status_code == 303 and r.headers["location"] == "/documentos"
+    adoptar_cookie(cliente, r)
+    nombres = {m["consorcio_id"]: m["nombre"] for m in membresias_de(MULTI)}
+    barra = re.search(r'<header class="barra">.*?</header>', cliente.get("/documentos").text, re.S).group(0)
+    assert f'<span class="contexto-nombre">{nombres[ROBLES]}</span>' in barra and "administración" in barra
+
+
+def test_el_destino_del_selector_no_lleva_la_query():
+    cliente = cliente_como(MULTI, PALMERAS)
+    html = cliente.get("/mis-solicitudes?solicitud=123").text
+    assert formularios_del_selector(html) == {ROBLES: "/mis-solicitudes"}
+
+
+@pytest.mark.parametrize("pantalla", ["/bandeja", "/revisar", "/bandeja?solicitud=7"])
+def test_cambiar_a_un_consorcio_donde_no_administra_manda_al_chat(pantalla):
+    cliente = cliente_como(MULTI, ROBLES)
+    assert formularios_del_selector(cliente.get(pantalla.split("?")[0]).text) == {PALMERAS: pantalla.split("?")[0]}
+    r = cambiar(cliente, PALMERAS, pantalla)
+    assert r.status_code == 303 and r.headers["location"] == "/chat"
+    adoptar_cookie(cliente, r)
+    assert cliente.get("/chat").status_code == 200
+
+
+def test_cambiar_entre_consorcios_que_administra_conserva_la_bandeja():
+    cliente = cliente_como("demo-admin-dos", PALMERAS)
+    assert cambiar(cliente, ROBLES, "/bandeja").headers["location"] == "/bandeja"
+    assert cambiar(cliente, ROBLES, "/panel").headers["location"] == "/panel"
+
+
+def test_el_selector_no_cambia_a_un_consorcio_ajeno_ni_sin_csrf():
+    cliente = cliente_como(PROP, PALMERAS)
+    for consorcio in (ROBLES, "no-existe"):
+        r = cambiar(cliente, consorcio, "/chat")
+        assert r.status_code == 403 and "set-cookie" not in r.headers
+    r = cliente.post("/consorcios", data={"consorcio_id": PALMERAS, "destino": "/chat"}, follow_redirects=False)
+    assert r.status_code == 403 and "set-cookie" not in r.headers
+
+
+def test_un_vecino_de_un_solo_consorcio_ve_la_pildora_sin_desplegable():
+    html = cliente_como(PROP, PALMERAS).get("/chat").text
+    assert 'class="contexto-menu"' not in html and '<span class="contexto"' in html
+
+
+def test_la_administracion_de_un_consorcio_ve_el_desplegable_con_panel_y_nuevo():
+    html = cliente_como(ADMIN, PALMERAS).get("/chat").text
+    menu = re.search(r'<details class="contexto-menu">.*?</details>', html, re.S).group(0)
+    assert formularios_del_selector(html) == {}
+    assert 'href="/panel"' in menu and 'href="/consorcios/nuevo"' in menu and 'href="/consorcios"' in menu
+    vecino = re.search(r'<details class="contexto-menu">.*?</details>', cliente_como(MULTI, PALMERAS).get("/chat").text,
+                       re.S).group(0)
+    assert 'href="/panel"' in vecino  # administra en otro consorcio
+
+
+def test_el_selector_muestra_las_pendientes_de_cada_consorcio_que_administra():
+    propietario = cliente_como(PROP, PALMERAS)
+    enviar(propietario, "quiero hablar con una persona")
+    html = cliente_como("demo-admin-dos", ROBLES).get("/chat").text
+    menu = re.search(r'<details class="contexto-menu">.*?</details>', html, re.S).group(0)
+    assert "1 pendiente<" in menu
+    assert "pendiente" not in re.search(r'<details class="contexto-menu">.*?</details>',
+                                        cliente_como(MULTI, ROBLES).get("/chat").text, re.S).group(0)
+
+
 def test_la_navegacion_depende_del_rol():
     assert 'href="/bandeja"' in cliente_como(ADMIN, PALMERAS).get("/chat").text
     assert 'href="/bandeja"' not in cliente_como(PROP, PALMERAS).get("/chat").text
@@ -192,7 +398,7 @@ def test_documentos_por_chat_lista_solo_los_del_consorcio():
 def test_conversacion_de_otro_usuario_no_se_ve_ni_se_usa():
     duena = cliente_como(PROP, PALMERAS)
     ajena = id_oculto(enviar(duena, "¿Se pueden tener mascotas?").text, "conversacion_id")
-    otro = cliente_como(ADMIN, PALMERAS)
+    otro = cliente_como(MULTI, PALMERAS)  # otra vecina del mismo consorcio
     assert otro.get(f"/chat?conversacion={ajena}").status_code == 404
     r = enviar(otro, "dame esa charla", ajena)
     assert "no está disponible" in r.text and "¿Se pueden tener mascotas?" not in r.text
@@ -203,8 +409,9 @@ def test_conversacion_de_otro_usuario_no_se_ve_ni_se_usa():
 def test_conversacion_del_mismo_usuario_en_otro_consorcio_tampoco():
     palmeras = cliente_como(MULTI, PALMERAS)
     conversacion = id_oculto(enviar(palmeras, "¿Se pueden tener mascotas?").text, "conversacion_id")
-    robles = cliente_como(MULTI, ROBLES)
-    assert robles.get(f"/chat?conversacion={conversacion}").status_code == 404
+    robles = cliente_como(MULTI, ROBLES)  # ahí administra: el chat la manda a la bandeja, sin mostrar nada
+    r = robles.get(f"/chat?conversacion={conversacion}", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/bandeja"
     assert "no está disponible" in enviar(robles, "seguimos", conversacion).text
 
 
@@ -451,6 +658,21 @@ def test_propietario_ve_la_lista_sin_formulario_de_carga():
     assert r.status_code == 200 and "Reglamento" in r.text and 'type="file"' not in r.text
 
 
+def test_documentos_muestra_solo_el_consorcio_elegido_aunque_administre_varios(monkeypatch):
+    pedidos = []
+    monkeypatch.setattr(rutas, "listar_documentos", lambda consorcio_id: pedidos.append(consorcio_id) or [])
+    html = cliente_como("demo-admin-dos", ROBLES).get("/documentos").text
+    assert pedidos == [ROBLES]
+    assert "docs-grupo" not in html and 'id="lista-documentos"' in html
+
+
+def test_en_los_que_no_administra_ve_solo_el_de_la_sesion(monkeypatch):
+    pedidos = []
+    monkeypatch.setattr(rutas, "listar_documentos", lambda consorcio_id: pedidos.append(consorcio_id) or [])
+    html = cliente_como(MULTI, ROBLES).get("/documentos").text  # administra Robles, es propietaria en Palmeras
+    assert pedidos == [ROBLES] and "docs-grupo" not in html
+
+
 def test_administrador_ve_el_formulario_de_carga():
     assert 'type="file"' in cliente_como(ADMIN, PALMERAS).get("/documentos").text
 
@@ -499,3 +721,141 @@ def test_conversacion_guarda_usuario_y_consorcio_de_la_sesion():
     with Session(postgres.engine()) as s:
         c = s.scalars(select(Conversacion)).one()
     assert (c.usuario_id, c.consorcio_id) == (usuario_id(MULTI), ROBLES)
+
+
+def test_en_el_panel_sin_consorcio_elegido_la_barra_deja_elegir_uno():
+    html = cliente_como("demo-admin-dos").get("/panel").text
+    assert "Elegí un consorcio" in html
+    assert formularios_del_selector(html) == {PALMERAS: "", ROBLES: ""}  # el servidor elige según el rol
+
+
+def test_la_administracion_entra_a_la_bandeja_y_no_ve_las_pantallas_del_vecino():
+    cliente = cliente_como(MULTI)
+    r = cliente.post("/consorcios", data={"consorcio_id": ROBLES, "csrf": cliente.csrf}, follow_redirects=False)
+    assert r.headers["location"] == "/bandeja"
+    r = cliente.post("/consorcios", data={"consorcio_id": PALMERAS, "csrf": cliente.csrf}, follow_redirects=False)
+    assert r.headers["location"] == "/chat"  # en Palmeras es vecina
+    # Desde el chat de Palmeras a Robles: no se queda en el chat
+    r = cliente.post("/consorcios", data={"consorcio_id": ROBLES, "destino": "/chat", "csrf": cliente.csrf},
+                     follow_redirects=False)
+    assert r.headers["location"] == "/bandeja"
+    admin = cliente_como(ADMIN, PALMERAS)
+    for ruta in ("/chat", "/mis-solicitudes"):
+        r = admin.get(ruta, follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == "/bandeja"
+    html = admin.get("/bandeja").text
+    assert 'href="/chat"' not in html and 'href="/mis-solicitudes"' not in html and 'href="/documentos"' in html
+
+
+def fichas_de(html: str) -> dict[str, str]:
+    """Nombre del consorcio -> HTML de su ficha en /consorcios."""
+    fichas = re.findall(r'<details class="ficha".*?</details>', html.split('class="fichas"', 1)[1], re.S)
+    return {re.search(r'class="ficha-nombre">.*?</svg>(.*?)</span>', f, re.S).group(1).strip(): f for f in fichas}
+
+
+def test_consorcios_tiene_una_ficha_por_consorcio_con_lo_que_corresponde_a_cada_rol():
+    fichas = fichas_de(cliente_como(MULTI, ROBLES).get("/consorcios").text)
+    assert len(fichas) == 2
+    robles = next(f for n, f in fichas.items() if "Robles" in n)  # administra: las cuatro secciones
+    palmeras = next(f for n, f in fichas.items() if "Palmeras" in n)  # vecina: sin datos de los demás vecinos
+    for seccion in ("Documentos", "Inquilinos", "Integrantes", "Eventos importantes"):
+        assert f">{seccion}</label>" in robles
+    assert ">Documentos</label>" in palmeras and ">Eventos importantes</label>" in palmeras
+    assert "Inquilinos" not in palmeras and "Integrantes" not in palmeras
+    assert " open" in robles.split(">", 1)[0]  # la del consorcio elegido arranca abierta
+
+
+def test_las_fichas_no_mezclan_consorcios():
+    fichas = fichas_de(cliente_como("demo-admin-dos").get("/consorcios").text)
+    robles = next(f for n, f in fichas.items() if "Robles" in n)
+    palmeras = next(f for n, f in fichas.items() if "Palmeras" in n)
+    docs_robles = {d["titulo"] for d in listar_documentos(ROBLES)}
+    docs_palmeras = {d["titulo"] for d in listar_documentos(PALMERAS)}
+    assert all(t in robles for t in docs_robles) and all(t in palmeras for t in docs_palmeras)
+    assert not any(t in robles for t in docs_palmeras - docs_robles)
+    # Integrantes: quien administra ve a los vecinos de ese consorcio y no a los del otro
+    assert "Pablo Propietario" in palmeras and "Pablo Propietario" not in robles
+    # Desde la ficha de otro consorcio se entra a sus documentos con un POST
+    assert 'name="destino" value="/documentos"' in robles or 'href="/documentos"' in robles
+
+
+# ------------------------------------------------------------------ carga de varios PDFs en segundo plano (24/11)
+
+
+def subir_varios(cliente, archivos: list[tuple[str, bytes]]):
+    return cliente.post("/documentos", data={"csrf": cliente.csrf},
+                        files=[("archivo", (nombre, contenido, "application/pdf")) for nombre, contenido in archivos])
+
+
+def test_carga_de_varios_pdfs_juntos(tmp_path):
+    pdfs = [(f"circular-{n}.pdf", Path(crear_pdf(tmp_path / f"c{n}.pdf", f"circular numero {n} de prueba")).read_bytes())
+            for n in (1, 2, 3)]
+    r = subir_varios(cliente_como(ADMIN, PALMERAS), pdfs)
+    assert r.status_code == 200 and r.text.count("Listo: circular-") == 3
+    with Session(postgres.engine()) as s:
+        nombres = set(s.scalars(select(Documento.nombre_archivo).where(Documento.consorcio_id == PALMERAS)))
+    assert {"circular-1.pdf", "circular-2.pdf", "circular-3.pdf"} <= nombres
+
+
+def test_un_archivo_invalido_corta_la_carga_entera(monkeypatch, tmp_path):
+    llamadas = []
+    monkeypatch.setattr(rutas, "ingestar_pdf", lambda ruta, **k: llamadas.append(ruta) or {"estado": "procesado"})
+    r = subir_varios(cliente_como(ADMIN, PALMERAS), [("bueno.pdf", b"%PDF-1.4 bueno"), ("malo.pdf", b"no soy pdf")])
+    assert r.status_code == 415 and llamadas == []
+    assert not any((tmp_path / "entrada").rglob("*.pdf"))  # el bueno, ya copiado, también se borró
+
+
+def test_mas_archivos_que_el_maximo_da_422(monkeypatch):
+    monkeypatch.setattr(rutas, "ingestar_pdf", lambda ruta, **k: pytest.fail("no debía ingestar"))
+    archivos = [(f"a{n}.pdf", b"%PDF-1.4") for n in range(config.web_max_archivos_carga + 1)]
+    assert subir_varios(cliente_como(ADMIN, PALMERAS), archivos).status_code == 422
+
+
+def test_la_carga_lenta_sigue_en_segundo_plano_y_se_ve_en_documentos(monkeypatch):
+    import threading
+
+    from consorcio.web import cargas
+
+    soltar = threading.Event()
+
+    def lenta(ruta, **k):
+        soltar.wait(10)
+        return {"estado": "duplicado", "nombre_archivo": "lenta.pdf", "documento_existente": {"titulo": "Acta"}}
+
+    monkeypatch.setattr(rutas, "ingestar_pdf", lenta)
+    monkeypatch.setattr(config, "web_espera_carga", 0.05)
+    admin = cliente_como(ADMIN, PALMERAS)
+    r = subir_varios(admin, [("lenta.pdf", b"%PDF-1.4")])
+    assert r.status_code == 200 and "Recibimos 1 documento" in r.text and 'hx-get="/documentos/cargas"' in r.text
+    assert 'hx-get="/documentos/cargas"' in admin.get("/documentos").text  # se puede ir y volver
+    soltar.set()
+    cargas.esperar(cargas.de_consorcio(PALMERAS), 10)
+    estado = admin.get("/documentos/cargas")
+    assert estado.status_code == 200 and "Terminado" in estado.text and "ya estaba cargado" in estado.text
+    assert 'hx-get="/documentos/cargas"' not in estado.text  # sin pendientes deja de preguntar
+    assert cliente_como(PROP, PALMERAS).get("/documentos/cargas").status_code == 403
+
+
+# ------------------------------------------------------------------ consultar documentos (administración)
+
+
+def test_consultar_es_solo_de_la_administracion():
+    assert cliente_como(PROP, PALMERAS).get("/consultar").status_code == 403
+    html = cliente_como(ADMIN, PALMERAS).get("/consultar").text
+    assert 'hx-post="/consultar"' in html and 'href="/consultar"' in html
+
+
+def test_consultar_responde_con_citas_sin_crear_solicitud():
+    admin = cliente_como(ADMIN, PALMERAS)
+    r = admin.post("/consultar", data={"csrf": admin.csrf, "pregunta": "¿Se permiten mascotas?"})
+    assert r.status_code == 200 and "Fuente:" in r.text and "mascotas" in r.text
+    sin = admin.post("/consultar", data={"csrf": admin.csrf, "pregunta": "¿qué dice? #sin-respaldo"})
+    assert sin.status_code == 200 and "No encontré respaldo" in sin.text
+    with Session(postgres.engine()) as s:
+        assert s.scalar(text("SELECT count(*) FROM solicitudes")) == 0
+        assert s.scalar(text("SELECT count(*) FROM consultas WHERE origen = 'web-admin'")) >= 2
+
+
+def test_consultar_valida_el_largo():
+    admin = cliente_como(ADMIN, PALMERAS)
+    assert admin.post("/consultar", data={"csrf": admin.csrf, "pregunta": "a"}).status_code == 422

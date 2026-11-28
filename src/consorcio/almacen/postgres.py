@@ -68,15 +68,27 @@ def exigir_consorcio(consorcio_id: str | None) -> str:
     return consorcio_id
 
 
+class Administracion(Base):
+    """La empresa o persona que administra uno o varios consorcios (0011). No da permisos, que salen de
+    `membresias`: es solo una dimensión de métricas y de agrupación visual."""
+
+    __tablename__ = "administraciones"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(Text)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora)
+
+
 class Consorcio(Base):
     """Una base por consorcio: todo lo que se ingesta y se consulta lleva `consorcio_id`.
     Por ahora cada número/grupo de Telegram tiene el suyo (`chat-<id>`); la tabla `chats` permite
-    después asignar varios números a un mismo consorcio."""
+    después asignar varios números a un mismo consorcio. `administracion_id` NULL: creado por Telegram o
+    por terminal sin Administración; el CRM lo muestra en "Sin administración"."""
 
     __tablename__ = "consorcios"
     id: Mapped[str] = mapped_column(String(60), primary_key=True)  # slug: mercedes-274, chat-123
     nombre: Mapped[str] = mapped_column(Text)
     direccion: Mapped[str | None] = mapped_column(Text)
+    administracion_id: Mapped[int | None] = mapped_column(ForeignKey("administraciones.id"), index=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora)
 
 
@@ -107,7 +119,7 @@ class Documento(Base):
     clasificacion: Mapped[dict] = mapped_column(JSON)
     costo: Mapped[dict] = mapped_column(JSON)
     segundos_total: Mapped[float] = mapped_column(Float)
-    # extraido → (futuro) pendiente_revision → aprobado / rechazado
+    # extraido | incompleto (falló la extracción, sin secciones) → (futuro) pendiente_revision → aprobado / rechazado
     estado: Mapped[str] = mapped_column(String(30), default="extraido")
     # False: el documento queda guardado pero el buscador de consultas no lo usa
     # (p. ej. el contrato Cabrera, que es de otro edificio y se ingestó para evaluar OCR)
@@ -493,7 +505,7 @@ class Solicitud(Base):
         ),
         CheckConstraint(
             "motivo IN ('pedido_usuario', 'sin_respaldo', 'cita_no_verificada', 'router_invalido', "
-            "'error_funcionalidad', 'reclamo')",
+            "'error_funcionalidad', 'reclamo', 'elevada_usuario', 'pedido_directo')",
             name="ck_solicitudes_motivo",
         ),
         Index("ix_solicitudes_consorcio_estado", "consorcio_id", "estado"),
@@ -517,7 +529,8 @@ class Solicitud(Base):
 
 
 class Turno(Base):
-    """Una salida de `atender`. Sin columnas de texto libre: `error` es solo el nombre de la excepción."""
+    """Una salida de `atender`. Sin columnas de texto libre: `error` es solo el nombre de la excepción.
+    El texto queda en `mensajes`, y el turno solo apunta a él."""
 
     __tablename__ = "turnos"
     __table_args__ = (
@@ -554,7 +567,46 @@ class Turno(Base):
     feedback: Mapped[int | None] = mapped_column(SmallInteger)
     error: Mapped[str | None] = mapped_column(String(60))
     mlflow_traza_id: Mapped[str | None] = mapped_column(Text)
+    # De 0 a 1, solo en lo respondido (ver agente/certeza.py); las señales son números y banderas
+    certeza: Mapped[float | None] = mapped_column(Float)
+    senales_certeza: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'"))
+    # Para que la administración revise la pregunta y la respuesta. Si se borra la conversación, quedan NULL
+    mensaje_usuario_id: Mapped[int | None] = mapped_column(ForeignKey("mensajes.id", ondelete="SET NULL"))
+    mensaje_asistente_id: Mapped[int | None] = mapped_column(ForeignKey("mensajes.id", ondelete="SET NULL"))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora)
+
+
+VEREDICTOS = ("correcta", "parcial", "incorrecta")
+MOTIVOS_REVISION = ("dato_incorrecto", "cita_incorrecta", "incompleta", "debia_derivar", "derivo_sin_necesidad",
+                    "no_entendio")
+
+
+class Revision(Base):
+    """Lo que dice la administración de una respuesta del agente. Una por turno: revisar de nuevo pisa.
+
+    `respuesta_correcta` es texto libre del consorcio: lo ve solo su administración, nunca el CRM."""
+
+    __tablename__ = "revisiones"
+    __table_args__ = (
+        CheckConstraint("veredicto IN ('correcta', 'parcial', 'incorrecta')", name="ck_revisiones_veredicto"),
+        CheckConstraint(
+            "motivo IS NULL OR motivo IN ('dato_incorrecto', 'cita_incorrecta', 'incompleta', 'debia_derivar', "
+            "'derivo_sin_necesidad', 'no_entendio')",
+            name="ck_revisiones_motivo",
+        ),
+        CheckConstraint("(veredicto = 'correcta') = (motivo IS NULL)", name="ck_revisiones_motivo_si_hay_error"),
+        UniqueConstraint("turno_id", name="uq_revisiones_turno_id"),
+        Index("ix_revisiones_consorcio_creado", "consorcio_id", "creado_en"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    turno_id: Mapped[int] = mapped_column(ForeignKey("turnos.id", ondelete="CASCADE"))
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    revisor_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    veredicto: Mapped[str] = mapped_column(String(12))
+    motivo: Mapped[str | None] = mapped_column(String(30))
+    respuesta_correcta: Mapped[str | None] = mapped_column(Text)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora)
 
 
 class GastoModelo(Base):
@@ -708,8 +760,10 @@ def guardar_documento(
     sha256: str | None = None,
     crudo_clave: str | None = None,
     reemplazar_periodo: bool = False,
+    incompleto: bool = False,
 ) -> dict:
-    """Inserta (o reemplaza) el documento y todo lo extraído. Idempotente por consorcio + hash.
+    """Inserta (o reemplaza) el documento y todo lo extraído. `incompleto`: falló la extracción y quedó sin
+    secciones; se guarda igual (lo que costó OCR no se pierde) y una nueva carga lo reprocesa. Idempotente por consorcio + hash.
 
     Una sola liquidación por consorcio y período: este es el control autoritativo (el de la ingesta
     evita gastar de más, pero no cubre dos PDF distintos en paralelo). Si otro documento ya tiene el
@@ -733,6 +787,7 @@ def guardar_documento(
         d = Documento(
             id=documento_id,
             consorcio_id=consorcio_id,
+            estado="incompleto" if incompleto else "extraido",
             nombre_archivo=nombre_archivo,
             ruta=ruta,
             tipo_documento=m.tipo_documento,
@@ -882,7 +937,7 @@ def buscar_documento(documento_id: str, consorcio_id: str | None = None) -> dict
     crear_tablas()
     with Session(engine()) as s:
         d = s.get(Documento, documento_id)
-        return _ficha_documento(d) if d and d.consorcio_id == cid else None
+        return _ficha_documento(d, estado=d.estado) if d and d.consorcio_id == cid else None
 
 
 def _documentos_del_periodo(s: Session, consorcio_id: str, periodo: str, excluir_id: str) -> list[Documento]:
@@ -942,6 +997,16 @@ def listar_documentos(consorcio_id: str | None = None) -> list[dict]:
     with Session(engine()) as s:
         q = select(Documento).where(Documento.consorcio_id == cid).order_by(Documento.creado_en.desc())
         return [_fila_documento(d) for d in s.scalars(q).all()]
+
+
+def unidades_de(consorcio_id: str) -> list[dict]:
+    """Piso y depto de las unidades funcionales cargadas en el consorcio."""
+    cid = exigir_consorcio(consorcio_id)
+    crear_tablas()
+    with Session(engine()) as s:
+        filas = s.execute(select(UnidadFuncional.piso, UnidadFuncional.depto)
+                          .where(UnidadFuncional.consorcio_id == cid).order_by(UnidadFuncional.id)).all()
+    return [{"piso": p, "depto": d} for p, d in filas]
 
 
 def listar_documentos_de_todos_los_consorcios() -> list[dict]:
@@ -1015,9 +1080,10 @@ def consultar_expensas(
     crear_tablas()
     with Session(engine()) as s:
         if que == "resumen":
-            filas = s.scalars(
-                select(Liquidacion).join(Documento).where(Documento.consorcio_id == cid).order_by(Liquidacion.periodo)
-            ).all()
+            q = select(Liquidacion).join(Documento).where(Documento.consorcio_id == cid)
+            if periodo:  # como en los otros tres: antes el resumen devolvía todos los períodos sin aviso
+                q = q.where(Liquidacion.periodo == periodo)
+            filas = s.scalars(q.order_by(Liquidacion.periodo)).all()
             return [
                 {"periodo": f.periodo, "primer_vencimiento": f.primer_vencimiento,
                  "segundo_vencimiento": f.segundo_vencimiento, "total_gastos": f.total_gastos,
@@ -1072,6 +1138,15 @@ def consultar_expensas(
 # ------------------------------------------------------------------ consorcios y chats
 
 
+def existe_consorcio(consorcio_id: str) -> bool:
+    """Para la CLI: un consorcio mal escrito tiene que distinguirse de uno sin datos."""
+    if "\x00" in consorcio_id:
+        return False
+    crear_tablas()
+    with Session(engine()) as s:
+        return s.get(Consorcio, consorcio_id) is not None
+
+
 def asegurar_consorcio(consorcio_id: str, nombre: str | None = None) -> None:
     with Session(engine()) as s:
         if not s.get(Consorcio, consorcio_id):
@@ -1120,11 +1195,56 @@ def listar_consorcios() -> list[dict]:
         return filas
 
 
+class AdministracionNoEncontrada(LookupError):
+    """El id de Administración no existe."""
+
+
+class ConsorcioNoEncontrado(LookupError):
+    """El id de consorcio no existe."""
+
+
+def crear_administracion(nombre: str) -> int:
+    """Crea una Administración y devuelve su id. El nombre va de 1 a 120 caracteres, sin espacios de más."""
+    nombre = " ".join(nombre.split())
+    if not 1 <= len(nombre) <= 120:
+        raise ValueError("el nombre de la Administración tiene que tener entre 1 y 120 caracteres")
+    crear_tablas()
+    with Session(engine()) as s, s.begin():
+        fila = Administracion(nombre=nombre)
+        s.add(fila)
+        s.flush()
+        return fila.id
+
+
+def asignar_administracion(consorcio_id: str, administracion_id: int | None) -> None:
+    """Pone el consorcio en esa Administración (None: lo saca de la que tenga). Nunca crea un consorcio."""
+    crear_tablas()
+    with Session(engine()) as s, s.begin():
+        consorcio = s.get(Consorcio, consorcio_id)
+        if consorcio is None:
+            raise ConsorcioNoEncontrado(consorcio_id)
+        if administracion_id is not None and s.get(Administracion, administracion_id) is None:
+            raise AdministracionNoEncontrada(administracion_id)
+        consorcio.administracion_id = administracion_id
+
+
+def listar_administraciones() -> list[dict]:
+    """Cada Administración con sus consorcios, y al final los consorcios sin Administración."""
+    crear_tablas()
+    with Session(engine()) as s:
+        consorcios = s.execute(select(Consorcio.id, Consorcio.administracion_id).order_by(Consorcio.id)).all()
+        filas = [{"id": a.id, "nombre": a.nombre, "consorcios": [c for c, adm in consorcios if adm == a.id]}
+                 for a in s.scalars(select(Administracion).order_by(Administracion.id))]
+    filas.append({"id": None, "nombre": "Sin administración", "consorcios": [c for c, adm in consorcios if adm is None]})
+    return filas
+
+
 def migrar_consorcios(por_defecto: str) -> list[dict]:
     """Migración 26/10/2026: los documentos existentes (id = hash) pasan a `<consorcio>:<hash>`.
     Idempotente. Cabrera va a su propio consorcio y vuelve a estar activo ahí; el resto, al consorcio
     por defecto. Devuelve [{viejo, nuevo, consorcio}]."""
-    Base.metadata.create_all(engine(), tables=[Consorcio.__table__, Chat.__table__])
+    # `consorcios` tiene FK a `administraciones`: va primero, y la 0011 la crea con IF NOT EXISTS
+    Base.metadata.create_all(engine(), tables=[Administracion.__table__, Consorcio.__table__, Chat.__table__])
     hijas = ["paginas", "personas", "organizaciones", "direcciones", "eventos", "unidades", "montos",
              "secciones", "llamadas_modelo", "datos_sensibles", "liquidaciones",
              # cuelgan de liquidaciones.documento_id

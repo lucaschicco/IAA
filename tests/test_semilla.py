@@ -51,8 +51,9 @@ def conteos() -> dict[str, int]:
 
 def test_dos_veces_deja_los_mismos_conteos(base):
     antes = conteos()
-    assert antes["consorcios"] == 2 and antes["documentos"] == 8 and antes["usuarios"] == 5
-    assert antes["membresias"] == 5 and antes["unidades_funcionales"] == 8 and antes["liquidaciones"] == 4
+    assert antes["consorcios"] == 2 and antes["documentos"] == 8 and antes["usuarios"] == 6
+    assert antes["administraciones"] == 1  # "Administración Demo", con los dos consorcios
+    assert antes["membresias"] == 7 and antes["unidades_funcionales"] == 8 and antes["liquidaciones"] == 4
     sembrar_demo()
     assert conteos() == antes
 
@@ -113,7 +114,7 @@ def test_listar_usuarios_demo_nunca_trae_usuarios_reales(base):
         s.commit()
     try:
         sujetos = [u["sujeto_externo"] for u in identidad.listar_usuarios_demo()]
-        assert sujetos == ["demo-admin-palmeras", "demo-multi", "demo-plataforma", "demo-prop-palmeras", "demo-prop-robles"]
+        assert sujetos == ["demo-admin-dos", "demo-admin-palmeras", "demo-multi", "demo-plataforma", "demo-prop-palmeras", "demo-prop-robles"]
     finally:
         with postgres.engine().begin() as con:
             con.execute(text("DELETE FROM usuarios WHERE sujeto_externo IN ('persona-real', 'xdemo-casi')"))
@@ -205,13 +206,13 @@ def _con_ruta(sujeto, consorcio, dependencia):
         return {"ok": True}
 
     cliente.app.add_api_route("/prueba", ruta)
-    return cliente.get("/prueba").status_code
+    return cliente.get("/prueba", follow_redirects=False).status_code
 
 
 @pytest.mark.parametrize("sujeto,consorcio,dependencia,esperado", [
     ("demo-prop-palmeras", PALMERAS, identidad_actual, 200),
     ("demo-prop-palmeras", ROBLES, identidad_actual, 403),
-    ("demo-prop-palmeras", None, identidad_actual, 403),
+    ("demo-prop-palmeras", None, identidad_actual, 303),  # a /consorcios, a elegirlo
     ("demo-admin-palmeras", PALMERAS, exigir_administrador, 200),
     ("demo-prop-palmeras", PALMERAS, exigir_administrador, 403),
     ("demo-plataforma", None, exigir_plataforma, 200),

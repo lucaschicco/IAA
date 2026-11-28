@@ -12,6 +12,7 @@
                            (sobre los datos de sembrar-demo; test pide --test-final; con modelo real guarda el JSON)
   consorcio documentos [--desactivar X | --activar X]   # lista lo que hay en Postgres; X: id o parte del nombre
   consorcio consorcios [--asignar-chat ID --a CONSORCIO] [--crear ID --nombre "..."]   # bases y chats
+  consorcio administraciones [--crear "NOMBRE"] [--asignar CONSORCIO --a ID] [--quitar CONSORCIO]   # empresas y sus consorcios
   consorcio consultas [--consorcio ID] [--origen telegram|cli|evaluacion|web] [--ultimas 20]   # qué se preguntó y qué se contestó
   consorcio gasto                       # gasto del mes en modelos contra TOPE_USD_MENSUAL
   consorcio sembrar-demo                # consorcios y usuarios inventados para probar la web; sin modelo ni bucket
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 
 from .observabilidad import configurar_logging
@@ -62,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("preguntar", help="responde una consulta con cita verificada (tool 2)")
     p.add_argument("pregunta")
-    p.add_argument("--k", type=int, default=3, help="secciones a recuperar")
+    p.add_argument("--k", type=_positivo, default=3, help="secciones a recuperar")
     p.add_argument("--busqueda", choices=["tsvector", "palabras"], default="tsvector")
     p.add_argument("--sin-persistir", action="store_true", help="no guarda la consulta en Postgres")
     p.add_argument("--json", action="store_true", help="imprime el estado completo en JSON")
@@ -71,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("expensas", help="consulta las liquidaciones por SQL, sin modelo")
     p.add_argument("que", nargs="?", choices=["resumen", "rubros", "gastos", "unidades"], default="resumen")
-    p.add_argument("--periodo", help="AAAA-MM")
+    p.add_argument("--periodo", type=_periodo, help="AAAA-MM")
     p.add_argument("--unidad", help="piso-depto (5-D, COCH-16) o número de UF")
     p.add_argument("--texto", help="filtra gastos por rubro, proveedor o concepto")
     _arg_consorcio(p)
@@ -79,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("evaluar-consultas", help="recall@k del buscador y, opcionalmente, calidad de las respuestas")
     p.add_argument("csv")
     p.add_argument("--particion", choices=["dev", "test", "todas"], default="dev")
-    p.add_argument("--k", type=int, default=3)
+    p.add_argument("--k", type=_positivo, default=3)
     p.add_argument("--con-modelo", action="store_true", help="también responde cada pregunta (gasta tokens)")
     p.add_argument("--sin-detalle", action="store_true")
     _arg_consorcio(p)
@@ -102,12 +104,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--a", metavar="CONSORCIO", help="consorcio destino de --asignar-chat")
     p.add_argument("--crear", metavar="CONSORCIO", help="crea un consorcio (slug: letras, números y guiones)")
     p.add_argument("--nombre", help="nombre legible para --crear o --a")
+    p = sub.add_parser("administraciones", help="lista las Administraciones y sus consorcios; crea y asigna")
+    p.add_argument("--crear", metavar="NOMBRE", help="crea una Administración e imprime su id")
+    p.add_argument("--asignar", metavar="CONSORCIO", help="pone ese consorcio en la Administración --a")
+    p.add_argument("--a", type=_positivo, metavar="ID", help="id de la Administración destino de --asignar")
+    p.add_argument("--quitar", metavar="CONSORCIO", help="deja ese consorcio sin Administración")
     sub.add_parser("migrar", help="migra una base anterior al 26/10/2026 al esquema con consorcios")
     sub.add_parser("actualizar-base", help="lleva la base a la última revisión de Alembic (respaldar antes)")
     p = sub.add_parser("consultas", help="últimas consultas registradas (pregunta, respuesta, cita, canal)")
     p.add_argument("--consorcio", help="solo esa base (por defecto, todas)")
     p.add_argument("--origen", choices=["telegram", "cli", "evaluacion", "web"])
-    p.add_argument("--ultimas", type=int, default=20)
+    p.add_argument("--ultimas", type=_positivo, default=20)
     sub.add_parser("gasto", help="gasto del mes en modelos contra el tope")
     sub.add_parser("sembrar-demo", help="carga consorcios y usuarios inventados para probar la web")
     p = sub.add_parser("dibujar-grafo", help="grafo de LangGraph en Mermaid")
@@ -118,6 +125,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     _aplicar_modelo(args)
     _resolver_consorcio(args)
+    if args.cmd in CON_CONSORCIO_EXISTENTE and getattr(args, "consorcio", None):
+        from .almacen.postgres import existe_consorcio
+
+        if not existe_consorcio(args.consorcio):  # un typo no se confunde con "sin datos"
+            parser.exit(1, f"consorcio: error: no existe el consorcio {args.consorcio!r} "
+                           "(ver `consorcio consorcios`)\n")
 
     if args.cmd == "ingestar":
         from .ingesta.grafo import ingestar_pdf
@@ -228,6 +241,9 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(c, ensure_ascii=False))
         return 0
 
+    if args.cmd == "administraciones":
+        return _administraciones(parser, args)
+
     if args.cmd == "consultas":
         from .almacen.postgres import listar_consultas, listar_consultas_de_todos_los_consorcios
 
@@ -284,6 +300,27 @@ def main(argv: list[str] | None = None) -> int:
 
     parser.print_help()
     return 2
+
+
+# Los que leen o cambian datos de un consorcio que ya tiene que existir. `ingestar` no: crea la base si es nueva;
+# `evaluar-consultas` queda como estaba (la auditoría no la marcó y su corrida se reemplaza entera en los tests).
+CON_CONSORCIO_EXISTENTE = {"preguntar", "expensas", "documentos", "consultas"}
+
+
+def _positivo(valor: str) -> int:
+    try:
+        numero = int(valor)
+    except ValueError:
+        numero = 0
+    if not 0 < numero <= 2**31 - 1:  # más grande, el LIMIT de Postgres revienta
+        raise argparse.ArgumentTypeError(f"tiene que ser un entero entre 1 y 2147483647: {valor!r}")
+    return numero
+
+
+def _periodo(valor: str) -> str:
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", valor):
+        raise argparse.ArgumentTypeError(f"el período va como AAAA-MM (p. ej. 2026-07): {valor!r}")
+    return valor
 
 
 def _arg_consorcio(p) -> None:
@@ -348,6 +385,36 @@ def _imprimir_resumen(final: dict) -> None:
         "errores": final.get("errores", []),
     }
     print(json.dumps(resumen, ensure_ascii=False, indent=2))
+
+
+def _administraciones(parser: argparse.ArgumentParser, args) -> int:
+    """Sin backfill automático: la base real se asigna a mano con esto. Los errores salen con rc=1 y un mensaje,
+    sin traceback, y antes de tocar la base si son de argumentos."""
+    from .almacen import postgres
+
+    if args.asignar is None and args.a is not None:
+        parser.error("--a va con --asignar CONSORCIO")
+    if args.asignar is not None and args.a is None:
+        parser.error("--asignar necesita --a ID (ver los ids con `consorcio administraciones`)")
+    if args.asignar is not None and args.quitar is not None:
+        parser.error("--asignar y --quitar no van juntos")
+    if args.crear is not None and not 1 <= len(" ".join(args.crear.split())) <= 120:
+        parser.error("--crear necesita un nombre de 1 a 120 caracteres")
+    try:
+        if args.crear is not None:
+            print(json.dumps({"creada": postgres.crear_administracion(args.crear)}, ensure_ascii=False))
+        if args.asignar is not None:
+            postgres.asignar_administracion(args.asignar, args.a)
+        if args.quitar is not None:
+            postgres.asignar_administracion(args.quitar, None)
+    except postgres.ConsorcioNoEncontrado as e:
+        parser.exit(1, f"consorcio: error: no existe el consorcio {e.args[0]!r} (ver `consorcio consorcios`)\n")
+    except postgres.AdministracionNoEncontrada as e:
+        parser.exit(1, f"consorcio: error: no existe la Administración {e.args[0]} "
+                       "(ver `consorcio administraciones`)\n")
+    for fila in postgres.listar_administraciones():
+        print(json.dumps(fila, ensure_ascii=False))
+    return 0
 
 
 def _cfg():
