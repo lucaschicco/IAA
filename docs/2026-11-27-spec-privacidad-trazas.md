@@ -69,6 +69,8 @@ Postgres no contesta, se sigue con la última lista leída y con los patrones.
 - No tapa fechas de nacimiento: con una regla automática taparía también vencimientos y fechas de actas.
 - No toca Postgres ni la web: el texto completo sigue ahí, detrás del login y separado por consorcio.
 - No cambia quién entra a MLflow: sigue publicado solo en `127.0.0.1` (hecho el 20/11).
+- La lista completa de lo que no se tapa y de lo que se tapa de más, comprobada con el código de la
+  parte 1 el 28/11, está en `docs/observabilidad.md`, sección "Lo que no se tapa".
 
 ## Casos
 
