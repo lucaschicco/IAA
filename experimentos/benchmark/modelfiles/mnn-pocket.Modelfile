@@ -1,0 +1,16 @@
+# MNN-Pocket-0.3B Q4_1 (taobao-mnn/MNN-Pocket-0.3B-GGUF). ChatML, traducido de tokenizer.chat_template (sin tools).
+FROM /modelos/MNN-Pocket-0.3B-Q4_1.gguf
+TEMPLATE """{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}
+{{- range .Messages }}
+{{- if eq .Role "user" }}<|im_start|>user
+{{ .Content }}<|im_end|>
+{{ else if eq .Role "assistant" }}<|im_start|>assistant
+{{ .Content }}<|im_end|>
+{{ end }}
+{{- end }}<|im_start|>assistant
+"""
+PARAMETER stop "<|im_end|>"
+PARAMETER temperature 0
+PARAMETER num_ctx 8192

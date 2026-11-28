@@ -33,17 +33,19 @@ código, y piden la salida estructurada por prompt (`ESTRUCTURADO_POR_PROMPT`).
 | # | Modelo | Parámetros | Cuantización | Por qué está |
 |---|---|---|---|---|
 | 0 | Claude Haiku 5.5 (API) | — | — | La referencia: lo que se usa hoy |
-| 1 | Qwen3-4B-Instruct-2507 | 4B | Q4_K_M | El techo local: el instruct general más fuerte en su tamaño |
-| 2 | Qwen3-1.7B | 1,7B | Q4_K_M | Híbrido: razona o no según se le pida; se corre con el razonamiento apagado |
-| 3 | lfm3-1.7b | 1,7B | Q4_K_M | El de la demo de inferencia local en CPU, con unos 1,8 GB de RAM. Razona antes de contestar |
-| 4 | LFM2.5-1.2B-Instruct (Liquid AI) | 1,2B | Q4_K_M | Arquitectura pensada para CPU |
-| 5 | mnn-pocket | 0,3B | Q4_1 | El piso de menos de 1B, con unos 0,2 GB de RAM. Es una referencia más que un candidato |
+| 1 | Qwen3-1.7B | 1,7B | Q4_K_M | El techo: si ninguno de menos de 1B alcanza, mide cuánto falta. Híbrido: se corre sin razonamiento |
+| 2 | Qwen3-0.6B | 0,6B | Q4_K_M | La misma familia a un tercio del tamaño |
+| 3 | LFM2-700M (Liquid AI) | 0,7B | Q4_K_M | Arquitectura pensada para CPU |
+| 4 | LFM2-350M (Liquid AI) | 0,35B | Q4_K_M | La misma familia a la mitad |
+| 5 | Gemma 3 270M IT | 0,27B | Q4_K_M | El más chico. Google lo publica como base para ajustar a una tarea puntual |
 
-La lista cambió el 28/11: la idea es encontrar el modelo más chico que alcanza en cada tarea, así que el
-rango bajó a 0,3B–2B. Salió Gemma 3 4B QAT, porque con un solo modelo de 4B alcanza como techo. La curva
-queda en 4B, 1,7B (dos modelos), 1,2B y 0,3B. lfm3 y mnn-pocket se importan a Ollama desde su GGUF con un
-Modelfile que lleva el template de chat que trae el GGUF: un template mal puesto haría rendir de menos a un
-modelo chico y ensuciaría el resultado.
+El objetivo es que un modelo responda **casi al instante en CPU y con poca RAM**, como
+parakeet-tdt-0.6b-v3 en voz a texto. Por eso el rango quedó por debajo de 1B, con un solo techo de 1,7B. La
+lista cambió dos veces el 28/11:
+- primero salió Gemma 3 4B y entraron lfm3-1.7b y mnn-pocket;
+- después salieron Qwen3-4B, LFM2.5-1.2B, lfm3-1.7b y mnn-pocket.
+
+Las dos versiones anteriores quedan en el historial de git.
 
 - Los repos exactos se fijan al bajarlos y se anotan aquí con su hash.
 - Pleias-RAG-1B queda fuera: responde con su propio formato de citas y pide un adaptador. Se reconsidera si
@@ -83,6 +85,19 @@ modelo chico y ensuciaría el resultado.
 | RAM pico | El máximo de `docker stats` del contenedor `ollama` durante la corrida, sin GPU |
 | Latencia | Segundos por consulta y por llamada: mediana y p95. **Se mide en la VM.** La calidad puede medirse en otra máquina, porque con temperatura 0 la salida no depende del hardware |
 | Costo por consulta | Haiku: los precios de `config.py`. Local: costo por hora de la VM × segundos por consulta. Se informan las dos cosas, la marginal (0 USD) y la de capacidad |
+
+## Vía sin chat (aparte de los 5 modelos)
+
+Parakeet es rápido porque no escribe la salida token por token. Dos de las tres llamadas admiten lo mismo:
+
+| Tarea | Modelo | Cómo |
+|---|---|---|
+| Router | `intfloat/multilingual-e5-small` (118M) y una regresión logística | Clasifica la intención entre las 6 posibles. Los datos que necesita cada camino (período, unidad) salen de reglas, como en el baseline por palabras clave de `evaluar-agente`. Se entrena con unos 300 mensajes sintéticos generados por un LLM, sin datos personales, y se mide contra `mensajes_agente.csv`. Esos mensajes no se usan para entrenar |
+| Extraer citas | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (118M) y, si no alcanza, `BAAI/bge-reranker-v2-m3` (568M) | Parte en frases las 3 secciones que trajo la búsqueda, las ordena por relevancia contra la pregunta y se queda con las 3 primeras que superan un umbral. Si ninguna lo supera, deriva. Las citas son literales por construcción. Después redacta el mismo modelo de chat de cada configuración, y así se mide `extraer=reranker` contra `extraer=llm` |
+
+Se miden con las mismas métricas. En el router no hay niveles de formato, porque no hay JSON. Las
+dependencias (`sentence-transformers` con torch para CPU) van en `experimentos/benchmark/requirements.txt`
+y no en `pyproject.toml`. El umbral del reranker y el clasificador se ajustan solo con dev.
 
 ## Variante: estructura forzada
 

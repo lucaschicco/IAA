@@ -1,0 +1,103 @@
+{
+ "particion": "dev",
+ "n": 18,
+ "acierto_intencion": "17/18",
+ "acierto_por_estilo": {
+  "directo": "9/9",
+  "indirecto": "8/9"
+ },
+ "matriz_confusion": {
+  "etiquetas": [
+   "reglamento",
+   "expensas",
+   "documentos",
+   "reclamo",
+   "derivar",
+   "fuera_de_alcance"
+  ],
+  "nota": "filas = esperada, columnas = predicha",
+  "valores": [
+   [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    4,
+    0,
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    0,
+    2,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    3,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    3
+   ]
+  ]
+ },
+ "errores": [
+  {
+   "id": "14",
+   "estilo": "indirecto",
+   "esperada": "expensas",
+   "predicha": "fuera_de_alcance",
+   "con_historial": true
+  }
+ ],
+ "latencia_ms_por_mensaje": {
+  "p50": 9.8,
+  "p95": 18.7,
+  "mediciones": 90
+ },
+ "segundos_carga": 8.2,
+ "ram_mb": {
+  "rss_antes_de_cargar": 264,
+  "rss_final": 1178,
+  "rss_pico": 1217
+ },
+ "disco_mb": {
+  "encoder_cache_hf": 470.4,
+  "clasificador_joblib": 0.01
+ },
+ "hilos_torch": 4,
+ "distribucion_predicha": {
+  "reglamento": 3,
+  "expensas": 4,
+  "documentos": 2,
+  "reclamo": 3,
+  "derivar": 2,
+  "fuera_de_alcance": 4
+ }
+}
