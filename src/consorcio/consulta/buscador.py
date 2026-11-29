@@ -59,15 +59,41 @@ _PALABRAS_NUMERO = {
 }
 _LETRAS = "|".join(_PALABRAS_NUMERO)
 _MONTO_EN_LETRAS = re.compile(rf"\b(?:{_LETRAS})(?:\s+(?:{_LETRAS}|y))*\s+(?:de\s+)?(?:pesos|dolares)\b")
-# Palabras que arman una respuesta sin afirmar nada del documento
-_PALABRAS_DE_ENLACE = {
-    "podes", "poder", "podria", "tener", "debes", "deber", "segun", "porque", "pero", "aunque", "tambien",
-    "solo", "cada", "todo", "toda", "todos", "todas", "otro", "otra", "otros", "otras", "ademas", "entonces",
-    "pesos",
-    # cómo habla `redactar` de sus citas cuando no alcanzan ("las citas no muestran…"): no es contenido (25/11)
+# Palabras que arman una respuesta sin afirmar nada del documento: el control de palabras solo cuenta las
+# de contenido. Ya normalizadas y de 4 letras o más (las cortas y `PALABRAS_VACIAS` las saca `palabras_clave`).
+# Una lista y no un etiquetador gramatical: no hay uno en el proyecto y la lista se revisa a ojo.
+_PALABRAS_SIN_CONTENIDO = frozenset({
+    # auxiliares, modales y cópulas conjugados (29/11: "haya tenido", "debían")
+    "haya", "hayan", "habia", "habian", "habra", "hubo", "hubiera", "habido", "sido", "siendo", "fueron", "sera",
+    "seran", "sean", "estan", "estaba", "estaban", "estuvo", "tener", "tenia", "tenian", "tenido", "tuvo",
+    "poder", "podes", "podria", "puedo", "puedes", "podia", "podian", "pudo", "deber", "debes", "debia",
+    "debian", "debera", "deberan", "hace", "hacen", "hizo",
+    # cómo se refiere la respuesta a los documentos: "figura", "corresponde al rubro", "equivale al" (29/11)
+    "figura", "figuran", "corresponde", "corresponden", "equivale", "equivalen", "confirma", "confirman",
+    "confirmar", "consta", "constan", "establece", "establecen", "senala", "senalan", "incluye", "incluyen",
+    "refiere", "refieren", "trata", "tratan", "habla", "hablan", "especifica", "especifican", "aclara", "aclaran",
+    "informa", "informan",
+    # cómo habla `redactar` de sus citas cuando no alcanzan ("las citas no muestran…") (25/11)
     "cita", "citas", "muestra", "muestran", "aparece", "aparecen", "encuentro", "indica", "indican", "menciona",
-    "mencionan", "confirmar", "detalla", "detallan", "surge", "surgen", "ninguna", "ninguno", "tampoco",
-}
+    "mencionan", "detalla", "detallan", "surge", "surgen",
+    # conectores y adverbios (los terminados en -mente se sacan aparte)
+    "segun", "porque", "pero", "aunque", "tambien", "solo", "ademas", "entonces", "dentro", "fuera", "mientras",
+    "luego", "despues", "antes", "cuanto", "tanto", "sino", "incluso", "todavia", "siempre", "nunca", "mismo",
+    "misma", "mismos", "mismas", "respecto", "embargo",
+    # cuantificadores y pronombres
+    "cada", "todo", "toda", "todos", "todas", "otro", "otra", "otros", "otras", "ninguna", "ninguno", "tampoco",
+    "algun", "alguna", "algunos", "algunas", "varios", "varias", "mucho", "mucha", "muchos", "muchas", "poco",
+    "pocos", "ella", "ellos", "ellas", "esto", "esos", "esas", "aquel", "cuyo", "cuya", "nada", "algo",
+    # "pesos" acompaña a un monto, que se controla aparte
+    "pesos",
+})
+
+
+def palabras_de_contenido(texto: str) -> list[str]:
+    """Las palabras de `texto` que afirman algo: sin números (se controlan aparte), sin las de
+    `_PALABRAS_SIN_CONTENIDO` y sin adverbios en -mente ("efectivamente", "exactamente")."""
+    return [p for p in palabras_clave(texto)
+            if p.isalpha() and p not in _PALABRAS_SIN_CONTENIDO and not p.endswith("mente")]
 
 _COLUMNAS = """
     s.id AS seccion_id, s.documento_id, d.nombre_archivo, d.titulo AS documento, d.tipo_documento,
@@ -316,9 +342,10 @@ def _monto_en_letras_ajeno(respuesta: str, cita: str) -> bool:
 def verificar_respuesta(respuesta: str, cita: str, fuentes: str, pregunta: str = "") -> tuple[bool, str]:
     """Que la cita exista no prueba que la respuesta salga de ella. Los montos no los inventa el modelo:
     un monto tiene que estar en la cita, porque otro número de la misma página puede ser un horario, y
-    cualquier otra cantidad, en las fuentes, en cifras o en letras. Las palabras pasan por una cuota, porque
-    una respuesta legítima parafrasea; es un filtro de lo más burdo y no prueba que la respuesta se siga de
-    la cita. Lo que falla se deriva, que es el lado seguro."""
+    cualquier otra cantidad, en las fuentes, en cifras o en letras. Las palabras de contenido (sin verbos de
+    enlace, auxiliares ni conectores, ver `palabras_de_contenido`) pasan por una cuota, porque una respuesta
+    legítima parafrasea; es un filtro de lo más burdo y no prueba que la respuesta se siga de la cita. Lo
+    que falla se deriva, que es el lado seguro."""
     base = f"{cita} {fuentes}"
     if _montos(respuesta) - _montos(cita) or _monto_en_letras_ajeno(respuesta, cita):
         return False, "respuesta sin respaldo: trae montos que no están en la cita"
@@ -326,7 +353,7 @@ def verificar_respuesta(respuesta: str, cita: str, fuentes: str, pregunta: str =
         return False, "respuesta sin respaldo: trae números que no están en las fuentes"
     # retomar las palabras de la pregunta no es inventar; los números no se aceptan desde la pregunta
     raices = {p[:_LARGO_RAIZ] for p in palabras_clave(f"{base} {pregunta}")}
-    palabras = [p for p in palabras_clave(respuesta) if p.isalpha() and p not in _PALABRAS_DE_ENLACE]
+    palabras = palabras_de_contenido(respuesta)
     ajenas = [p for p in palabras if p[:_LARGO_RAIZ] not in raices]
     if palabras and len(ajenas) / len(palabras) > MAX_PALABRAS_SIN_RESPALDO:
         return False, "respuesta sin respaldo: habla de cosas que no están en las fuentes"

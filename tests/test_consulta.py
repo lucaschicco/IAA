@@ -426,3 +426,52 @@ def test_csv_de_correccion_humana(tmp_path):
     assert filas[1]["respuesta_del_sistema"] == ("(derivada: las citas no alcanzan para responder; "
                                                  "texto descartado: Las citas no indican el horario.)")
     assert evaluar.guardar_correccion({"particion": "dev"}, str(preguntas)) is None  # sin modelo, no hay CSV
+
+
+# Respuestas de la corrida de dev con modelo del 29/11 que el control de palabras derivaba siendo correctas.
+# Las fuentes son extractos de las secciones recuperadas: cabeceras y los renglones que retoma la respuesta.
+_FRENADAS_POR_ENLACE = {
+    "17": ("¿Cuánto se gastó en sueldos en la liquidación de febrero de 2026?",
+           "En la liquidación de expensas de febrero de 2026 figura un total de sueldos de $3,568,001.00, que equivale "
+           "al 19.42%. La cita corresponde al rubro 1 SUELDOS de la liquidación.",
+           "Total sueldos 19.42% $3,568,001.00",
+           "Liquidación de expensas febrero 2026 – Mercedes 274 2026-03-12-150356-MERCEDES_274.pdf "
+           "Expensas 2026-02 · rubro 1 SUELDOS expensas"),
+    "41": ("¿Quién presidió la asamblea de abril de 2026?",
+           "Según el orden del día de la asamblea ordinaria del 29/04/2026, el presidente de la asamblea fue Horacio "
+           "Betti, que también figura como secretario de actos. La cita corresponde a la lista de temas de la "
+           "convocatoria, así que no confirma que la asamblea haya tenido lugar tal como se planificó.",
+           "2) Presidente de asamblea, Horacio Betti: presidente y secretario de actos.",
+           "Acta de asamblea ordinaria 29/04/2026 – Mercedes 274 Asamblea ordinaria 29/04/2026: orden del día "
+           "Convocatoria a asamblea ordinaria. El acto tendrá lugar el día lunes 5 de mayo de 2025. "
+           "Se informa la lista de trabajos."),
+    "42": ("¿Qué se les exigió a los encargados sobre la ropa de trabajo?",
+           "El acta de asamblea ordinaria del 29/04/2026 incluye, dentro de las instrucciones a encargados, el punto "
+           "\"Uso de la ropa y zapatos obligatorios\". Las citas no detallan qué ropa ni qué calzado exactamente "
+           "debían usar.",
+           "1) Uso de la ropa y zapatos obligatorios",
+           "Acta de asamblea ordinaria 29/04/2026 – Mercedes 274 Instrucciones a encargados encargados "
+           "6) Se pone a consideración el punto de los encargados."),
+}
+
+
+@pytest.mark.parametrize("id_", sorted(_FRENADAS_POR_ENLACE))
+def test_el_control_de_palabras_no_frena_por_palabras_de_enlace(id_):
+    pregunta, respuesta, cita, fuentes = _FRENADAS_POR_ENLACE[id_]
+    assert verificar_respuesta(respuesta, cita, f"{cita} {fuentes}", pregunta) == (
+        True, "cita encontrada y respuesta respaldada por las fuentes")
+
+
+@pytest.mark.parametrize(("id_", "invento"), [
+    ("41", " Después renunció y lo reemplazó Marta Gómez, elegida por los consejeros."),
+    ("42", " Además se les prohibió atender a proveedores con bermudas, gorras y ojotas."),
+])
+def test_el_control_de_palabras_sigue_frenando_lo_inventado(id_, invento):
+    pregunta, respuesta, cita, fuentes = _FRENADAS_POR_ENLACE[id_]
+    ok, motivo = verificar_respuesta(respuesta + invento, cita, f"{cita} {fuentes}", pregunta)
+    assert not ok and motivo == "respuesta sin respaldo: habla de cosas que no están en las fuentes"
+
+
+def test_palabras_de_contenido_saca_enlaces_auxiliares_y_adverbios():
+    texto = "La cita corresponde al rubro y figura el monto; no confirma que haya tenido lugar, exactamente."
+    assert buscador.palabras_de_contenido(texto) == ["rubro", "monto", "lugar"]
