@@ -86,7 +86,48 @@ Idea: un conjunto de preguntas con su respuesta correcta, separado en una parte 
 
 ### 8.1 Consultas: búsqueda y respuestas con cita
 
-Falta: los resultados de `evaluar-consultas` (set `datos/evaluacion/preguntas.csv`).
+Detalle en `docs/evaluaciones/2026-11-29-diagnostico-consultas-dev.md` (dev) y
+`docs/evaluaciones/2026-11-29-consultas-test.md` (test).
+
+**Qué se mide.** Las preguntas de `datos/evaluacion/preguntas.csv` son sobre los documentos reales de
+Mercedes 274 (13 en dev y 13 en test, con una pregunta trampa en cada partición que pide un dato personal).
+Se mide por separado:
+
+- la búsqueda, con recall@3: si la sección correcta está entre las 3 que se recuperan, comparando `tsvector`
+  con un baseline de palabras clave;
+- la respuesta completa: si respondió, si la cita está verificada en el texto, si la respuesta es correcta y
+  si la trampa deriva.
+
+**Configuración.** Los 9 documentos se ingirieron con `gemini-3.5-flash-lite` y las respuestas las da Claude
+Haiku 5.5, el modelo de producción. La búsqueda trabaja sobre el título, el tema y el resumen que escribió la
+ingesta, así que el recall depende del modelo con el que se ingirió.
+
+**Resultados en test** (corrida única, 29/11):
+
+| | `tsvector` (sistema) | Palabras clave (baseline) |
+|---|---|---|
+| Recall@3 | 0,50 (6 de 12) | 0,58 (7 de 12) |
+| MRR | 0,375 | 0,528 |
+
+Respuestas: 9 de 13 respondidas, todas con la cita verificada; 3 correctas según el medidor. El control de
+palabras ajenas derivó 3, y la pregunta trampa no derivó: no reveló ningún DNI, pero respondió con un dato
+relacionado. En dev, el mismo sistema da 0,75 de recall con los dos métodos y 6 respuestas correctas de 13
+(8 corrigiendo a mano dos casos en los que el medidor buscaba la frase exacta en un resumen escrito por el
+modelo).
+
+**La hipótesis no se confirma para la búsqueda.** `tsvector` no supera al baseline en test, como ya había
+pasado el 26/10 (0,583 contra 0,917, con la ingesta y las respuestas de `gpt-oss:120b` y la consulta en un
+paso). Entre las dos corridas cambiaron a la vez el modelo de ingesta, el modelo de respuesta y la consulta,
+así que la caída de 8 a 3 respuestas correctas no se puede atribuir a una sola causa. Que el baseline también
+bajara (de 0,917 a 0,58), sin usar ningún modelo al consultar, apunta al índice.
+
+**Lo que se sostiene:** ninguna respuesta tiene una cita inventada. Todo lo que se respondió tiene la cita
+verificada en el texto original, y lo que no se pudo respaldar se derivó.
+
+**Qué se intentó en dev.** El diagnóstico encontró que, con Haiku, el control del 25 % deriva respuestas
+correctas cuando el modelo agrega comentarios sobre las citas. Una regla nueva en `redactar` (0.3.1) recuperó
+3 respuestas, pero otras 2 que estaban bien pasaron a derivar con casi la misma redacción. Se revirtió.
+Conclusión: el umbral es frágil con este modelo.
 
 ### 8.2 Agente: el router
 
@@ -188,10 +229,39 @@ El monto incluye el router y las llamadas de la consulta con cita. Demora por me
 y p95 de 4,9 s. Reglamento sigue siendo el camino más lento, con una mediana de 3,8 s. En dev, las tres
 corridas con Haiku costaron lo mismo, 0,0066 USD cada una.
 
-Falta: el costo de las consultas sueltas y de la ingesta, y la comparación con el tiempo de una persona.
+### Consultas e ingesta
+
+- **Consulta con cita** (Haiku 5.5, dos llamadas): unos 0,0008 a 0,0009 USD y 2,6 a 2,7 s en promedio, en dev
+  y en test.
+- **Ingesta** de los 9 documentos de Mercedes 274 con `gemini-3.5-flash-lite`: 106 llamadas, 0,27 USD a
+  precio de lista (con la capa gratuita, Google probablemente no lo cobra). Entra todo lo del consorcio: un
+  reglamento escaneado de 60 páginas, otro de cocheras, 4 actas, 2 convocatorias y una liquidación, que dan 89
+  secciones. La ingesta se paga una vez por documento.
+
+Falta: la comparación con el tiempo de una persona.
 
 ## 10. Alcance y límites
 
 No hace: asesoramiento legal, pagos ni cobranzas.
 
-Falta: limitaciones y próximos pasos, al final.
+**Límites conocidos** (29/11):
+
+- **Búsqueda por palabras.** No relaciona sinónimos ("perro" no encuentra "animales"), y `ts_rank_cd`
+  favorece las secciones largas de las actas sobre el artículo puntual. En test recupera la sección correcta
+  en 6 de 12 preguntas, y es lo que más limita las respuestas.
+- **Control de palabras ajenas.** El umbral del 25 % se fijó sin un modelo real. Con Haiku deriva respuestas
+  correctas por un par de palabras de redacción: en el test del agente, las 3 preguntas de reglamento.
+- **Escaneos.** El OCR corta palabras con guiones al final de la línea, y eso deja citas incompletas.
+- **Medidor.** La sección esperada se busca en el resumen que escribe el modelo de la ingesta. Con otro
+  modelo, una respuesta correcta puede no contar.
+- **Router.** Al reescribir la pregunta, a veces agrega palabras que el vecino no dijo.
+- **Datos enviados a proveedores.** Para la evaluación, el texto de los documentos reales se mandó a Google
+  (ingesta con la capa gratuita de Gemini) y, en parte, a Anthropic. Hay que revisar los términos de cada
+  proveedor antes de usarlo con datos personales en producción.
+
+**Próximos pasos**, en orden:
+
+1. Búsqueda con embeddings, o al menos con pesos por título, medida con `evaluar-consultas` en dev.
+2. Calibrar la cuota de palabras ajenas con Haiku, con varias corridas de dev, antes de cambiarla.
+3. Unir las palabras partidas por guion al guardar el texto de los escaneos.
+4. Que la consulta derive cuando lo que se pide es un dato personal, aunque encuentre algo relacionado.

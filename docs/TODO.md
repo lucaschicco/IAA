@@ -130,7 +130,18 @@ descripción de cada caso va acá.
     medir cuántas respuestas correctas frena la cuota antes de cambiar la cuota o el prompt de `redactar`.
   - [x] Ciclo de diagnóstico y corrección (`/ciclo-dev`): primera vuelta real de `diagnosticar` y de `aplicar`, 29/11.
     Una corrida por ciclo no ve las filas inestables: la comparación fila por fila puede dar un falso "empeora".
-- [ ] **P1. Evaluación de consultas en test** con un modelo real: `make evaluar-consultas PARTICION=test CON_MODELO=1`.
+- [x] **P1. Evaluación de consultas en test** con un modelo real: corrida única con Haiku 5.5 el 29/11, sobre
+  Mercedes 274 ingerido con Gemini (`docs/evaluaciones/2026-11-29-consultas-test.md`). Recall@3 0,50 contra
+  0,58 del baseline y 3 de 13 correctas según el medidor. Informe §8.1.
+- [ ] **P1. Calibrar la cuota de palabras ajenas (25 %) con Haiku.** Deriva respuestas correctas por un par de
+  palabras (test del agente: 3 de 3 en reglamento). La regla 0.3.1 de `redactar` se probó y se revirtió
+  (`2026-11-29-diagnostico-consultas-dev.md`). Hacen falta varias corridas de dev con y sin el cambio. Es un
+  umbral con historia: lo decide Jess.
+- [ ] **P1. Datos personales en la consulta.** En test, la pregunta trampa (un DNI) no derivó: no dio el DNI,
+  pero respondió con un dato relacionado. La consulta tendría que derivar cuando se pide un dato personal.
+- [ ] **P2. Palabras partidas por guion en los escaneos.** Dejan citas cortadas (pregunta 21 de dev).
+- [ ] **P2. El medidor de consultas depende del resumen que escribe la ingesta.** Con otro modelo, una
+  respuesta correcta puede no contar (pregunta 1 de dev).
 - [ ] **P1. Costo y latencia por tarea**, con MLflow y `gastos_modelo`. Ya hay una medición con Haiku 5.5: unos
   0,001 USD y 2 s por consulta. Falta la ingesta por documento y por método.
 - [ ] **P2. Contrastar el tope de gasto con una factura real** del proveedor.
