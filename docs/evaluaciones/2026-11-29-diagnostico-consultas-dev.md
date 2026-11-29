@@ -71,3 +71,13 @@ No hay evidencia suficiente para proponer un cambio concreto.
 La `seccion_clave` se busca en el título y el resumen que escribió el modelo de la ingesta. Con otro modelo de
 ingesta, una sección correcta puede no contar como acierto (pregunta 1). Cambiar el medidor después de ver los
 resultados no corresponde: queda como limitación del informe, con la corrección a mano al lado.
+
+## Resultado de aplicar la propuesta 1 (revertida)
+
+Se aplicó como versión 0.3.1 de `redactar`, con el ciclo completo: test que fallaba antes del cambio, suite y
+`revisar_cambio.py`. En dev con Haiku (`2026-11-29-consultas-dev-haiku-0.3.1.json`): correctas 7 de 13 contra
+6 antes. Mejoran las preguntas 17, 21 y 25, que ya no frena el control. Empeoran la 3 y la 11, que pasan a
+derivar por la cuota de palabras ajenas aunque sus respuestas son casi iguales a las de antes. Como una fila que
+acertaba dejó de acertar, se revirtió (`ae75e95`). La lectura es que la cuota del 25 % es frágil con Haiku: un
+par de palabras de redacción cambia el resultado. Para separar el efecto de la regla de la variación hacen falta
+varias corridas de dev.
