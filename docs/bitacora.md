@@ -143,3 +143,11 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   - El LoRA da 3 routers inválidos de 40: entra en bucle dentro de `unidad` hasta el tope de tokens. No viene de las
     etiquetas; se sospecha de la cuantización propia sin calibrar.
   - Finalistas fijados antes de test. Test espera la revisión del set v2 por el grupo.
+- 29/11 – **Revisión del set del router v2** (`docs/evaluaciones/2026-11-29-revision-router-v2.md`). La hizo el owner
+  caso por caso. Cambios: r36 (olor a gas) y r56 (revoque que cae) pasan de reclamo a derivar, con la regla "lo
+  urgente o peligroso se deriva a una persona"; r43 pasa a `debe_contener` "salvo los de asistencia". Se fijó también
+  que las expensas son públicas dentro del consorcio: un propietario puede preguntar por otra unidad. El skill del
+  router no habla de urgencias, así que hoy todos los routers mandan r36 a reclamo; si se quiere ese comportamiento en
+  el producto, hay que agregarlo al skill (con su versión) en otro cambio. Dev, que ya había corrido, se volvió a
+  puntuar: cada configuración pierde 1 acierto (Haiku 38/34, e5 → Haiku 38/33) y los finalistas no cambian. Desde
+  acá etiquetas y partición quedan fijas y test queda habilitado.

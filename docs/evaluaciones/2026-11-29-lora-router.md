@@ -22,24 +22,30 @@ tokens en Hugging Face y en Ollama).
 
 ## Resultados en dev (40 mensajes del set v2)
 
+Puntuados con las etiquetas que quedaron después de la revisión del grupo (29/11). La revisión pasó r36 (olor a gas)
+de reclamo a derivar después de la corrida de dev: todos los routers lo mandaron a reclamo, como pide el skill, así
+que todas las configuraciones perdieron 1 acierto de intención y de resultado, salvo el Qwen sin ajustar, que ya
+fallaba. Las derivaciones no cambian (las dos etiquetas crean una solicitud). Los JSON por mensaje conservan la
+puntuación original; la tabla la recalcula. Ni τ ni los finalistas cambian.
+
 Todas las corridas pasan por `atender` entero (`correr.py --tarea router`, con `BENCH_MENSAJES=mensajes_router_v2.csv`).
 Los locales corrieron en GPU; la latencia de la VM queda para la corrida D del benchmark.
 
 | Configuración | Intención | Resultado | Deriva de más | Deriva de menos | Router inválido |
 |---|---|---|---|---|---|
-| Haiku 5.5 | **39** | **35** | 4 | 0 | 0 |
+| Haiku 5.5 | **38** | **34** | 4 | 0 | 0 |
 | Qwen3 1.7B forzado, sin ajustar | 29 | 25 | 7 | 5 | 0 |
 | Qwen3 1.7B por prompt, sin ajustar | 26 | 18 | 9 | 6 | 3 |
-| Qwen3 1.7B + LoRA, forzado | 35 | 29 | 10 | 0 | 3 |
-| Qwen3 1.7B + LoRA, por prompt | 36 | 27 | 6 | 1 | 2 |
-| e5 v2 solo (solo intención) | 38 | — | — | — | — |
-| **Híbrido e5 → Haiku** (τ 0,55; e5 decide 15 de 40) | **39** | 34 | 5 | 0 | 0 |
-| Híbrido e5 → LoRA forzado (τ 0,50; e5 decide 15) | 37 | 30 | 10 | 0 | 2 |
+| Qwen3 1.7B + LoRA, forzado | 34 | 28 | 10 | 0 | 3 |
+| Qwen3 1.7B + LoRA, por prompt | 35 | 26 | 6 | 1 | 2 |
+| e5 v2 solo (solo intención) | 37 | — | — | — | — |
+| **Híbrido e5 → Haiku** (τ 0,55; e5 decide 15 de 40) | **38** | 33 | 5 | 0 | 0 |
+| Híbrido e5 → LoRA forzado (τ 0,50; e5 decide 15) | 36 | 29 | 10 | 0 | 2 |
 
-- **Qué aporta el LoRA:** el Qwen forzado pasa de 29 a 35 en intención y de 5 a 0 derivaciones de menos. No llega a
+- **Qué aporta el LoRA:** el Qwen forzado pasa de 29 a 34 en intención y de 5 a 0 derivaciones de menos. No llega a
   Haiku: −10 puntos en intención y −15 en resultado.
 - **Costo de Haiku en el router:** US$ 0,0146 los 40 mensajes solo, US$ 0,0096 en el híbrido (−34 %).
-- **e5 reentrenado:** con los datos nuevos pasa de 14/18 (test viejo) a 38/40 en dev v2. Sigue siendo solo la
+- **e5 reentrenado:** con los datos nuevos pasa de 14/18 (test viejo) a 37/40 en dev v2. Sigue siendo solo la
   intención: los campos de `SalidaRouter` los da el modelo de respaldo.
 - **τ**, elegido con la regla del plan (el mayor ahorro sin perder más de 1 mensaje contra el respaldo solo),
   simulando sobre las corridas ya hechas (`clasificador.py hibrido`): 0,55 para Haiku (38 en la simulación, 14
@@ -60,8 +66,8 @@ Los locales corrieron en GPU; la latencia de la VM queda para la corrida D del b
 
 | Criterio | e5 → Haiku | LoRA forzado | e5 → LoRA |
 |---|---|---|---|
-| 1. Intención ≥ Haiku − 5 puntos | sí (39) | no (35: −10) | justo (37: −5) |
-| 2. Resultado ≥ Haiku − 5 puntos | sí (34: −2,5) | no (29: −15) | no (30: −12,5) |
+| 1. Intención ≥ Haiku − 5 puntos | sí (38) | no (34: −10) | justo (36: −5) |
+| 2. Resultado ≥ Haiku − 5 puntos | sí (33: −2,5) | no (28: −15) | no (29: −12,5) |
 | 3. Derivaciones de menos ≤ Haiku (0) | sí | sí | sí |
 | 4. Formato con fallas ≤ 2 % | sí (0) | no (7,5 %) | no (5 %) |
 | 5. p95 ≤ 5 s en la VM | pendiente | pendiente | pendiente |

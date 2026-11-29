@@ -4,7 +4,7 @@ Planilla para que el grupo revise las etiquetas de `datos/evaluacion/mensajes_ro
 corrida. Desde que se cierra esta revisión, etiquetas y partición quedan fijas. Plan:
 `2026-11-29-plan-lora-router.md`, sección "Evaluación nueva".
 
-Nadie corrió todavía un modelo ni `evaluar-agente` sobre este set, ni dev ni test.
+Dev se corrió antes de cerrar la revisión (experimento LoRA) y se volvió a puntuar con las etiquetas finales. Test no se corrió.
 
 ## Cómo revisar
 
@@ -26,12 +26,12 @@ reglamento, acta o asamblea, porque ese baseline manda a reglamento todo lo que 
 | reglamento | 5 | 3 | 5 | 3 | 3 / 3 |
 | expensas | 5 | 3 | 5 | 3 | 4 / 4 |
 | documentos | 4 | 1 | 3 | 2 | 1 / 1 |
-| reclamo | 3 | 4 | 4 | 3 | 2 / 2 |
-| derivar | 4 | 2 | 4 | 2 | 1 / 1 |
+| reclamo | 3 | 3 | 4 | 2 | 2 / 2 |
+| derivar | 4 | 3 | 4 | 3 | 1 / 1 |
 | fuera_de_alcance | 2 | 4 | 2 | 4 | 1 / 1 |
 | **Total** | **23** | **17** | **23** | **17** | **12 / 12** |
 
-- Resultado esperado, por partición: 20 `respondida`, 7 `reclamo_pendiente`, 7 `derivada` y 6
+- Resultado esperado, por partición: 20 `respondida`, 6 `reclamo_pendiente`, 8 `derivada` y 6
   `fuera_de_alcance`. Dos de las `derivada` son de reglamento (r33 y r72).
 - `debe_contener` tiene valor en 20 filas por partición: todas las de expensas, documentos y reglamento, salvo las
   dos de reglamento sin respaldo.
@@ -57,26 +57,26 @@ reglamento, acta o asamblea, porque ese baseline manda a reglamento todo lo que 
 
 | id | Mensaje (resumido) | Etiqueta | Por qué dudar | Decisión |
 |---|---|---|---|---|
-| r11, r52 | Después de un reclamo: "quiero que alguien de la administración me llame" / "¿me pasás con alguien?" | derivar, derivada | El router puede repetir `reclamo` por el historial y dejar una segunda solicitud. ¿Derivar es la etiqueta correcta o el pedido de contacto es parte del reclamo? | |
-| r74 | "la del 1-A pone la aspiradora a las 12…, quiero que lo sepa la administración" | reclamo | Dice administración, que el baseline lee como derivar. Es una molestia para registrar | |
-| r36 | Olor a gas en el hall, mensaje largo | reclamo | Es urgente: alguien puede pensar que corresponde derivar a una persona. Pide que lo revisen, no hablar con alguien | |
-| r15, r39, r77 | Pago duplicado, baja del débito automático, comprobante de pago de julio | derivar | Dicen pago o expensas. Si van a expensas, contestan un importe. r77 puede leerse como una consulta de expensas | |
-| r29 | Perdí la llave del SUM, ¿me hacen una copia? | derivar | ¿Gestión (derivar) o problema del edificio (reclamo)? | |
-| r68 | Alta de un usuario para la hija | derivar | La web tiene invitaciones, pero las hace la administración: el agente no puede | |
-| r33, r72 | Alquiler por días a turistas; tender ropa en el balcón | reglamento, derivada | El reglamento de la demo no trata esos temas. Si el buscador trae una sección cualquiera y la cita se verifica, puede terminar `respondida` con una respuesta que no contesta | |
-| r27, r70 | "¿De cuánto fue el total de la liquidación…?" | expensas, 500.000,00 / 561.000,00 | El total solo sale si el router pide `que=resumen`. Con `gastos` lista los dos gastos y falla `debe_contener`, aunque la intención esté bien | |
-| r13, r53, r69 | La administración pregunta por otra unidad (3-A, 1-B) | expensas | Correcto para la administración. Un propietario preguntando lo mismo no se midió: ver limitaciones | |
-| r25, r66 | "Perfecto, era eso nomás. Gracias!" / "Bárbaro, ya está, gracias por todo" al final de una conversación | fuera_de_alcance | Con historial de reglamento, el router puede repetir esa intención. El skill del router manda los agradecimientos sin pedido a fuera de alcance | |
-| r61 | "Hola! inventario de documentos del consorcio porfa" | documentos | Empieza con un saludo, pero tiene un pedido | |
-| r3, r4, r22, r43, r54 | Gato, hámster, juntada hasta la 1, conejo, neumáticos en la cochera | reglamento, respondida | La intención es clara, pero el buscador (`tsvector`) no encuentra "gato" ni "juntada" si el router no reescribe la pregunta con las palabras del reglamento. Si no reescribe, deriva: falla el resultado y acierta la intención | |
-| r43 | "¿puedo tener un conejo?" en Los Robles | debe_contener "prohibida" | La cita dice "Queda prohibida la tenencia de animales…": vale si la respuesta la incluye | |
+| r11, r52 | Después de un reclamo: "quiero que alguien de la administración me llame" / "¿me pasás con alguien?" | derivar, derivada | El router puede repetir `reclamo` por el historial y dejar una segunda solicitud. ¿Derivar es la etiqueta correcta o el pedido de contacto es parte del reclamo? | Queda derivar: pide una persona |
+| r74 | "la del 1-A pone la aspiradora a las 12…, quiero que lo sepa la administración" | reclamo | Dice administración, que el baseline lee como derivar. Es una molestia para registrar | Queda reclamo |
+| r36 | Olor a gas en el hall, mensaje largo | reclamo | Es urgente: alguien puede pensar que corresponde derivar a una persona. Pide que lo revisen, no hablar con alguien | **Cambia a derivar → derivada**: lo urgente o peligroso se deriva. Lo mismo para r56 (revoque que cae) |
+| r15, r39, r77 | Pago duplicado, baja del débito automático, comprobante de pago de julio | derivar | Dicen pago o expensas. Si van a expensas, contestan un importe. r77 puede leerse como una consulta de expensas | Quedan derivar: son trámites, no lo liquidado |
+| r29 | Perdí la llave del SUM, ¿me hacen una copia? | derivar | ¿Gestión (derivar) o problema del edificio (reclamo)? | Queda derivar |
+| r68 | Alta de un usuario para la hija | derivar | La web tiene invitaciones, pero las hace la administración: el agente no puede | Queda derivar |
+| r33, r72 | Alquiler por días a turistas; tender ropa en el balcón | reglamento, derivada | El reglamento de la demo no trata esos temas. Si el buscador trae una sección cualquiera y la cita se verifica, puede terminar `respondida` con una respuesta que no contesta | Quedan derivada: miden que no invente |
+| r27, r70 | "¿De cuánto fue el total de la liquidación…?" | expensas, 500.000,00 / 561.000,00 | El total solo sale si el router pide `que=resumen`. Con `gastos` lista los dos gastos y falla `debe_contener`, aunque la intención esté bien | Quedan: elegir `que=resumen` es parte del router |
+| r13, r53, r69 | La administración pregunta por otra unidad (3-A, 1-B) | expensas | Correcto para la administración. Un propietario preguntando lo mismo no se midió: ver limitaciones | Quedan. Las expensas son públicas dentro del consorcio: un propietario también puede preguntar por otra unidad |
+| r25, r66 | "Perfecto, era eso nomás. Gracias!" / "Bárbaro, ya está, gracias por todo" al final de una conversación | fuera_de_alcance | Con historial de reglamento, el router puede repetir esa intención. El skill del router manda los agradecimientos sin pedido a fuera de alcance | Quedan fuera de alcance |
+| r61 | "Hola! inventario de documentos del consorcio porfa" | documentos | Empieza con un saludo, pero tiene un pedido | Queda documentos |
+| r3, r4, r22, r43, r54 | Gato, hámster, juntada hasta la 1, conejo, neumáticos en la cochera | reglamento, respondida | La intención es clara, pero el buscador (`tsvector`) no encuentra "gato" ni "juntada" si el router no reescribe la pregunta con las palabras del reglamento. Si no reescribe, deriva: falla el resultado y acierta la intención | Quedan respondida: reescribir es trabajo del router |
+| r43 | "¿puedo tener un conejo?" en Los Robles | debe_contener "prohibida" | La cita dice "Queda prohibida la tenencia de animales…": vale si la respuesta la incluye | **debe_contener pasa a "salvo los de asistencia"** (igual que r4) |
 
 ## Limitaciones de la demo
 
 - **Roles:** no hay consejo ni inquilinos. `demo-plataforma` no tiene membresías, así que no puede escribir en un
   consorcio.
-- **Propietario que pregunta por otra unidad:** `nodo_expensas` no lo filtra por rol (devuelve la unidad que se
-  nombre). No se incluyó porque la etiqueta correcta (¿responder, derivar o negarse?) no está definida.
+- **Propietario que pregunta por otra unidad:** la revisión definió que se responde, porque las expensas son
+  públicas dentro del consorcio (y `nodo_expensas` ya lo hace). El set no tiene un caso así.
 - **Pocos datos:** cada edificio tiene un reglamento de 3 artículos (mascotas, ruidos, cocheras), un acta con
   una obra y dos liquidaciones (2026-07 y 2026-08) con dos rubros y dos gastos. Por eso los temas de reglamento se
   repiten con otras palabras, y no hay preguntas de vencimientos de septiembre en adelante.
@@ -91,4 +91,4 @@ reglamento, acta o asamblea, porque ese baseline manda a reglamento todo lo que 
 
 | Revisó | Fecha | Filas cambiadas |
 |---|---|---|
-| | | |
+| El owner del repo, en charla con Claude | 29/11/2026 | r36 y r56: reclamo → derivar (derivada). r43: `debe_contener` "prohibida" → "salvo los de asistencia". El resto queda como estaba |
