@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import os
+from decimal import Decimal
 
 import pytest
 
@@ -475,3 +476,37 @@ def test_el_control_de_palabras_sigue_frenando_lo_inventado(id_, invento):
 def test_palabras_de_contenido_saca_enlaces_auxiliares_y_adverbios():
     texto = "La cita corresponde al rubro y figura el monto; no confirma que haya tenido lugar, exactamente."
     assert buscador.palabras_de_contenido(texto) == ["rubro", "monto", "lugar"]
+
+
+@pytest.mark.parametrize(("argentino", "anglosajon"), [
+    ("408.523,62", "408,523.62"), ("75.156,00", "75,156.00"), ("3.568.001,00", "3,568,001.00"),
+    ("1.500.000", "1,500,000"), ("19,42", "19.42"), ("1.500,5", "1,500.5"),
+])
+def test_un_numero_vale_lo_mismo_en_los_dos_formatos(argentino, anglosajon):
+    assert buscador._numeros(argentino) == buscador._numeros(anglosajon)
+    assert all(isinstance(v, Decimal) for v in buscador._numeros(argentino))
+
+
+@pytest.mark.parametrize(("texto", "valor"), [
+    ("408.523,62", "408523.62"), ("408,523.62", "408523.62"), ("1.500", "1500"), ("1,500", "1.5"),
+    ("2,01", "2.01"), ("10.5", "10.5"), ("1500", "1500"),
+])
+def test_valor_segun_la_forma(texto, valor):
+    assert buscador._numeros(texto) == {Decimal(valor)}
+
+
+def test_lo_que_no_esta_agrupado_de_a_tres_no_es_un_numero():
+    assert buscador._numeros("29.04.2026") == {"29.04.2026"}  # fecha con puntos: se compara tal cual
+    assert buscador._numeros("1.50,00") == {"1.50,00"}
+
+
+def test_respuesta_en_formato_argentino_con_cita_de_la_liquidacion():
+    """Pregunta 35 de dev: la liquidación escribe los montos en formato anglosajón y el modelo los pasa al argentino."""
+    cita = "SEGUROS 2.01% $408,523.62 FEDERACIÓN PATRONAL SEGUROS - Deb. Autom. De Serv. 75,156.00 0.37% $ 75,156.00"
+    respuesta = "En julio de 2026 el total de seguros es $408.523,62; un débito de $75.156,00 a Federación Patronal."
+    fuentes = f"{cita} Expensas 2026-07 · rubro 8 SEGUROS: total del rubro y débitos automáticos."
+    assert verificar_respuesta(respuesta, cita, fuentes, "¿Cuánto se pagó de seguro en julio de 2026?")[0]
+    # el monto sigue teniendo que ser el mismo: otro valor, en cualquiera de los dos formatos, deriva
+    for otro in ("$408.523,26", "$408,532.62", "$40.852,36"):
+        ok, motivo = verificar_respuesta(f"El total de seguros es {otro}.", cita, fuentes)
+        assert not ok and motivo == "respuesta sin respaldo: trae montos que no están en la cita"

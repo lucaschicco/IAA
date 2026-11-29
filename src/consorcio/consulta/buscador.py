@@ -300,15 +300,37 @@ def texto_de_fuentes(resultados: list[dict], paginas_por_fuente: dict[int, list[
     return " ".join(partes)
 
 
+def _miles(enteros: str, separador: str) -> str | None:
+    """La parte entera sin separadores de miles, o None si no está agrupada de a tres («1.2.3»)."""
+    if separador not in enteros:
+        return enteros
+    if re.fullmatch(rf"\d{{1,3}}(?:{re.escape(separador)}\d{{3}})+", enteros):
+        return enteros.replace(separador, "")
+    return None
+
+
 def _valor(numero: str) -> Decimal | str:
-    """Valor en formato argentino: el punto separa miles y la coma, decimales. «1.500» y «1.500,00» son el
-    mismo número, y «1,500» es 1,5. Lo que no es un número, como una fecha, se compara tal cual."""
-    enteros, coma, decimales = numero.partition(",")
-    if "," in decimales or "." in decimales:
-        return numero
-    if "." in enteros and not re.fullmatch(r"\d{1,3}(?:\.\d{3})+", enteros):
-        return numero if coma or enteros.count(".") > 1 else Decimal(enteros)
-    return Decimal(f"{enteros.replace('.', '')}.{decimales or 0}")
+    """Cada número según su forma, porque las liquidaciones escriben «$408,523.62» y el modelo responde
+    «$408.523,62» (29/11). Con punto y coma, el último es el decimal y el otro separa miles: «1.500,00» y
+    «1,500.00» valen lo mismo. Con un solo tipo repetido, son miles: «1.500.000» y «1,500,000». Con uno solo,
+    decimal, salvo un punto seguido de tres cifras: «19.42» y «19,42» son 19,42 y «1.500» es 1500. El caso
+    ambiguo «1,500» se sigue leyendo en argentino, 1,5: si el documento quería 1500, la respuesta deriva, que
+    es el lado seguro. Lo que no es un número, como una fecha con puntos, se compara tal cual."""
+    if "." in numero and "," in numero:
+        decimal = "." if numero.rfind(".") > numero.rfind(",") else ","
+        enteros, _, decimales = numero.rpartition(decimal)
+        enteros = _miles(enteros, "," if decimal == "." else ".")
+        return Decimal(f"{enteros}.{decimales}") if enteros is not None and decimal not in enteros else numero
+    separador = "." if "." in numero else "," if "," in numero else None
+    if separador is None:
+        return Decimal(numero)
+    if numero.count(separador) > 1:
+        enteros = _miles(numero, separador)
+        return Decimal(enteros) if enteros is not None else numero
+    enteros, _, decimales = numero.partition(separador)
+    if separador == "." and len(decimales) == 3:
+        return Decimal(enteros + decimales)
+    return Decimal(f"{enteros}.{decimales}")
 
 
 def _numeros(texto: str) -> set[Decimal | str]:
