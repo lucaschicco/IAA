@@ -84,13 +84,78 @@ Idea: un conjunto de preguntas con su respuesta correcta, separado en una parte 
 - búsqueda por palabras clave, contra nuestra búsqueda;
 - un modelo sin acceso a los documentos, contra nuestro sistema.
 
-Falta: escribir las preguntas y correr las pruebas.
+### 8.1 Consultas: búsqueda y respuestas con cita
+
+Falta: los resultados de `evaluar-consultas` (set `datos/evaluacion/preguntas.csv`).
+
+### 8.2 Agente: el router
+
+Detalle en `docs/evaluaciones/2026-11-21-plan-agente.md` (plan, fijado antes de correr) y
+`docs/evaluaciones/2026-11-29-agente-dev.md` (resultados en dev).
+
+**Qué se mide.** El router es la llamada al modelo que lee cada mensaje y elige el camino: reglamento,
+expensas, documentos, reclamo, derivar o fuera de alcance. También saca los datos que ese camino
+necesita, como el período o la unidad. Si elige mal, el vecino recibe otra cosa o la administración
+recibe trabajo de más.
+
+**Hipótesis.** En test, el router con modelo acierta la intención en más mensajes que un router por
+palabras clave, y la diferencia está en los mensajes indirectos, los que no usan la palabra del camino
+("¿Qué papeles del edificio tienen subidos?" en lugar de "¿Qué documentos hay?").
+
+**Set.** 36 mensajes sobre los dos consorcios inventados de la demo: 18 en dev y 18 en test, mitad
+directos y mitad indirectos. Cubre los seis caminos, una conversación de dos mensajes, la
+administración consultando otra unidad, preguntas cuya respuesta cambia entre edificios (para detectar
+cruces) y un saludo. Las etiquetas se revisaron a mano y quedaron fijas antes de la primera corrida.
+Los mensajes de test que se vieron por error pasaron a dev y se escribió un test nuevo.
+
+**Métricas.** Intención y resultado correctos, si la respuesta contiene el dato esperado, derivaciones
+de más (trabajo innecesario para una persona), derivaciones de menos (pedidos que no llegan a la
+administración) y cruces entre consorcios. Con 18 mensajes, uno mueve 5,6 puntos: se informan
+cantidades y la tabla de pares, no solo porcentajes.
+
+**Reglas.** Las dos configuraciones corren con el mismo modelo, los mismos datos y el mismo orden. Dev
+se corre las veces que haga falta y cada ajuste se anota en la bitácora. Test se corre una sola vez, con
+las versiones finales, y se informa gane quien gane. El comando lo impone: test no corre sin
+`--test-final` y el set solo acepta los consorcios de la demo.
+
+**Resultados en dev** (29/11, `gemini-3.5-flash-lite`, provisorios):
+
+| | Router con modelo | Palabras clave |
+|---|---|---|
+| Intención correcta | 17 de 18 | 10 de 18 |
+| — en mensajes indirectos | 8 de 9 | 1 de 9 |
+| Resultado correcto | 16 de 18 | 10 de 18 |
+| Derivaciones de más / de menos | 2 / 0 | 6 / 1 |
+| Cruces entre consorcios | 0 | 0 |
+
+En dev, hay 7 mensajes en los que acierta solo el modelo y ninguno en el que acierten solo las palabras
+clave. La primera corrida encontró un
+error que solo se ve con un modelo real: ante "agosto", el router inventaba el año (2024-08) y expensas
+acertaba 0 de 5. Se encontró en la traza de MLflow y se arregló verificando el año en el código; después
+del arreglo, 4 de 5. Siguen fallando dos mensajes con los dos routers: "perro" no encuentra "animales"
+en la búsqueda, y "el service del ascensor" va a reglamento por una regla del prompt pensada para obras.
+
+Falta: la corrida en test, una sola vez, con Claude Haiku 5.5, que es el modelo del sistema en
+producción.
 
 ## 9. Costos
 
 Medir cuánto cuesta y cuánto tarda cada consulta, y compararlo con el tiempo que hoy le lleva a una persona.
 
-Falta: medirlo.
+### Agente
+
+Cada mensaje suma una llamada al modelo para el router. En dev, con `gemini-3.5-flash-lite` (0,30 y 2,50
+USD por millón de tokens), el router con modelo costó **0,0088 USD los 18 mensajes**, unos 0,0005 USD
+por mensaje, con una mediana de 840 tokens. Los mismos tokens con los precios de Haiku 5.5 darían
+0,0024 USD. El router de palabras no llama al modelo.
+
+Demora por mensaje: mediana de 1,2 s y p95 de 5,2 s; el router solo, mediana de 0,9 s (de las trazas de
+MLflow). Con palabras clave, la mediana es de 0,4 s. Reglamento es el camino más lento (3,4 s), porque
+suma las dos llamadas de la consulta con cita. El costo y la demora de cada mensaje salen de la tabla
+`turnos` y de las trazas de MLflow.
+
+Falta: los mismos números en test con Haiku 5.5, el costo de las consultas y la ingesta, y la
+comparación con el tiempo de una persona.
 
 ## 10. Alcance y límites
 
