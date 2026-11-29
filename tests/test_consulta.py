@@ -37,7 +37,9 @@ FILA_SIN_REDONDEO = (
 
 def test_skill_consulta_existe_y_tiene_version():
     assert "cita" in cargar_skill("extraer", "consulta").lower() and "citas" in cargar_skill("redactar", "consulta").lower()
-    assert version_skill("consulta") == "0.3.0"
+    # Que exista y sea x.y.z; que se suba al cambiar el prompt lo controla scripts/revisar_cambio.py.
+    partes = version_skill("consulta").split(".")
+    assert len(partes) == 3 and all(p.isdigit() for p in partes)
     assert len(cargar_skill("liquidacion")) > 100
 
 
