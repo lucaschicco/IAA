@@ -111,7 +111,8 @@ descripción de cada caso va acá.
 
 - [ ] **P1. Evaluación del agente** según `docs/evaluaciones/2026-11-21-plan-agente.md`: correr `evaluar-agente`
   en dev y después una sola vez en test, sin ajustar nada mirando test.
-  - Dev corrido el 29/11 con gemini-3.5-flash-lite (`docs/evaluaciones/2026-11-29-agente-dev*.json`). Falta test.
+  - Dev corrido el 29/11 con gemini-3.5-flash-lite (`docs/evaluaciones/2026-11-29-agente-dev.md`). Falta test, una vez y con
+    Claude Haiku 5.5, el modelo de producción; después, completar las secciones 8.2 y 9 del informe con ese número.
   - Pendiente en dev: la fila 4 ("¿Cuánto salió el service del ascensor en julio?") va a `reglamento` porque la
     regla 0.1.2 del router manda ahí "cuánto salió la obra". Decidir cómo separar un gasto mensual de una obra.
   - La fila 2 ("perro") deriva: es el mismo problema de sinónimos de la sección 1.
