@@ -86,3 +86,22 @@ Cómo se armó (28/11/2026):
 
 **Las etiquetas las tiene que revisar el grupo antes de la primera corrida.** Desde ahí quedan fijas y no se
 cambian mirando los resultados de `test`, igual que en `mensajes_agente.csv`.
+
+## Set nuevo del router (v2)
+
+`mensajes_router_v2.csv`: 80 mensajes nuevos para el experimento del LoRA y el router híbrido (plan en
+`docs/evaluaciones/2026-11-29-plan-lora-router.md`, sección "Evaluación nueva"). Reemplaza al test del benchmark,
+que ya se usó. Tiene las mismas columnas y la misma semántica que `mensajes_agente.csv`; los ids van de `r1` a
+`r80` y las conversaciones son `v2d1`…`v2d5` (dev) y `v2t1`…`v2t5` (test).
+
+| Qué | Detalle |
+|---|---|
+| Tamaño | 40 `dev` y 40 `test`, con la misma mezcla: 8 reglamento, 8 expensas, 5 documentos, 7 reclamo, 6 derivar y 6 fuera de alcance en cada mitad |
+| Estilo | 17 indirectos por mitad (42 %). `directo` = el baseline por palabras clave acierta y, en reglamento, el mensaje nombra reglamento, acta o asamblea |
+| Historial | 12 mensajes por mitad (30 %) en 5 conversaciones de 2 o 3 mensajes; 4 de ellas cambian de tema |
+| Datos | Solo los de `sembrar-demo` (`src/consorcio/agente/semilla.py`): `debe_contener` se verificó contra la semilla y la base `consorcio` |
+| Quién lo escribió | Claude, a mano, el 29/11/2026, sin correr ningún modelo sobre el set |
+| Quién lo revisa | El grupo, con la planilla `docs/evaluaciones/2026-11-29-revision-router-v2.md`, antes de la primera corrida |
+
+**Desde la revisión, etiquetas y partición quedan fijas.** No se cambian mirando resultados, y `test` se corre una
+vez por configuración, después de fijar los finalistas en `dev`.

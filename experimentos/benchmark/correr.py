@@ -32,7 +32,9 @@ from pydantic import ValidationError
 RAIZ = Path(__file__).resolve().parents[2]
 SALIDA = RAIZ / "docs" / "evaluaciones" / "benchmark"
 PREGUNTAS = RAIZ / "datos" / "evaluacion" / "preguntas_benchmark.csv"
-MENSAJES = RAIZ / "datos" / "evaluacion" / "mensajes_agente.csv"
+MENSAJES = RAIZ / "datos" / "evaluacion" / os.environ.get("BENCH_MENSAJES", "mensajes_agente.csv")
+if "BENCH_MENSAJES" in os.environ:  # otro set de mensajes (el del experimento LoRA): sus resultados van aparte
+    SALIDA = RAIZ / "docs" / "evaluaciones" / "lora-router"
 CONSORCIO = "mercedes-274"
 OLLAMA = os.environ.get("BENCH_OLLAMA", "http://ollama:11434")
 # Las salidas de la consulta y del router no pasan de unos cientos de tokens. Producción usa 16.000: en CPU, un
@@ -48,6 +50,8 @@ TOPE_USD = 25.0
 CONFIGS: dict[str, dict] = {
     "haiku": {"proveedor": "anthropic", "modelo": "claude-haiku-5-5", "parametros_b": None},
     "qwen3-1.7b": {"proveedor": "ollama", "modelo": "hf.co/unsloth/Qwen3-1.7B-GGUF:Q4_K_M", "parametros_b": 1.7, "think": False},
+    # El LoRA del router (experimentos/lora-router), exportado a Q4_K_M y creado en Ollama con ese nombre
+    "qwen3-1.7b-lora": {"proveedor": "ollama", "modelo": "qwen3-1.7b-lora-router", "parametros_b": 1.7, "think": False},
     "qwen3-0.6b": {"proveedor": "ollama", "modelo": "hf.co/unsloth/Qwen3-0.6B-GGUF:Q4_K_M", "parametros_b": 0.6, "think": False},
     "lfm2-700m": {"proveedor": "ollama", "modelo": "hf.co/LiquidAI/LFM2-700M-GGUF:Q4_K_M", "parametros_b": 0.7, "think": None},
     "lfm2-350m": {"proveedor": "ollama", "modelo": "hf.co/LiquidAI/LFM2-350M-GGUF:Q4_K_M", "parametros_b": 0.35, "think": None},
