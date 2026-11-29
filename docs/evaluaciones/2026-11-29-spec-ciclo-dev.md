@@ -181,10 +181,26 @@ Hook de bloqueos, con una tabla de comandos y rutas de entrada y la decisión es
 - Una vuelta real de C con un cambio chico aprobado, para ver el ciclo completo, incluida la reversión
   si algo falla.
 
-## Para decidir antes del código
+## Decisiones (Jess, 29/11, al aprobar la spec)
 
-1. Los hooks, ¿solo locales (recomendado) o para todo el grupo?
-2. El ciclo corre dentro de una sesión de Claude Code, con la skill. La alternativa es un script con
-   `claude -p` sin sesión. Recomiendo la sesión: se ve cada paso y se puede cortar.
-3. ¿Se puede aplicar C a cambios del prompt del router, o solo a código? Recomiendo los dos, siempre
-   que el cambio esté aprobado y pase `revisar_cambio.py`.
+1. Los hooks son solo locales: se registran en `.claude/settings.local.json` de quien los quiera y no se
+   les imponen a los demás integrantes.
+2. El ciclo corre dentro de una sesión de Claude Code, con la skill, no con `claude -p` sin sesión.
+3. C se aplica tanto a cambios de código como a cambios del prompt, siempre aprobados y con
+   `revisar_cambio.py` en verde.
+
+## Cambios al implementar
+
+- **`.claude/sin-bloqueos`.** Con los bloqueos siempre prendidos, Claude tampoco podría ayudar con la
+  corrida final en test ni con un cambio aprobado al medidor, como la pausa del 29/11. Si existe ese
+  archivo, los bloqueos del ciclo se apagan. El push y el merge sobre `main` siguen bloqueados. El archivo
+  lo crea o lo borra una persona desde su terminal, y el hook no deja que Claude lo toque.
+- **`diagnosticar-agente --comparar ANTERIOR`.** `evaluar-agente` guarda una sola corrida por día, así que
+  la de confirmación pisa la anterior, y la comparación fila por fila es parte del umbral: la hace el
+  código, no el modelo. La skill guarda antes la corrida anterior con `git show <base>:...`. El comando
+  sale con 1 si una fila empeora o si hay una derivación de menos.
+- **Los cruces entre consorcios** no tienen una columna propia en la corrida. Se ven en `contiene` de
+  las filas de aislamiento, así que entran en la comparación fila por fila.
+- **El hook es una barrera contra errores, no un sandbox:** revisa el texto de cada comando, y un comando
+  armado para esquivarlo podría pasar. Un `Grep` sobre la raíz o sobre `datos/` también se frena, porque
+  leería el set completo, salvo que `glob` o `type` lo acoten a otros archivos.

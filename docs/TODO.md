@@ -116,6 +116,8 @@ descripción de cada caso va acá.
   - Pendiente en dev: la fila 4 ("¿Cuánto salió el service del ascensor en julio?") va a `reglamento` porque la
     regla 0.1.2 del router manda ahí "cuánto salió la obra". Decidir cómo separar un gasto mensual de una obra.
   - La fila 2 ("perro") deriva: es el mismo problema de sinónimos de la sección 1.
+  - Ciclo de diagnóstico y corrección listo (`/ciclo-dev`, spec `2026-11-29-spec-ciclo-dev.md`). Falta la primera vuelta
+    real de `/ciclo-dev diagnosticar` y una de `aplicar` con un cambio chico aprobado.
 - [ ] **P1. Evaluación de consultas en test** con un modelo real: `make evaluar-consultas PARTICION=test CON_MODELO=1`.
 - [ ] **P1. Costo y latencia por tarea**, con MLflow y `gastos_modelo`. Ya hay una medición con Haiku 5.5: unos
   0,001 USD y 2 s por consulta. Falta la ingesta por documento y por método.
