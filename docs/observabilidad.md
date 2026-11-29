@@ -184,7 +184,4 @@ documento escrito solo, como `12345678`, pasaría sin tapar.
 
 ## Pendiente
 
-- Las trazas viejas de los demás integrantes. El 28/11 el grupo decidió que cada uno las borre con
-  `make borrar-trazas` cuando le parezca conveniente. Hasta entonces, el MLflow de esas máquinas guarda
-  trazas sin tapar, que solo se abren desde la propia máquina. Jess borró las suyas el 28/11.
 - Usar MLflow como fuente de costo y latencia por tarea en el informe.
