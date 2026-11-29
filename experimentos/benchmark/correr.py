@@ -238,6 +238,15 @@ def correr_router(particion: str) -> dict:
     return res
 
 
+def _hardware(cfg: dict) -> str:
+    """"api" para Haiku; "gpu" o "cpu" según dónde tiene Ollama el modelo al terminar la corrida."""
+    if cfg["proveedor"] != "ollama":
+        return "api"
+    with urllib.request.urlopen(f"{OLLAMA}/api/ps", timeout=10) as r:
+        cargados = json.load(r).get("models", [])
+    return "gpu" if any(m["name"] == cfg["modelo"] and m.get("size_vram", 0) > 0 for m in cargados) else "cpu"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True, choices=sorted(CONFIGS))
@@ -275,9 +284,10 @@ def main() -> int:
         "fecha": datetime.now(UTC).isoformat(timespec="seconds"), "segundos_corrida": round(time.perf_counter() - t0, 1),
         "extraer": args.extraer, "umbral_reranker": float(os.environ.get("BENCH_UMBRAL", "0")) if args.extraer == "reranker" else None,
         "max_tokens": MAX_TOKENS, "hilos": HILOS, "num_ctx": NUM_CTX, "think": cfg.get("think"),
-        "resultado": res, "llamadas": LLAMADAS,
+        "hardware": (hardware := _hardware(cfg)), "resultado": res, "llamadas": LLAMADAS,
     }
-    destino = SALIDA / "humo" if args.limite else SALIDA
+    # Lo medido en GPU va aparte: sirve para la calidad, no para la latencia de la VM
+    destino = SALIDA / "humo" if args.limite else SALIDA / "gpu" if hardware == "gpu" else SALIDA
     destino.mkdir(parents=True, exist_ok=True)
     ruta = destino / f"{args.config}-{variante}-{args.tarea}-{args.particion}.json"
     ruta.write_text(json.dumps(salida, ensure_ascii=False, indent=1, default=str), encoding="utf-8")

@@ -1,0 +1,12 @@
+# Ollama con la GPU, solo para las corridas de calidad (test, DSPy, juez).
+# La latencia se mide sin este archivo: en CPU, como en la VM.
+#   docker compose -f docker-compose.yml -f experimentos/benchmark/docker-compose.gpu.yml --profile benchmark up -d ollama
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

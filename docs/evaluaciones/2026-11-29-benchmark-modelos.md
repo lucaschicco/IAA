@@ -197,6 +197,25 @@ La tabla completa está en `benchmark/tablas-dev.md`. Cómo leerla:
 | DSPy, etapa Haiku (con Sonnet como maestro y juez) | unos 3,5 |
 | **Total** | **unos 3,6**, de los 30 del tope |
 
+## Finalistas fijados antes de ver test (29/11)
+
+Test se corre con todas las configuraciones para mostrar el panorama, pero la decisión se toma solo entre estos
+finalistas, elegidos con los resultados de dev en CPU. Si el ganador se eligiera mirando test, el número de test
+quedaría inflado por la elección, igual que en dev.
+
+| Tarea | Finalista local | Contra |
+|---|---|---|
+| Consulta | Qwen3 1.7B, salida forzada, `extraer` con cross-encoder (umbral −2,2, hasta 3 citas) | Haiku |
+| Router | Clasificador e5-small + regresión logística (ONNX int8) | Haiku |
+
+- Se aplica la regla de decisión del plan, sin cambios.
+- Si un finalista no la cumple en test, la tarea sigue con Haiku. No se toma al segundo de test en su lugar.
+- Esta sección se escribió con la cola de test ya en marcha (en GPU), pero antes de abrir cualquier resultado de
+  test. Tampoco se miraron todavía los resultados de dev repetidos en GPU: si ordenan distinto, se informa, pero los
+  finalistas no cambian.
+- Queda para una iteración siguiente: probar más citas en el cross-encoder (k de 2 a 5) y mejorar la búsqueda, que
+  encuentra la sección correcta en 37 de las 62 preguntas con respuesta. Las dos cosas se ajustan en dev.
+
 ## Pendiente
 
 1. El juez (Sonnet a ciegas) sobre las respuestas de dev, y la planilla de 25 respuestas para puntuar a mano y
