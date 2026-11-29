@@ -7,7 +7,8 @@ responder, p. ej. el DNI de un vecino), respuesta_esperada (texto libre, para re
 
 Mide dos cosas por separado, como pide la consigna:
 1. Retrieval: para cada método de búsqueda (tsvector = sistema, palabras = baseline),
-   si la sección esperada está entre las k recuperadas (recall@k) y en qué posición (MRR).
+   si la sección esperada está entre las k recuperadas (recall@k) y en qué posición (MRR),
+   con dos criterios de acierto (`CRITERIOS`, ver `es_acierto`).
 2. Generación (opcional, gasta tokens): cuántas preguntas se respondieron, cuántas citas
    se verificaron y cuánto costó. Revisa la respuesta igual que el agente (`validar_respuesta`),
    así que mide lo que ve el vecino en la web; las corridas anteriores al 02/11 no la revisaban.
@@ -29,6 +30,10 @@ from .buscador import buscar_secciones, paginas_de
 log = logging.getLogger("consorcio.evaluar")
 
 METODOS = ("tsvector", "palabras")
+# Dos criterios porque las secciones no guardan texto propio, solo sus páginas, y varias secciones comparten
+# página. «estricta»: la clave en el título o el resumen, que describen solo a esa sección. «por_pagina»: también
+# en el texto de sus páginas, que es lo que lee el modelo; cuenta una sección vecina de la misma página.
+CRITERIOS = ("estricta", "por_pagina")
 DIR_EVALUACIONES = RAIZ_REPO / "docs" / "evaluaciones"
 
 
@@ -40,11 +45,12 @@ def leer_preguntas(ruta_csv: str, particion: str = "dev") -> list[dict]:
     return filas
 
 
-def es_acierto(resultado: dict, esperado: dict, consorcio_id: str | None = None) -> bool:
-    """Acierto = archivo esperado y `seccion_clave` en el título, el resumen o el texto de la sección
-    (sus páginas, las mismas que recibe el modelo para citar). Desde el 28/11 también se mira el
-    texto: el resumen de "Seguimiento de reparaciones y reclamos" del acta del 3/12/2025 dice "12 D"
-    y no "5C", aunque la página sí lo dice. Es un cambio de la medición, no del buscador."""
+def es_acierto(resultado: dict, esperado: dict, consorcio_id: str | None = None, por_pagina: bool = True) -> bool:
+    """Acierto = archivo esperado y `seccion_clave` en el título o el resumen (criterio estricto) o, con
+    `por_pagina`, también en el texto de las páginas de la sección, las mismas que recibe el modelo para
+    citar. El 28/11 se agregó mirar las páginas: el resumen de "Seguimiento de reparaciones y reclamos" del
+    acta del 3/12/2025 dice "12 D" y no "5C", aunque la página sí lo dice. Desde el 29/11 se informan los
+    dos: en una página con seis rubros, cualquiera de ellos cuenta por página."""
     # `documento` admite alternativas separadas por "|": el acta del 30/04/2026 transcribe los
     # artículos del reglamento de cocheras, así que cualquiera de los dos es una fuente válida
     archivo = normalizar(resultado["nombre_archivo"])
@@ -53,7 +59,7 @@ def es_acierto(resultado: dict, esperado: dict, consorcio_id: str | None = None)
     clave = normalizar(esperado["seccion_clave"])
     if not clave or clave in normalizar(f"{resultado['titulo']} {resultado['resumen']}"):
         return True
-    return clave in normalizar(texto_de_seccion(resultado, consorcio_id))
+    return por_pagina and clave in normalizar(texto_de_seccion(resultado, consorcio_id))
 
 
 def texto_de_seccion(resultado: dict, consorcio_id: str | None) -> str:
@@ -73,19 +79,36 @@ def evaluar_retrieval(preguntas: list[dict], k: int = 3, consorcio_id: str | Non
     por_metodo: dict[str, dict] = {}
     detalle = []
     for m in METODOS:
-        aciertos = 0
-        mrr = 0.0
+        rangos: dict[str, list[int | None]] = {c: [] for c in CRITERIOS}
         for q in preguntas:
             res = buscar_secciones(q["pregunta"], k, m, consorcio_id)
-            rango = next((i for i, r in enumerate(res, start=1) if es_acierto(r, q, consorcio_id)), None)
-            if rango:
-                aciertos += 1
-                mrr += 1 / rango
-            detalle.append({"id": q["id"], "metodo": m, "rango": rango,
-                            "recuperadas": [f"{r['nombre_archivo'][:30]} · {r['titulo'][:50]}" for r in res]})
-        n = max(len(preguntas), 1)
-        por_metodo[m] = {"recall_at_k": round(aciertos / n, 3), "mrr": round(mrr / n, 3), "aciertos": aciertos, "n": len(preguntas)}
+            fila = {"id": q["id"], "metodo": m}
+            for c in CRITERIOS:
+                rango = next((i for i, r in enumerate(res, start=1)
+                              if es_acierto(r, q, consorcio_id, por_pagina=c == "por_pagina")), None)
+                rangos[c].append(rango)
+                fila[f"rango_{c}"] = rango
+            fila["recuperadas"] = [f"{r['nombre_archivo'][:30]} · {r['titulo'][:50]}" for r in res]
+            detalle.append(fila)
+        por_metodo[m] = {"n": len(preguntas)} | {c: medidas(rangos[c]) for c in CRITERIOS}
     return {"k": k, "por_metodo": por_metodo, "detalle": detalle}
+
+
+def medidas(rangos: list[int | None]) -> dict:
+    """recall@k y MRR a partir del puesto del primer acierto de cada pregunta (None si no hubo)."""
+    n = max(len(rangos), 1)
+    aciertos = [r for r in rangos if r]
+    return {"recall_at_k": round(len(aciertos) / n, 3), "mrr": round(sum(1 / r for r in aciertos) / n, 3),
+            "aciertos": len(aciertos)}
+
+
+def tabla_retrieval(retrieval: dict) -> str:
+    """Las dos medidas de cada método en texto, para la terminal (stdout queda como JSON)."""
+    lineas = [f"retrieval, k = {retrieval['k']}:", f"{'método':<10} {'criterio':<11} {'recall':>7} {'MRR':>6} aciertos"]
+    for m, v in retrieval["por_metodo"].items():
+        for c in CRITERIOS:
+            lineas.append(f"{m:<10} {c:<11} {v[c]['recall_at_k']:>7.3f} {v[c]['mrr']:>6.3f} {v[c]['aciertos']}/{v['n']}")
+    return "\n".join(lineas)
 
 
 def evaluar_generacion(
@@ -141,8 +164,11 @@ def evaluar_consultas(
     with trazar_corrida("evaluacion-consultas", {"particion": particion, "k": k, "con_modelo": con_modelo,
                                                  "consorcio": consorcio_id}) as traza:
         salida["retrieval"] = evaluar_retrieval(preguntas, k, consorcio_id)
-        metricas = {f"recall_{m}": v["recall_at_k"] for m, v in salida["retrieval"]["por_metodo"].items()}
-        metricas |= {f"mrr_{m}": v["mrr"] for m, v in salida["retrieval"]["por_metodo"].items()}
+        # sin sufijo, el criterio por página: es el que se registraba hasta el 29/11
+        metricas = {}
+        for m, v in salida["retrieval"]["por_metodo"].items():
+            metricas |= {f"recall_{m}": v["por_pagina"]["recall_at_k"], f"mrr_{m}": v["por_pagina"]["mrr"],
+                         f"recall_{m}_estricta": v["estricta"]["recall_at_k"], f"mrr_{m}_estricta": v["estricta"]["mrr"]}
         if con_modelo:
             salida["generacion"] = evaluar_generacion(preguntas, k, consorcio_id=consorcio_id)
             g = salida["generacion"]

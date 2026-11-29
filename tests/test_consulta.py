@@ -334,3 +334,36 @@ def test_la_busqueda_prioriza_la_liquidacion_del_mes_nombrado(metodo):
         assert archivos(pregunta) == [r["nombre_archivo"] for r in buscar(pregunta, 3, cid)]
     # si la búsqueda normal no trae ninguna liquidación, el mes nombrado no cambia nada
     assert archivos("¿Qué aprobó la asamblea de junio?") == ["acta-abril.pdf"]
+
+
+def test_retrieval_informa_criterio_estricto_y_por_pagina(monkeypatch):
+    """Dos rubros en la misma página de la liquidación: por página, el de gastos bancarios ya cuenta porque la
+    página nombra «mantenimiento»; estricto, solo cuenta el rubro de mantenimiento, que está segundo."""
+    from consorcio.consulta import evaluar
+
+    pagina = {"numero": 7, "texto": "4 MANTENIMIENTO DE PARTES COMUNES 5.758.813,61 · 6 GASTOS BANCARIOS 98.000"}
+
+    def seccion(i, titulo, resumen):
+        return {"seccion_id": i, "documento_id": "c:abril", "nombre_archivo": "2026-05-08-210305-MERCEDES_274.pdf",
+                "titulo": titulo, "resumen": resumen, "pagina_inicio": 7, "pagina_fin": 7}
+
+    secciones = [seccion(1, "Expensas 2026-04 · rubro 6 GASTOS BANCARIOS", "Comisiones bancarias del período."),
+                 seccion(2, "Expensas 2026-04 · rubro 4 MANTENIMIENTO DE PARTES COMUNES", "Ascensores y bombas.")]
+    monkeypatch.setattr(evaluar, "buscar_secciones", lambda *a: secciones)
+    monkeypatch.setattr(evaluar, "paginas_de", lambda *a: [pagina])
+    preguntas = [
+        {"id": "36", "pregunta": "¿rubro más caro de abril?", "documento": "2026-05-08", "seccion_clave": "mantenimiento"},
+        {"id": "90", "pregunta": "¿gastos bancarios?", "documento": "2026-05-08", "seccion_clave": "98 000"},  # solo en la página
+        {"id": "91", "pregunta": "¿y el seguro?", "documento": "2026-05-08", "seccion_clave": "seguros"},  # en ningún lado
+    ]
+
+    res = evaluar.evaluar_retrieval(preguntas, k=3, consorcio_id="c")
+
+    t = res["por_metodo"]["tsvector"]
+    assert t["n"] == 3
+    assert t["estricta"] == {"recall_at_k": 0.333, "mrr": 0.167, "aciertos": 1}
+    assert t["por_pagina"] == {"recall_at_k": 0.667, "mrr": 0.667, "aciertos": 2}
+    rangos = {d["id"]: (d["rango_estricta"], d["rango_por_pagina"]) for d in res["detalle"] if d["metodo"] == "tsvector"}
+    assert rangos == {"36": (2, 1), "90": (None, 1), "91": (None, None)}
+    tabla = evaluar.tabla_retrieval(res)
+    assert "tsvector   estricta      0.333  0.167 1/3" in tabla and "por_pagina" in tabla
