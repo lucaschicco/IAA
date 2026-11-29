@@ -26,6 +26,16 @@ log = logging.getLogger("consorcio.extractores")
 REINTENTOS_VISION = 3
 ESPERA_REINTENTO = 20  # segundos; se multiplica por el número de intento
 MAX_CHARS_PAGINA = 15_000  # una página A4 densa tiene ~4.000 caracteres
+# Una página mucho más alta que una hoja (A4 = 1,41; oficio = 1,65) suele ser dos fotos apiladas.
+# El proveedor achica cada imagen hasta que el lado largo entra en su tope, así que una página de
+# 1667×3945 le llega con menos de la mitad del ancho y la letra manuscrita de abajo no se lee
+# (acta del 3/12/2025: la hoja 196 no se transcribió). Esas páginas se mandan en dos partes,
+# cortadas en la franja blanca entre las fotos: cortar por la mitad partía la segunda foto y el
+# modelo se salteaba renglones cerca del corte.
+PROPORCION_MAX_VISION = 1.8
+UMBRAL_BLANCO = 240  # gris 0-255: el papel fotografiado queda por debajo; el fondo del PDF, en 255
+FRACCION_FILA_BLANCA = 0.99  # una fila es "casi blanca" si al menos este tanto de sus píxeles lo es
+SOLAPAMIENTO_MITADES = 0.04  # respaldo sin franja blanca: fracción del alto que repiten las dos mitades
 
 
 class TranscripcionDegenerada(ValueError):
@@ -73,12 +83,66 @@ def tesseract_pagina(imagen: Image.Image, idioma: str = "spa") -> tuple[str, flo
     return texto.strip(), media
 
 
+def franja_blanca(imagen: Image.Image) -> tuple[int, int] | None:
+    """La racha más larga de filas casi blancas entre el 25 % y el 75 % del alto, como (desde, hasta)
+    con `hasta` exclusivo; ante un empate, la más cercana al medio. None si no hay ninguna fila."""
+    ancho, alto = imagen.size
+    blancos = imagen.convert("L").point(lambda p: 255 if p >= UMBRAL_BLANCO else 0)
+    # Achicar a 1 px de ancho con BOX promedia cada fila: queda la fracción de píxeles blancos × 255
+    filas = blancos.resize((1, alto), Image.Resampling.BOX).tobytes()
+    minimo = 255 * FRACCION_FILA_BLANCA
+    medio = alto / 2
+    mejor: tuple[int, int] | None = None
+    inicio: int | None = None
+    for y in range(alto // 4, (3 * alto) // 4 + 1):
+        if y < (3 * alto) // 4 and filas[y] >= minimo:
+            inicio = y if inicio is None else inicio
+            continue
+        if inicio is not None:
+            racha = (inicio, y)
+            if mejor is None or (y - inicio, -abs((inicio + y) / 2 - medio)) > (
+                mejor[1] - mejor[0], -abs(sum(mejor) / 2 - medio)
+            ):
+                mejor = racha
+            inicio = None
+    return mejor
+
+
+def partir_si_alta(imagen: Image.Image) -> list[Image.Image]:
+    """La imagen entera si tiene proporción de hoja. Si es más alta, dos partes cortadas en el medio
+    de la franja casi blanca más larga entre el 25 % y el 75 % del alto (dos fotos apiladas); si no
+    hay franja, la mitad de arriba y la de abajo, compartiendo `SOLAPAMIENTO_MITADES` del alto."""
+    ancho, alto = imagen.size
+    if alto / ancho <= PROPORCION_MAX_VISION:
+        return [imagen]
+    franja = franja_blanca(imagen)
+    if franja is not None:
+        corte = sum(franja) // 2
+        return [imagen.crop((0, 0, ancho, corte)), imagen.crop((0, corte, ancho, alto))]
+    medio = alto // 2
+    margen = round(alto * SOLAPAMIENTO_MITADES / 2)
+    return [imagen.crop((0, 0, ancho, medio + margen)), imagen.crop((0, medio - margen, ancho, alto))]
+
+
 def vision_pagina(imagen: Image.Image, numero: int, contador: Contador, modelo: str) -> str:
     """Pide al modelo multimodal que transcriba la página. El prompt vive en
-    skills/ingesta/SKILL.md para poder iterarlo sin tocar código."""
+    skills/ingesta/SKILL.md para poder iterarlo sin tocar código. Una página muy alta se
+    transcribe en dos mitades y se devuelve un solo texto: la página citada sigue siendo `numero`."""
+    # Cada parte va con el mismo pedido que una página entera. Decirle "parte inferior; la otra se
+    # transcribe aparte" hacía que Haiku 5.5 diera por transcripto el comienzo y lo salteara: la hoja
+    # 196 del acta del 3/12/2025 salió en 0 de 2 corridas así y en 2 de 2 con el pedido de página.
+    pedido = f"Transcribí la página {numero} del documento escaneado."
+    partes = partir_si_alta(imagen)
+    if len(partes) > 1:
+        log.info("visión página %s: %sx%s es muy alta, se transcribe en dos partes (%s y %s px de alto)",
+                 numero, *imagen.size, partes[0].size[1], partes[1].size[1])
+    return "\n\n".join(_vision_imagen(parte, numero, contador, modelo, pedido).strip() for parte in partes)
+
+
+def _vision_imagen(imagen: Image.Image, numero: int, contador: Contador, modelo: str, pedido: str) -> str:
     skill = cargar_skill("transcripcion")
     bloques = [
-        {"type": "text", "text": f"Transcribí la página {numero} del documento escaneado."},
+        {"type": "text", "text": pedido},
         imagen_a_bloque(imagen),
     ]
     ultimo: Exception | None = None
