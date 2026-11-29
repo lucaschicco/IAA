@@ -55,7 +55,7 @@ bot-logs:
 bot-down:
 	$(COMPOSE) --profile bot stop bot
 
-.PHONY: web web-logs web-down sembrar-demo gasto
+.PHONY: web web-logs web-down sembrar-demo gasto borrar-trazas
 
 web:          ## Levanta la web de pruebas en http://127.0.0.1:8000 (ver WEB_* en .env)
 	$(COMPOSE) --profile web up -d web
@@ -83,6 +83,9 @@ api:          ## API JSON del login en http://127.0.0.1:8002/docs (necesita JWT_
 
 gasto:        ## Gasto en modelos del mes contra el tope
 	$(RUN) consorcio gasto
+
+borrar-trazas: ## make borrar-trazas HASTA=AAAA-MM-DD [CONFIRMAR=1]: trazas de MLflow anteriores a ese día; sin CONFIRMAR solo cuenta
+	$(RUN) consorcio borrar-trazas --hasta "$(HASTA)" $(if $(CONFIRMAR),--confirmar)
 
 respaldar:    ## Vuelca Postgres a datos/respaldo/postgres-<fecha>.sql (para pasar la base ya cargada)
 	$(COMPOSE) exec -T postgres pg_dump -U consorcio -d consorcio --clean --if-exists --no-owner > datos/respaldo/postgres-$$(date +%Y-%m-%d).sql

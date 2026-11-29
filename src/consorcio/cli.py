@@ -29,6 +29,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import date
 
 from .observabilidad import configurar_logging
 
@@ -116,6 +117,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--origen", choices=["telegram", "cli", "evaluacion", "web"])
     p.add_argument("--ultimas", type=_positivo, default=20)
     sub.add_parser("gasto", help="gasto del mes en modelos contra el tope")
+    p = sub.add_parser("borrar-trazas", help="trazas de MLflow anteriores a una fecha: sin --confirmar solo las cuenta")
+    p.add_argument("--hasta", type=_fecha, required=True, metavar="AAAA-MM-DD",
+                   help="se borran las anteriores a ese día, a las 00:00 UTC")
+    p.add_argument("--confirmar", action="store_true", help="las borra; sin esto solo dice cuántas son")
     sub.add_parser("sembrar-demo", help="carga consorcios y usuarios inventados para probar la web")
     p = sub.add_parser("dibujar-grafo", help="grafo de LangGraph en Mermaid")
     p.add_argument("cual", nargs="?", choices=["ingesta", "consulta", "agente"], default="ingesta")
@@ -261,6 +266,16 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(estado_tope(), ensure_ascii=False, indent=2))
         return 0
 
+    if args.cmd == "borrar-trazas":
+        from .observabilidad import borrar_trazas
+
+        try:
+            res = borrar_trazas(args.hasta, confirmar=args.confirmar)
+        except RuntimeError as e:
+            parser.exit(1, f"consorcio: error: {e}\n")
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
     if args.cmd == "sembrar-demo":
         from .agente.semilla import sembrar_demo
 
@@ -305,6 +320,13 @@ def main(argv: list[str] | None = None) -> int:
 # Los que leen o cambian datos de un consorcio que ya tiene que existir. `ingestar` no: crea la base si es nueva;
 # `evaluar-consultas` queda como estaba (la auditoría no la marcó y su corrida se reemplaza entera en los tests).
 CON_CONSORCIO_EXISTENTE = {"preguntar", "expensas", "documentos", "consultas"}
+
+
+def _fecha(valor: str) -> date:
+    try:
+        return date.fromisoformat(valor)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"tiene que ser una fecha AAAA-MM-DD: {valor!r}") from None
 
 
 def _positivo(valor: str) -> int:

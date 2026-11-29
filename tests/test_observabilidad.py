@@ -5,8 +5,9 @@
   de trazas con la traza del turno todavía abierta.
 - 18/11: `turnos.mlflow_traza_id` y las etiquetas de la consulta anidada iban a la traza del turno
   anterior: `get_last_active_trace_id` se actualiza recién cuando termina el span raíz.
-- 28/11: los datos personales y la identidad se tapan antes de que el span salga hacia MLflow
-  (docs/2026-11-27-spec-privacidad-trazas.md, casos 7 a 9).
+- 28/11: los datos personales y la identidad se tapan antes de que el span salga hacia MLflow, y las
+  trazas viejas, guardadas sin tapar, se borran con `borrar-trazas`
+  (docs/2026-11-27-spec-privacidad-trazas.md, casos 7 a 10).
 
 Usa MLflow real, con sqlite en una carpeta temporal y nunca el del proyecto. Cada guion corre en otro
 proceso porque el autolog de LangChain y el destino de MLflow son globales: así no se filtran a los
@@ -21,6 +22,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pytest
 import yaml
 from packaging.requirements import Requirement
 from packaging.version import Version
@@ -197,6 +199,44 @@ print(json.dumps(contenido()))
 """
 
 
+# Caso 10: tres trazas viejas, una justo en la fecha límite, una de ahora y un run
+BORRAR_TRAZAS_VIEJAS = """
+from datetime import UTC, date, datetime
+
+from consorcio.observabilidad import borrar_trazas
+
+mlflow.set_tracking_uri(config.mlflow_tracking_uri)
+experimento = mlflow.set_experiment(config.mlflow_experiment)
+
+
+def traza(nombre, cuando=None):
+    inicio = None if cuando is None else int(cuando.timestamp() * 1_000_000_000)
+    mlflow.start_span_no_context(nombre, inputs={"texto": nombre}, start_time_ns=inicio).end()
+
+
+traza("vieja 1", datetime(2026, 1, 10, tzinfo=UTC))
+traza("vieja 2", datetime(2026, 1, 31, 23, 59, tzinfo=UTC))
+traza("justo", datetime(2026, 2, 1, tzinfo=UTC))
+traza("nueva")
+with mlflow.start_run(run_name="corrida"):
+    pass
+
+
+def nombres():
+    trazas = mlflow.search_traces(locations=[experimento.experiment_id], return_type="list", flush=True)
+    return sorted(t.data.spans[0].name for t in trazas)
+
+
+antes = nombres()  # también espera a que MLflow termine de guardar las cuatro
+contadas = borrar_trazas(date(2026, 2, 1))
+despues_de_contar = nombres()
+borradas = borrar_trazas(date(2026, 2, 1), confirmar=True)
+runs = mlflow.search_runs([experimento.experiment_id], output_format="list")
+print(json.dumps({"antes": antes, "contadas": contadas, "despues_de_contar": despues_de_contar, "borradas": borradas,
+                  "quedan": nombres(), "runs": len(runs)}))
+"""
+
+
 def _correr(guion: str, tmp_path: Path):
     entorno = {
         **os.environ,
@@ -280,6 +320,27 @@ def test_si_tapar_falla_el_span_se_guarda_sin_texto(tmp_path):
     assert "ana.perez" not in json.dumps(trazas), trazas
     spans = trazas[0]["spans"]
     assert spans and all(s["entrada"] == s["salida"] == "[no se pudo tapar]" for s in spans), spans
+
+
+def test_borrar_trazas_cuenta_sin_confirmar_y_borra_solo_las_anteriores(tmp_path):
+    salida = _correr(BORRAR_TRAZAS_VIEJAS, tmp_path)
+
+    assert salida["antes"] == ["justo", "nueva", "vieja 1", "vieja 2"], salida
+    assert salida["contadas"]["anteriores"] == 2 and salida["contadas"]["borradas"] == 0, salida
+    assert salida["despues_de_contar"] == ["justo", "nueva", "vieja 1", "vieja 2"], salida  # contar no borra
+    assert salida["borradas"]["borradas"] == 2, salida
+    assert salida["quedan"] == ["justo", "nueva"], salida  # la de las 00:00 del día límite queda
+    assert salida["runs"] == 1, salida  # los runs y sus archivos no se tocan
+
+
+def test_borrar_trazas_sin_mlflow_configurado_avisa_y_no_hace_nada(capsys):
+    """Los tests corren con MLflow apagado (`conftest.py`)."""
+    from consorcio import cli
+
+    with pytest.raises(SystemExit) as fin:
+        cli.main(["borrar-trazas", "--hasta", "2026-02-01"])
+    assert fin.value.code == 1
+    assert "MLFLOW_TRACKING_URI" in capsys.readouterr().err
 
 
 def test_mlflow_se_publica_solo_en_la_maquina_local():

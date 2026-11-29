@@ -20,6 +20,7 @@ import logging
 import os
 import socket
 import time
+from datetime import UTC, date, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -336,6 +337,30 @@ def registrar_revision(traza_id: str | None, veredicto: str, motivo: str | None)
     except Exception as e:  # p. ej. una traza que ya no existe: no es motivo para pausar MLflow
         log.warning("no se pudo registrar la revisión en MLflow: %s", type(e).__name__)
         return False
+
+
+def borrar_trazas(hasta: date, confirmar: bool = False) -> dict[str, Any]:
+    """Las trazas del experimento configurado anteriores a `hasta`, a las 00:00 UTC. Sin `confirmar` solo
+    las cuenta. Sirve para borrar las que se guardaron antes de tapar los datos personales (28/11): cada
+    integrante lo corre en su máquina, porque cada uno tiene su propio MLflow. No toca los runs ni sus
+    archivos, así que `texto.md` y `extraccion.json` de las ingestas quedan."""
+    if not config.mlflow_tracking_uri:
+        raise RuntimeError("MLflow no está configurado: MLFLOW_TRACKING_URI está vacío en el .env")
+    import mlflow
+    from mlflow import MlflowClient
+
+    limite_ms = int(datetime(hasta.year, hasta.month, hasta.day, tzinfo=UTC).timestamp() * 1000)
+    resumen: dict[str, Any] = {"experimento": config.mlflow_experiment, "hasta": f"{hasta.isoformat()} 00:00 UTC"}
+    mlflow.set_tracking_uri(config.mlflow_tracking_uri)
+    experimento = mlflow.get_experiment_by_name(config.mlflow_experiment)
+    if experimento is None:
+        return {**resumen, "anteriores": 0, "borradas": 0}
+    if not confirmar:
+        trazas = mlflow.search_traces(locations=[experimento.experiment_id], include_spans=False, return_type="list")
+        return {**resumen, "anteriores": sum(t.info.request_time < limite_ms for t in trazas), "borradas": 0}
+    # MLflow borra las de fecha menor o igual al límite: un milisegundo antes, las de ese día quedan
+    borradas = MlflowClient().delete_traces(experimento.experiment_id, max_timestamp_millis=limite_ms - 1)
+    return {**resumen, "borradas": borradas}
 
 
 def configurar_logging(nivel: int = logging.INFO) -> None:
