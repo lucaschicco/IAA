@@ -16,6 +16,7 @@ import contextlib
 import logging
 import os
 import socket
+import sys
 import time
 from typing import Any
 from urllib.parse import urlsplit
@@ -35,12 +36,22 @@ os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", "10")
 os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "1")
 
 
+def _avisos_a_stderr():
+    """MLflow escribe «🏃 View run … / 🧪 View experiment …» con `sys.stdout.write` al cerrar un run (3.18,
+    `TrackingServiceClient._log_url`), y la CLI usa stdout para el JSON de `evaluar-consultas` y `preguntar
+    --json` (29/11: con MLflow levantado, el JSON dejaba de leerse). Todo lo que se le pide a MLflow al abrir
+    y cerrar una corrida pasa por acá. `redirect_stdout` cambia `sys.stdout` del proceso: en la web, lo que
+    otro hilo imprima en ese instante va a stderr, que son los mismos logs del contenedor."""
+    return contextlib.redirect_stdout(sys.stderr)
+
+
 @contextlib.contextmanager
 def _sin_frenar_la_corrida():
     """MLflow que cae con la corrida abierta: si la excepción llegara al agente, un turno correcto se
-    informaría como error y el vecino repetiría un reclamo ya creado."""
+    informaría como error y el vecino repetiría un reclamo ya creado. Sus avisos van a stderr."""
     try:
-        yield
+        with _avisos_a_stderr():
+            yield
     except Exception as e:
         _marcar_caido()
         log.warning("MLflow dejó de responder (%s); la corrida sigue sin trazas", e)
@@ -202,20 +213,21 @@ def trazar_corrida(nombre: str, etiquetas: dict[str, Any]):
     try:
         import mlflow
 
-        _configurar(mlflow)  # nunca en cada corrida: con una traza abierta la rompe
-        _prender_autolog(mlflow)
         from .ingesta.skill import version_skill
 
-        # Anidado: la consulta corre dentro del turno del agente, y un segundo run suelto lanza excepción
-        mlflow.start_run(run_name=nombre, nested=mlflow.active_run() is not None)
-        mlflow.set_tags(
-            {
-                **{k: str(v) for k, v in etiquetas.items()},
-                "skill_version": version_skill(_skill_de(nombre)),
-                "proveedor": config.llm_provider,
-                "modelo": config.modelo,
-            }
-        )
+        with _avisos_a_stderr():
+            _configurar(mlflow)  # nunca en cada corrida: con una traza abierta la rompe
+            _prender_autolog(mlflow)
+            # Anidado: la consulta corre dentro del turno del agente, y un segundo run suelto lanza excepción
+            mlflow.start_run(run_name=nombre, nested=mlflow.active_run() is not None)
+            mlflow.set_tags(
+                {
+                    **{k: str(v) for k, v in etiquetas.items()},
+                    "skill_version": version_skill(_skill_de(nombre)),
+                    "proveedor": config.llm_provider,
+                    "modelo": config.modelo,
+                }
+            )
     except Exception as e:  # MLflow caído no debe frenar la ingesta
         _marcar_caido()  # el puerto contestó pero el servidor no: no repetir la espera en cada turno
         log.warning("MLflow no disponible (%s); se sigue sin trazas", e)
