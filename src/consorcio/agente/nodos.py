@@ -17,6 +17,7 @@ from ..canales.formato import (
     formatear_expensas,
     formatear_respuesta,
 )
+from ..consulta.buscador import MESES
 from ..consulta.grafo import preguntar
 from ..identidad import Identidad
 from ..llm import Contador
@@ -118,10 +119,6 @@ def nodo_reglamento(estado: EstadoAgente) -> dict:
         return {**datos, "resultado": "respondida", "respuesta": formatear_respuesta(final)}
     motivo = "cita_no_verificada" if (final.get("motivo") or "").startswith("cita no verificada") else "sin_respaldo"
     return {**datos, **_derivar(estado, motivo, formatear_respuesta(final))}
-
-
-MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
-         "octubre", "noviembre", "diciembre")
 
 
 def _ultimo_periodo(consorcio_id: str, mes: int | None = None) -> str | None:

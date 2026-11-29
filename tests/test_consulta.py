@@ -257,3 +257,80 @@ def test_es_acierto_busca_la_clave_tambien_en_el_texto_de_la_seccion(monkeypatch
 
     monkeypatch.setattr(evaluar, "paginas_de", no_llamar)
     assert evaluar.es_acierto({**seccion, "resumen": "Carta documento a la 5C."}, esperado, "c")
+
+
+@pytest.mark.parametrize(("pregunta", "esperado"), [
+    ("¿Cuánto se pagó de seguro en las expensas de julio de 2026?", (7, 2026)),
+    ("¿Cuánto se gastó en sueldos en la liquidación de febrero?", (2, None)),
+    ("¿Cuál fue el rubro más caro en abril 2026?", (4, 2026)),
+    ("Gastos de setiembre del 2025", (9, 2025)),
+    ("¿Cuánto cobra la fumigación por mes?", None),
+    ("¿Qué se pagó entre marzo y abril?", None),  # dos meses: no se elige
+    ("¿Se puede fumar en el hall?", None),
+])
+def test_mes_nombrado(pregunta, esperado):
+    assert buscador.mes_nombrado(pregunta) == esperado
+
+
+def test_periodo_elegido_con_y_sin_anio():
+    periodos = ["2025-07", "2026-06", "2026-07", "julio"]  # «julio» no está normalizado: no cuenta
+    assert buscador.periodo_elegido(periodos, 7, 2026) == "2026-07"
+    assert buscador.periodo_elegido(periodos, 7, 2025) == "2025-07"
+    assert buscador.periodo_elegido(periodos, 7, None) == "2026-07"  # sin año, el más reciente
+    assert buscador.periodo_elegido(periodos, 7, 2024) is None
+    assert buscador.periodo_elegido(periodos, 3, None) is None
+
+
+def test_priorizar_periodo_descarta_las_liquidaciones_de_otro_mes():
+    def r(i, doc):
+        return {"seccion_id": i, "documento_id": doc}
+
+    generales = [r(1, "liq-junio"), r(2, "acta"), r(3, "liq-julio")]
+    del_periodo = [r(3, "liq-julio"), r(4, "liq-julio")]
+    salida = buscador.priorizar_periodo(generales, del_periodo, {"liq-junio", "liq-julio"}, 3)
+    assert [x["seccion_id"] for x in salida] == [3, 4, 2]
+
+
+@pytest.mark.skipif(not _hay_postgres(), reason="sin Postgres")
+@pytest.mark.parametrize("metodo", ["tsvector", "palabras"])
+def test_la_busqueda_prioriza_la_liquidacion_del_mes_nombrado(metodo):
+    """La liquidación de julio es el PDF de agosto: el período sale de `liquidaciones`, no del archivo."""
+    from consorcio.almacen import postgres
+    from consorcio.ingesta import esquemas
+
+    cid = "prueba-periodo"
+    postgres.crear_tablas()
+    postgres.asegurar_consorcio(cid, "Prueba de períodos")
+
+    def guardar(archivo, tipo, titulo, resumen, periodo=None):
+        postgres.guardar_documento(
+            documento_id=f"{cid}:{archivo}", nombre_archivo=archivo, ruta=archivo,
+            clasificacion={"metodo": "texto", "confianza": 1, "total_paginas": 1},
+            paginas=[{"numero": 1, "texto": resumen, "metodo": "texto", "confianza": 100}],
+            doc=esquemas.DocumentoExtraido(
+                metadatos=esquemas.MetadatosDocumento(tipo_documento=tipo, titulo=titulo, resumen=resumen),
+                secciones=[esquemas.Seccion(titulo=titulo, tema="expensas", resumen=resumen, pagina_inicio=1, pagina_fin=1)]),
+            costo={}, llamadas=[], segundos_total=0.1, consorcio_id=cid,
+            liquidacion={"periodo": periodo} if periodo else None,
+        )
+
+    guardar("2026-07-07-junio.pdf", "liquidacion_expensas", "Expensas 2026-06 · rubro 8 SEGUROS",
+            "Seguros del período 2026-06: póliza integral del edificio, Federación Patronal Seguros.", "2026-06")
+    guardar("2026-08-09-julio.pdf", "liquidacion_expensas", "Expensas 2026-07 · rubro 8 SEGUROS",
+            "Seguros del período 2026-07: póliza integral, Federación Patronal.", "2026-07")
+    guardar("acta-abril.pdf", "acta_asamblea", "Asamblea de abril: renovación de la póliza de seguro",
+            "La asamblea aprobó renovar el seguro integral del edificio.")
+
+    def archivos(pregunta):
+        return [r["nombre_archivo"] for r in buscador.buscar_secciones(pregunta, 3, metodo, consorcio_id=cid)]
+
+    for pregunta in ("¿Cuánto se pagó de seguro en las expensas de julio de 2026?", "¿Cuánto se pagó de seguro en julio?"):
+        res = archivos(pregunta)
+        assert res[0] == "2026-08-09-julio.pdf" and "2026-07-07-junio.pdf" not in res
+    assert archivos("¿Cuánto se pagó de seguro en junio?")[0] == "2026-07-07-junio.pdf"
+    # sin mes, o con un mes sin liquidación cargada, la búsqueda es la de siempre
+    buscar = buscador._buscar_tsvector if metodo == "tsvector" else buscador._buscar_palabras
+    for pregunta in ("¿Cuánto se pagó de seguro?", "¿Cuánto se pagó de seguro en marzo?"):
+        assert archivos(pregunta) == [r["nombre_archivo"] for r in buscar(pregunta, 3, cid)]
+    # si la búsqueda normal no trae ninguna liquidación, el mes nombrado no cambia nada
+    assert archivos("¿Qué aprobó la asamblea de junio?") == ["acta-abril.pdf"]
