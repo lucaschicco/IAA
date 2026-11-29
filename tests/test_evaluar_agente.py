@@ -96,6 +96,19 @@ def test_corrida_con_el_router_por_palabras_clave(tmp_path):
     assert grafo.nodo_router is not evaluar.nodo_router_palabras  # al terminar vuelve el router del modelo
 
 
+def test_la_pausa_va_entre_mensajes_y_no_cuenta_en_la_latencia(tmp_path, monkeypatch):
+    """Con Gemini gratis (15 pedidos por minuto) la corrida del 29/11 chocó con 429 y los reintentos inflaron
+    los segundos."""
+    esperas: list[float] = []
+    monkeypatch.setattr(evaluar.time, "sleep", esperas.append)
+    ruta = escribir_set(tmp_path, [EXPENSAS, DOCUMENTOS, EXPENSAS])
+
+    res = evaluar_agente(ruta, "dev", "palabras", pausa=7)
+
+    assert esperas == [7, 7] and res["pausa_segundos"] == 7
+    assert all(f["segundos"] < 7 for f in res["routers"]["palabras"]["detalle"])
+
+
 def test_las_filas_de_una_conversacion_van_juntas(tmp_path):
     """Caso 3."""
     ruta = escribir_set(tmp_path, [

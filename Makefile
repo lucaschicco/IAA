@@ -36,8 +36,8 @@ expensas:     ## make expensas QUE=rubros PERIODO=2026-07  (QUE=resumen|rubros|g
 evaluar-consultas:  ## make evaluar-consultas [PARTICION=dev|test|todas] [CON_MODELO=1]
 	$(RUN) consorcio evaluar-consultas datos/evaluacion/preguntas.csv --particion $(or $(PARTICION),dev) $(if $(CON_MODELO),--con-modelo) --sin-detalle
 
-evaluar-agente:  ## make evaluar-agente [PARTICION=dev] [ROUTER=ambos|modelo|palabras] [DETALLE=1]; test pide TEST_FINAL=1
-	$(RUN) consorcio evaluar-agente datos/evaluacion/mensajes_agente.csv --particion $(or $(PARTICION),dev) --router $(or $(ROUTER),ambos) $(if $(TEST_FINAL),--test-final) $(if $(DETALLE),,--sin-detalle)
+evaluar-agente:  ## make evaluar-agente [PARTICION=dev] [ROUTER=ambos|modelo|palabras] [DETALLE=1] [PAUSA=segundos]; test pide TEST_FINAL=1
+	$(RUN) consorcio evaluar-agente datos/evaluacion/mensajes_agente.csv --particion $(or $(PARTICION),dev) --router $(or $(ROUTER),ambos) $(if $(TEST_FINAL),--test-final) $(if $(DETALLE),,--sin-detalle) $(if $(PAUSA),--pausa $(PAUSA))
 
 test:
 	$(COMPOSE) exec postgres sh -c 'createdb -U "$$POSTGRES_USER" consorcio_test 2>/dev/null || true'

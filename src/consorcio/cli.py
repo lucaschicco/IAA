@@ -93,6 +93,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--particion", choices=["dev", "test"], default="dev")
     p.add_argument("--router", choices=["modelo", "palabras", "ambos"], default="ambos")
     p.add_argument("--test-final", action="store_true", help="necesario para correr test: se corre una vez y a propósito")
+    p.add_argument("--pausa", type=float, default=0.0, metavar="SEGUNDOS",
+                   help="espera entre mensajes, para no pasar el límite por minuto del proveedor (Gemini gratis: 15)")
     p.add_argument("--sin-detalle", action="store_true")
     _args_modelo(p)
 
@@ -203,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
         from .agente.evaluar import EvaluacionNoPermitida, evaluar_agente, guardar_evaluacion_agente
 
         try:
-            res = evaluar_agente(args.csv, args.particion, args.router, args.test_final)
+            res = evaluar_agente(args.csv, args.particion, args.router, args.test_final, pausa=args.pausa)
         except EvaluacionNoPermitida as e:
             print(str(e), file=sys.stderr)
             return 2
