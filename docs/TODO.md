@@ -111,13 +111,22 @@ descripción de cada caso va acá.
 
 - [ ] **P1. Evaluación del agente** según `docs/evaluaciones/2026-11-21-plan-agente.md`: correr `evaluar-agente`
   en dev y después una sola vez en test, sin ajustar nada mirando test.
-  - Dev corrido el 29/11 con gemini-3.5-flash-lite (`docs/evaluaciones/2026-11-29-agente-dev.md`). Falta test, una vez y con
-    Claude Haiku 5.5, el modelo de producción; después, completar las secciones 8.2 y 9 del informe con ese número.
-  - Pendiente en dev: la fila 4 ("¿Cuánto salió el service del ascensor en julio?") va a `reglamento` porque la
-    regla 0.1.2 del router manda ahí "cuánto salió la obra". Decidir cómo separar un gasto mensual de una obra.
-  - La fila 2 ("perro") deriva: es el mismo problema de sinónimos de la sección 1.
-  - Ciclo de diagnóstico y corrección listo (`/ciclo-dev`, spec `2026-11-29-spec-ciclo-dev.md`). Falta la primera vuelta
-    real de `/ciclo-dev diagnosticar` y una de `aplicar` con un cambio chico aprobado.
+  - Dev corrido el 29/11 con gemini-3.5-flash-lite (`docs/evaluaciones/2026-11-29-agente-dev.md`) y tres veces con
+    Claude Haiku 5.5 (`2026-11-29-agente-dev-haiku.md`): la intención acierta 18 de 18 en las tres; la única fila
+    inestable es la 2. Falta test, una vez y con Haiku 5.5; después, completar las secciones 8.2 y 9 del informe.
+  - [x] Fila 4: router 0.1.5, un gasto que se repite todos los meses es `expensas` aunque pregunten "cuánto
+    salió" (primera vuelta de `/ciclo-dev aplicar`, 29/11). La corrida no prueba el efecto, porque la fila ya
+    había acertado antes del cambio. Probar los dos caminos en el grafo (expensas y documentos) queda como
+    mejora de fondo.
+  - La fila 2 ("perro") responde solo porque el router agrega "según el reglamento" y esa palabra coincide con la
+    demo. Sigue siendo el problema de sinónimos de la sección 1.
+  - [ ] **P2.** El router agrega palabras que el vecino no dijo al reescribir la pregunta ("según el reglamento del
+    consorcio"), aunque el prompt lo pide evitar. Hoy ayuda por casualidad; con documentos reales puede traer
+    secciones equivocadas.
+  - [ ] **P3.** `redactar` a veces agrega una explicación propia y la cuota de palabras ajenas la frena (fila 2,
+    corrida 2 con Haiku). Mirarlo con más casos que uno antes de tocar la cuota o el prompt.
+  - [x] Ciclo de diagnóstico y corrección (`/ciclo-dev`): primera vuelta real de `diagnosticar` y de `aplicar`, 29/11.
+    Una corrida por ciclo no ve las filas inestables: la comparación fila por fila puede dar un falso "empeora".
 - [ ] **P1. Evaluación de consultas en test** con un modelo real: `make evaluar-consultas PARTICION=test CON_MODELO=1`.
 - [ ] **P1. Costo y latencia por tarea**, con MLflow y `gastos_modelo`. Ya hay una medición con Haiku 5.5: unos
   0,001 USD y 2 s por consulta. Falta la ingesta por documento y por método.
