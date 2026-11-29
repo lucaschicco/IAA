@@ -151,6 +151,22 @@ def test_mes_sin_liquidacion_no_muestra_otras(monkeypatch):
     assert r["resultado"] == "sin_datos" and r["mensaje"] == nodos.MENSAJE_SIN_EXPENSAS
 
 
+def test_anio_que_el_vecino_no_dijo_se_descarta(monkeypatch):
+    """gemini-3.5-flash-lite completaba "agosto" con 2024-08 y la búsqueda volvía vacía (evaluación del 29/11)."""
+    router_devuelve(monkeypatch, intencion="expensas", propia=True, periodo="2024-08",
+                    pregunta_reescrita="¿Cuánto tengo que pagar de expensas en agosto?")
+    r = atender("¿Cuánto tengo que pagar de expensas en agosto?", yo(), None, "web")
+    assert r["resultado"] == "respondida" and "2026-08" in r["mensaje"] and "110.000,00" in r["mensaje"]
+
+
+def test_anio_dicho_antes_en_la_conversacion_se_respeta(monkeypatch):
+    router_devuelve(monkeypatch, intencion="expensas", que="rubros", periodo="2026-07")
+    primera = atender("rubros de julio de 2026", yo(), None, "web")
+    router_devuelve(monkeypatch, intencion="expensas", que="resumen", periodo="2026-07")
+    r = atender("¿y el resumen?", yo(), primera["conversacion_id"], "web")
+    assert "2026-07" in r["mensaje"] and "2026-08" not in r["mensaje"]
+
+
 def test_router_documentos_lista_los_del_consorcio(monkeypatch):
     router_devuelve(monkeypatch, intencion="documentos")
     r = atender("qué hay cargado", yo(), None, "web")
@@ -270,7 +286,7 @@ def test_prompt_del_router_marca_datos_y_no_deja_cerrar_el_bloque(monkeypatch):
 
 def test_propietario_ve_otra_unidad_de_su_consorcio(monkeypatch):
     router_devuelve(monkeypatch, intencion="expensas", que="unidades", unidad="1-b", periodo="2026-07")
-    r = atender("¿cuánto paga el 1-B?", yo(), None, "web")
+    r = atender("¿cuánto paga el 1-B en julio de 2026?", yo(), None, "web")
     assert r["resultado"] == "respondida" and "UF 2 (1-B" in r["mensaje"] and "100.000,00" in r["mensaje"]
 
 
@@ -279,7 +295,7 @@ def test_otro_consorcio_no_entrega_ningun_dato(monkeypatch):
     r = atender("¿cuánto paga el 9-Z?", yo("demo-prop-robles", ROBLES), None, "web")
     assert r["resultado"] == "sin_datos" and "$" not in r["mensaje"]
     router_devuelve(monkeypatch, intencion="expensas", que="unidades", periodo="2026-07", unidad="2")
-    r = atender("¿cuánto paga la UF 2?", yo("demo-prop-robles", ROBLES), None, "web")
+    r = atender("¿cuánto paga la UF 2 en julio de 2026?", yo("demo-prop-robles", ROBLES), None, "web")
     assert "170.000,00" in r["mensaje"] and "100.000,00" not in r["mensaje"]
 
 
@@ -287,7 +303,7 @@ def test_los_importes_salen_de_sql_aunque_el_router_traiga_otros(monkeypatch):
     router_devuelve(monkeypatch, intencion="expensas", que="unidades", unidad="3", periodo="2026-07",
                     pregunta_reescrita="¿Son 999.999,99?", texto="999.999,99", titulo="$ 999.999,99",
                     detalle="debe $ 999.999,99")
-    r = atender("¿cuánto paga la UF 3?", yo(), None, "web")
+    r = atender("¿cuánto paga la UF 3 en julio de 2026?", yo(), None, "web")
     assert "100.000,00" in r["mensaje"] and "999" not in r["mensaje"]
 
 
@@ -325,7 +341,7 @@ def test_resumen_con_periodo_filtra(monkeypatch):
 @pytest.mark.parametrize("campos", [{"que": "rubros", "periodo": "1999-01"}, {"que": "resumen", "periodo": "1999-01"}])
 def test_sin_filas_no_menciona_comandos(monkeypatch, campos):
     router_devuelve(monkeypatch, intencion="expensas", **campos)
-    r = atender("expensas viejas", yo(), None, "web")
+    r = atender("expensas de enero de 1999", yo(), None, "web")
     assert r["resultado"] == "sin_datos" and "/expensas" not in r["mensaje"]
 
 
@@ -595,7 +611,7 @@ def test_el_turno_registra_costo_tokens_y_contexto(monkeypatch):
     assert (fila.tokens_entrada, fila.tokens_salida) == (1_020, 110)  # router + extraer + redactar (fake)
     assert fila.costo_usd == pytest.approx(0.00015)  # 1000 × 0,10 + 100 × 0,50 por millón; el fake no cuesta
     assert (fila.rol, fila.canal, fila.origen, fila.modelo) == ("propietario", "web", "usuario", "fake")
-    assert fila.skill_version == "0.1.3" and fila.segundos >= 0 and fila.mlflow_traza_id is None
+    assert fila.skill_version == "0.1.4" and fila.segundos >= 0 and fila.mlflow_traza_id is None
 
 
 def _uso_con_precio(tokens_router: tuple[int, int], tokens_consulta: tuple[int, int], monkeypatch) -> None:
@@ -958,7 +974,7 @@ def test_expensas_sin_liquidacion_busca_en_los_documentos(monkeypatch):
     router_devuelve(monkeypatch, intencion="expensas", que="gastos", texto="obra palier", periodo="2031-01")
     _modelo_en_dos_pasos(monkeypatch, [CitaTextual(fuente=1, pagina=1, cita="pintar el palier de todos los pisos")],
                          respuesta="La asamblea aprobó pintar el palier de todos los pisos.")
-    r = atender("¿cuánto salió la obra del palier?", yo(), None, "web")
+    r = atender("¿cuánto salió la obra del palier en enero de 2031?", yo(), None, "web")
     assert r["resultado"] == "respondida" and "pintar el palier" in r["mensaje"]
     assert turno(r["turno_id"]).funcionalidad == "reglamento"
 
@@ -967,5 +983,5 @@ def test_expensas_sin_datos_ni_documentos_no_crea_solicitud(monkeypatch):
     router_devuelve(monkeypatch, intencion="expensas", que="gastos", texto="obra", periodo="2031-01")
     monkeypatch.setattr(grafo_consulta, "invocar_estructurado",
                         lambda *a, **k: CitasExtraidas(puede_responder=False, falta="no está"))
-    r = atender("¿cuánto salió la obra?", yo(), None, "web")
+    r = atender("¿cuánto salió la obra en enero de 2031?", yo(), None, "web")
     assert r["resultado"] == "sin_datos" and r["solicitud_id"] is None and contar(Solicitud) == 0

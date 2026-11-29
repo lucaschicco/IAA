@@ -1,6 +1,6 @@
 ---
 name: agente
-version: 0.1.3
+version: 0.1.4
 descripcion: Instrucciones del router del agente, que clasifica cada mensaje en lenguaje natural. Sección `router`, se carga con `cargar_skill("router", "agente")`.
 ---
 
@@ -15,6 +15,7 @@ respuestas sobre documentos, de la consulta con cita verificada.
 | 0.1.0 | Versión inicial | — |
 | 0.1.1 | "Liquidación" va a `expensas`; `documentos` solo lista | "¿Cuál es la liquidación de agosto?" listaba los documentos (demo, 03/11) |
 | 0.1.2 | Presupuestos, obras, cotizaciones y lo aprobado en asamblea van a `reglamento` aunque pregunten un importe | "¿Cuánto salió la obra?" iba a `expensas` y respondía que no había liquidaciones (Manzanares, 24/11) |
+| 0.1.4 | `periodo` solo con mes y año dichos por el vecino; con el mes solo, null | gemini-3.5-flash-lite completaba "agosto" con 2024-08 y expensas dio 0 de 5 (evaluar-agente dev, 29/11) |
 
 ## router
 
@@ -43,7 +44,8 @@ Campos:
 - `pregunta_reescrita`: el mensaje como pregunta autónoma, resolviendo con el historial lo que
   quede implícito ("¿y en cocheras?"). Sin agregar datos que el vecino no haya dado.
 - `que` (solo expensas): `resumen`, `rubros`, `gastos` o `unidades`.
-- `periodo` (solo expensas): `AAAA-MM`, si el vecino lo indica. Si no, null.
+- `periodo` (solo expensas): `AAAA-MM`, solo si el vecino dice el mes y el año. Con el mes solo
+  ("agosto"), o sin período, null: nunca completes el año.
 - `unidad` (solo expensas): piso-depto (`5-D`, `COCH-16`) o número de UF, si la nombra.
 - `propia` (solo expensas): true si pregunta por su propia unidad ("cuánto pago", "mis expensas").
 - `texto` (solo expensas): palabra para filtrar gastos por rubro, proveedor o concepto.
