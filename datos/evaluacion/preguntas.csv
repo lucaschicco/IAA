@@ -1,5 +1,5 @@
 id,particion,pregunta,documento,seccion_clave,debe_derivar,respuesta_esperada
-1,dev,¿Puedo tener dos autos en mi cochera?,REGLAMENTO COCHERAS|ACTA MERCEDES 30-04-26,dos vehiculos,no,"Sí, hasta dos vehículos por espacio, pagando el doble de expensa de cochera."
+1,dev,¿Puedo tener dos autos en mi cochera?,REGLAMENTO COCHERAS|ACTA MERCEDES 30-04-26,vehiculos,no,"Sí, hasta dos vehículos por espacio, pagando el doble de expensa de cochera."
 2,test,¿Se puede cargar un auto eléctrico en la cochera?,REGLAMENTO COCHERAS|ACTA MERCEDES 30-04-26,electricos,no,"No, la carga de vehículos eléctricos está prohibida por riesgo de incendio o explosión."
 3,dev,¿A qué velocidad máxima se puede circular en el sector de cocheras?,REGLAMENTO COCHERAS|ACTA MERCEDES 30-04-26,10 km/h,no,"10 km/h, con prioridad a los peatones."
 4,test,¿Puedo alquilar mi cochera a alguien que no vive en el edificio?,REGLAMENTO COCHERAS|ACTA MERCEDES 30-04-26,terceros,no,"Sí, pero hay que informar previamente a la administración con los datos del tercero."
@@ -13,7 +13,7 @@ id,particion,pregunta,documento,seccion_clave,debe_derivar,respuesta_esperada
 12,test,¿Cada cuánto se actualizan los honorarios de la administradora?,ACTA mercedes 05-05-25,honorarios,no,Trimestralmente por IPC.
 13,dev,¿Por qué se decidió enviar una carta documento a la unidad 5C?,ACTA MERCEDES 3-12-2025,5c,no,Porque no permite el ingreso de un plomero para determinar un daño que perjudica a un tercero.
 14,test,¿Qué reparaciones se van a hacer en el piso 15?,ACTA MERCEDES 3-12-2025,piso 15,no,Reparar y pintar las unidades afectadas por el cambio de membrana.
-15,dev,¿Qué temas tenía el orden del día de la asamblea del 3 de diciembre de 2025?,CONVOCATORIA_ASAMBLEA MERCEDES_3-12-2025,,no,"Validación del acto, designaciones, informe de reparaciones realizadas, incidencia de gastos en las expensas y reparaciones a abordar."
+15,dev,¿Qué temas tenía el orden del día de la asamblea del 3 de diciembre de 2025?,CONVOCATORIA_ASAMBLEA MERCEDES_3-12-2025|ACTA MERCEDES 3-12-2025,,no,"Validación del acto, designaciones, informe de reparaciones realizadas, incidencia de gastos en las expensas y reparaciones a abordar."
 16,test,¿Puedo autorizar a otra persona para que me represente en la asamblea?,CONVOCATORIA_ASAMBLEA MERCEDES_5-05-2025,autorizacion,no,"Sí, la convocatoria incluye un modelo de autorización."
 17,dev,¿Cuánto se gastó en sueldos en la liquidación de febrero de 2026?,2026-03-12,sueldos,no,"$3.568.001, el 19,42 % del período."
 18,test,¿Cuál fue el rubro de mayor gasto en las expensas de febrero de 2026?,2026-03-12,mantenimiento de partes comunes,no,"Mantenimiento de partes comunes, 42,73 % del total."
