@@ -9,6 +9,9 @@ MLflow es opcional y nunca debe demorar a quien espera una respuesta: con sus va
 por defecto (120 s y 7 reintentos por pedido), un servidor caído frenó un turno del chat
 más de 9 minutos. Por eso se sondea el puerto antes y, si no contesta, no se lo vuelve a
 intentar durante `_PAUSA_TRAS_FALLO`.
+
+Las trazas guardan el texto con los datos personales tapados y sin la identidad del turno
+(`_tapar_span`, opción B de docs/observabilidad.md).
 """
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ import time
 from typing import Any
 from urllib.parse import urlsplit
 
+from . import datos_personales
 from .config import config
 
 log = logging.getLogger("consorcio")
@@ -173,7 +177,42 @@ def _configurar(mlflow) -> None:
         return
     mlflow.set_tracking_uri(destino[0])
     mlflow.set_experiment(destino[1])
+    # Vale para todas las trazas del proceso: chat, consulta, ingesta y evaluación. `set_experiment` no
+    # lo borra (reinicia el proveedor de trazas, no esta configuración)
+    mlflow.tracing.configure(span_processors=[_tapar_span])
     _configurado_para = destino
+
+
+_NO_SE_PUDO_TAPAR = "[no se pudo tapar]"
+
+
+def _sin_identidad(valor: Any) -> Any:
+    """La identidad del turno (usuario, consorcio, rol, unidades) va en el estado del agente, así que
+    aparece en la entrada y la salida de cada nodo. Consorcio y rol ya están en las etiquetas de la traza
+    y el usuario, por su número, en la metadata."""
+    if isinstance(valor, dict):
+        return {k: "[identidad]" if k == "identidad" else _sin_identidad(v) for k, v in valor.items()}
+    if isinstance(valor, list):
+        return [_sin_identidad(v) for v in valor]
+    return valor
+
+
+def _tapar_span(span) -> None:
+    """Corre al cerrar cada span, con la entrada y la salida ya puestas y antes de que salga hacia
+    MLflow, así que el dato tapado nunca llega al servidor (`LiveSpan.end` en la 3.18). El resumen de la
+    traza se arma después, con esto ya tapado. Si esta función lanzara una excepción, MLflow mandaría el
+    span sin tapar: por eso, ante cualquier error, borra el texto."""
+    try:
+        conocidos = datos_personales.conocidos_vigentes()
+        entrada, salida = span.inputs, span.outputs
+        if entrada is not None:
+            span.set_inputs(datos_personales.tapar_valor(_sin_identidad(entrada), conocidos))
+        if salida is not None:
+            span.set_outputs(datos_personales.tapar_valor(_sin_identidad(salida), conocidos))
+    except Exception as e:
+        log.warning("no se pudo tapar un span (%s); se guarda sin su texto", type(e).__name__)
+        span.set_inputs(_NO_SE_PUDO_TAPAR)
+        span.set_outputs(_NO_SE_PUDO_TAPAR)
 
 
 def _alcanzable(uri: str) -> bool:

@@ -5,6 +5,8 @@
   de trazas con la traza del turno todavía abierta.
 - 18/11: `turnos.mlflow_traza_id` y las etiquetas de la consulta anidada iban a la traza del turno
   anterior: `get_last_active_trace_id` se actualiza recién cuando termina el span raíz.
+- 28/11: los datos personales y la identidad se tapan antes de que el span salga hacia MLflow
+  (docs/2026-11-27-spec-privacidad-trazas.md, casos 7 a 9).
 
 Usa MLflow real, con sqlite en una carpeta temporal y nunca el del proyecto. Cada guion corre en otro
 proceso porque el autolog de LangChain y el destino de MLflow son globales: así no se filtran a los
@@ -33,8 +35,12 @@ from typing import TypedDict
 import mlflow
 from langgraph.graph import END, START, StateGraph
 
+from consorcio import datos_personales
 from consorcio.config import config
 from consorcio.observabilidad import trazar_corrida
+
+# Sin Postgres: los nombres conocidos de estas trazas son fijos
+datos_personales.cargar_conocidos = lambda: datos_personales.Conocidos(nombres=["Juan Carlos Pérez"])
 
 
 class Estado(TypedDict):
@@ -76,6 +82,18 @@ def trazas():
             "spans": sorted(s.name for s in t.data.spans),
             "etiquetas": dict(t.info.tags),
             "metadata": dict(t.info.trace_metadata),
+        }
+        for t in mlflow.search_traces(locations=[experimento.experiment_id], return_type="list", flush=True)
+    ]
+
+
+def contenido():
+    # Todo el texto que queda guardado: el resumen de cada traza y la entrada y la salida de cada span
+    experimento = mlflow.get_experiment_by_name(config.mlflow_experiment)
+    return [
+        {
+            "resumen": [t.info.request_preview, t.info.response_preview],
+            "spans": [{"nombre": s.name, "entrada": s.inputs, "salida": s.outputs} for s in t.data.spans],
         }
         for t in mlflow.search_traces(locations=[experimento.experiment_id], return_type="list", flush=True)
     ]
@@ -127,6 +145,55 @@ for n, conversacion, usuario in ((1, "conv-a", 7), (2, "conv-a", 7), (3, "conv-b
             {"texto": f"turno {n}"}
         )
 print(json.dumps(trazas()))
+"""
+
+
+# Caso 7: un mail, un DNI, un teléfono, un nombre por patrón y uno conocido, en la entrada y en la salida
+TURNO_CON_DATOS_PERSONALES = """
+MENSAJE = ("Soy Juan Carlos Pérez, mi mail es ana.perez@ejemplo.com y mi DNI 12345678. "
+           "Llamame al 11 4567-8901 o hablá con la Sra. Ana Torres")
+
+
+def responder(estado):
+    return {"texto": "Recibido: " + estado["texto"]}
+
+
+with trazar_corrida("agente", {"canal": "prueba"}):
+    grafo(("responder", responder)).invoke({"texto": MENSAJE})
+print(json.dumps(contenido()))
+"""
+
+# Caso 8: el estado del agente lleva la identidad del turno, como en `agente/grafo.py`
+TURNO_CON_IDENTIDAD = """
+from consorcio.identidad import Identidad
+
+
+class EstadoTurno(TypedDict):
+    texto: str
+    identidad: Identidad
+
+
+g = StateGraph(EstadoTurno)
+g.add_node("preparar", lambda estado: {"texto": estado["texto"] + " preparado"})
+g.add_edge(START, "preparar")
+g.add_edge("preparar", END)
+identidad = Identidad(usuario_id=4242, consorcio_id="consorcio-secreto", rol="propietario", unidades=(3,),
+                      roles=frozenset({"propietario"}))
+with trazar_corrida("agente", {"canal": "prueba"}):
+    g.compile().invoke({"texto": "hola", "identidad": identidad})
+print(json.dumps(contenido()))
+"""
+
+# Caso 9: si tapar falla, MLflow mandaría el span sin tapar; el nuestro tiene que borrar el texto
+TAPAR_FALLA = """
+def falla(*args, **kwargs):
+    raise RuntimeError("tapar falló")
+
+
+datos_personales.tapar_valor = falla
+with trazar_corrida("agente", {"canal": "prueba"}):
+    grafo(("responder", paso("respondido"))).invoke({"texto": "mi mail es ana.perez@ejemplo.com"})
+print(json.dumps(contenido()))
 """
 
 
@@ -184,6 +251,35 @@ def test_la_traza_del_turno_dice_de_que_conversacion_y_de_que_usuario_es(tmp_pat
         for texto, t in trazas.items()
     }
     assert asociadas == {"turno 1": ("conv-a", "7"), "turno 2": ("conv-a", "7"), "turno 3": ("conv-b", "8")}
+
+
+def test_las_trazas_guardan_el_texto_con_los_datos_personales_tapados(tmp_path):
+    trazas = _correr(TURNO_CON_DATOS_PERSONALES, tmp_path)
+
+    assert len(trazas) == 1, trazas
+    guardado = json.dumps(trazas, ensure_ascii=False)
+    for dato in ("ana.perez@ejemplo.com", "12345678", "4567-8901", "Juan Carlos", "Ana Torres"):
+        assert dato not in guardado, dato
+    for marca in ("[MAIL]", "[DNI]", "[TELEFONO]", "Sra. [NOMBRE]", "Recibido: Soy [NOMBRE]"):
+        assert marca in guardado, marca
+    # El resumen de la traza (las columnas Input y Output de la lista) se arma con lo ya tapado
+    assert all("[MAIL]" in parte for parte in trazas[0]["resumen"]), trazas[0]["resumen"]
+
+
+def test_la_identidad_del_turno_no_queda_en_ningun_span(tmp_path):
+    trazas = _correr(TURNO_CON_IDENTIDAD, tmp_path)
+
+    guardado = json.dumps(trazas, ensure_ascii=False)
+    assert "4242" not in guardado and "consorcio-secreto" not in guardado, guardado
+    assert "[identidad]" in guardado and "hola preparado" in guardado, guardado
+
+
+def test_si_tapar_falla_el_span_se_guarda_sin_texto(tmp_path):
+    trazas = _correr(TAPAR_FALLA, tmp_path)
+
+    assert "ana.perez" not in json.dumps(trazas), trazas
+    spans = trazas[0]["spans"]
+    assert spans and all(s["entrada"] == s["salida"] == "[no se pudo tapar]" for s in spans), spans
 
 
 def test_mlflow_se_publica_solo_en_la_maquina_local():
