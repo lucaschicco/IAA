@@ -26,6 +26,7 @@ from consorcio.config import config
 from consorcio.consulta import grafo as grafo_consulta
 from consorcio.consulta.esquemas import CitasExtraidas, CitaTextual, RespuestaRedactada
 from consorcio.identidad import resolver_identidad
+from consorcio.ingesta.skill import version_skill
 
 
 def RespuestaConCita(puede_responder: bool, respuesta: str, fuente: int | None = None, pagina: int | None = None,
@@ -611,7 +612,9 @@ def test_el_turno_registra_costo_tokens_y_contexto(monkeypatch):
     assert (fila.tokens_entrada, fila.tokens_salida) == (1_020, 110)  # router + extraer + redactar (fake)
     assert fila.costo_usd == pytest.approx(0.00015)  # 1000 × 0,10 + 100 × 0,50 por millón; el fake no cuesta
     assert (fila.rol, fila.canal, fila.origen, fila.modelo) == ("propietario", "web", "usuario", "fake")
-    assert fila.skill_version == "0.1.4" and fila.segundos >= 0 and fila.mlflow_traza_id is None
+    # La versión sale del frontmatter del skill: subirla la controla scripts/revisar_cambio.py.
+    assert fila.skill_version == version_skill("agente") != "sin-version"
+    assert fila.segundos >= 0 and fila.mlflow_traza_id is None
 
 
 def _uso_con_precio(tokens_router: tuple[int, int], tokens_consulta: tuple[int, int], monkeypatch) -> None:
