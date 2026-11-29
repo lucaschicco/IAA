@@ -171,12 +171,21 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "evaluar-consultas":
-        from .consulta.evaluar import evaluar_consultas, guardar_evaluacion
+        from .consulta.evaluar import (
+            evaluar_consultas,
+            guardar_correccion,
+            guardar_evaluacion,
+            tabla_retrieval,
+        )
 
         res = evaluar_consultas(args.csv, args.particion, args.k, args.con_modelo, consorcio_id=args.consorcio)
         ruta = guardar_evaluacion(res)
         if ruta:
             print(f"guardada para el CRM: {ruta}", file=sys.stderr)  # stdout queda como JSON puro
+        print(tabla_retrieval(res["retrieval"]), file=sys.stderr)
+        correccion = guardar_correccion(res, args.csv)
+        if correccion:
+            print(f"para corregir a mano: {correccion}", file=sys.stderr)
         if args.sin_detalle:
             res["retrieval"].pop("detalle", None)
             if "generacion" in res:
