@@ -39,6 +39,12 @@ PATRONES = [
     ("Lo firmó la Sra. Ana Pérez ayer", "Lo firmó la Sra. [NOMBRE] ayer"),
     ("la propietaria PEREZ JUANA pidió la palabra", "la propietaria [NOMBRE] pidió la palabra"),
     ("el vecino del 3B hace ruido", "el vecino del 3B hace ruido"),
+    # Nombres con "de", "del" o "de la" en el medio, y de cuatro palabras: antes quedaba a la vista el final
+    ("la Sra. María del Carmen Pérez firmó", "la Sra. [NOMBRE] firmó"),
+    ("el Sr. Juan de la Cruz llamó", "el Sr. [NOMBRE] llamó"),
+    ("la propietaria MARIA DEL CARMEN PEREZ pidió la palabra", "la propietaria [NOMBRE] pidió la palabra"),
+    # La unidad que sigue al nombre no es parte del nombre
+    ("la Sra. Pérez de la UF 3 reclamó", "la Sra. [NOMBRE] de la UF 3 reclamó"),
 ]
 
 

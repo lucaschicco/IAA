@@ -120,7 +120,7 @@ suponer que puede haber algún nombre o dirección suelto.
 |---|---|---|
 | Nombre sin una palabra como "Sra." o "vecino" delante | `le pregunté a Gómez`, `Juan Pérez llamó` | Igual. La parte 2 lo va a tapar si el nombre está en la base |
 | Nombre en minúscula | `la sra. ana pérez` | Igual |
-| Nombre con "del" o "de" en el medio | `la Sra. María del Carmen Pérez` | `la Sra. [NOMBRE] del Carmen Pérez`: queda a la vista desde "del" |
+| Nombre de cinco palabras con mayúscula o más | `la Sra. María del Carmen Pérez López García` | `la Sra. [NOMBRE] García`: se tapan hasta cuatro y la quinta queda a la vista |
 | Dirección sin "calle", "av." o "domicilio en" delante | `Vivo en Mercedes 274` | Igual. La parte 2 la va a tapar si está en la base |
 | Mail escrito con palabras | `ana arroba gmail punto com` | Igual |
 | DNI con espacios | `DNI 12 345 678` | Igual |
@@ -138,6 +138,7 @@ están en la base. Además, `texto.md` y `extraccion.json` suben completos, como
 | Número de 10 cifras | `1234567890 pesos` | `[TELEFONO] pesos` |
 | Número con la forma 1234-5678 | `expediente 1234-5678` | `expediente [TELEFONO]` |
 | Cargo después de "Sr." o "Sra." | `Sr. Administrador` | `Sr. [NOMBRE]` |
+| Palabras con mayúscula después de "de" o "del", a continuación de un nombre | `la Sra. Pérez del Consejo de Administración pidió` | `la Sra. [NOMBRE] pidió` |
 
 Tapar de más solo afecta la traza. El mensaje llega completo al agente, Postgres y la web lo guardan
 entero, y la respuesta no cambia. Los importes que escribe el sistema salen siempre como `$ 1.500.000,00`

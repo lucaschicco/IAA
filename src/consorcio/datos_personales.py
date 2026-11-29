@@ -36,11 +36,14 @@ _DIRECCION = re.compile(
 _DOMICILIO = re.compile(
     rf"(?P<antes>(?i:\b(?:domicilio|domiciliad[oa])\s+en\s+))(?:{_PALABRA}\s+){{1,4}}?\d{{1,5}}\b"
 )
-# La palabra de antes queda y se tapan hasta tres palabras con mayúscula
+# La palabra de antes queda y se tapan hasta cuatro palabras con mayúscula, con "de", "del" o "de la"
+# entre ellas ("María del Carmen Pérez"). Después de "de" la palabra tiene que tener 3 letras o más, para
+# no llevarse una unidad: en "Pérez de la UF 3" el nombre es solo "Pérez"
 _NOMBRE = re.compile(
     r"(?P<antes>(?i:(?:\bsrta\.|\bsra\.|\bsr\.|\bdra\.|\bdr\.|\bseñora\b|\bseñor\b|\bdoña\b|\bdon\b"
     r"|\bvecin[oa]\b|\bpropietari[oa]\b|\binquilin[oa]\b))\s+)"
-    rf"[{_MAYUSCULA}][{_LETRA}'-]+(?:\s+[{_MAYUSCULA}][{_LETRA}'-]+){{0,2}}"
+    rf"[{_MAYUSCULA}][{_LETRA}'-]+"
+    rf"(?:\s+(?:de las|de los|de la|del|de)\s+[{_MAYUSCULA}][{_LETRA}'-]{{2,}}|\s+[{_MAYUSCULA}][{_LETRA}'-]+){{0,3}}"
 )
 
 
