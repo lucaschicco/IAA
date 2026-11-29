@@ -9,3 +9,4 @@ psutil==7.2.2  # router sin chat: RAM del proceso en evaluar.py
 #   optimum-onnx==0.1.0 (trae transformers 4.57, que choca con sentence-transformers 6.2); no se agrega acá.
 onnxruntime==1.32.0
 tokenizers==0.23.3
+# dspy/ (corrida B): en un venv aparte (/tmp/dspy, ver dspy/LEEME.md), no en el entorno de la app: dspy[litellm,optuna]==3.5.0 litellm==1.111.1

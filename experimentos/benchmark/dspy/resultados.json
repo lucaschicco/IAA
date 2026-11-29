@@ -1,0 +1,104 @@
+{
+ "router/haiku": {
+  "nodo": "router",
+  "modelo": "haiku",
+  "fecha": "2026-11-29T01:23:21+00:00",
+  "dspy": "3.5.0",
+  "etapas": {
+   "base": {
+    "uso": {
+     "llamadas": 18,
+     "tokens_entrada": 65561,
+     "tokens_salida": 2693,
+     "usd": 0.0079
+    },
+    "aciertos": 18,
+    "de": 18
+   },
+   "bootstrap": {
+    "uso": {
+     "llamadas": 22,
+     "tokens_entrada": 97363,
+     "tokens_salida": 2449,
+     "usd": 0.0427
+    },
+    "aciertos": 18,
+    "de": 18
+   },
+   "mipro": {
+    "uso": {
+     "llamadas": 601,
+     "tokens_entrada": 2777264,
+     "tokens_salida": 93759,
+     "usd": 0.5155
+    },
+    "aciertos": 17,
+    "de": 18
+   }
+  },
+  "nota": "Validación: 18 mensajes dev de mensajes_agente.csv sin historial (la columna conversacion se ignora). Entrenamiento: datos_sinteticos.csv.",
+  "uso_total": {
+   "llamadas": 641,
+   "tokens_entrada": 2940188,
+   "tokens_salida": 98901,
+   "usd": 0.5661
+  }
+ },
+ "redactar/haiku": {
+  "nodo": "redactar",
+  "modelo": "haiku",
+  "fecha": "2026-11-29T01:30:17+00:00",
+  "dspy": "3.5.0",
+  "etapas": {
+   "base": {
+    "uso": {
+     "llamadas": 36,
+     "tokens_entrada": 66619,
+     "tokens_salida": 6404,
+     "usd": 0.1094
+    },
+    "metrica_media": 0.5556,
+    "por_fold": [
+     0.6667,
+     0.5,
+     0.5
+    ]
+   },
+   "bootstrap": {
+    "uso": {
+     "llamadas": 48,
+     "tokens_entrada": 133804,
+     "tokens_salida": 7045,
+     "usd": 0.1762
+    },
+    "metrica_media": 0.6111,
+    "por_fold": [
+     0.6667,
+     0.5,
+     0.6667
+    ]
+   },
+   "mipro": {
+    "uso": {
+     "llamadas": 680,
+     "tokens_entrada": 1799817,
+     "tokens_salida": 122646,
+     "usd": 2.235
+    },
+    "metrica_media": 0.5833,
+    "por_fold": [
+     0.5833,
+     0.5,
+     0.6667
+    ]
+   }
+  },
+  "nota": "3 folds intercalados por id sobre 18 entradas reales de redactar. verificar_respuesta usa el texto de las citas también como fuentes: las páginas completas no están en la entrada. Juez: coincide_referencia >= 4 con juez.md y Sonnet 5.5.",
+  "uso_total": {
+   "llamadas": 764,
+   "tokens_entrada": 2000240,
+   "tokens_salida": 136095,
+   "usd": 2.5206
+  }
+ }
+}

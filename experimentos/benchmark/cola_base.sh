@@ -7,7 +7,7 @@ correr() {  # config variante tarea extraer
   local sufijo=$2; [ "$4" = reranker ] && sufijo="$2-reranker"
   [ -f "docs/evaluaciones/benchmark/$1-$sufijo-$3-dev.json" ] && { echo "ya está: $1 $sufijo $3"; return; }
   echo "$(date +%H:%M) $1 $sufijo $3"
-  MSYS_NO_PATHCONV=1 docker compose -p iaa exec -T -e ANTHROPIC_API_KEY -e BENCH_RERANKER_ONNX=1 app \
+  MSYS_NO_PATHCONV=1 docker compose -p iaa exec -T -e ANTHROPIC_API_KEY -e BENCH_RERANKER_ONNX=1 -e BENCH_UMBRAL=-2.2 app \
     python experimentos/benchmark/correr.py --config "$1" --variante "$2" --tarea "$3" --extraer "$4" 2>&1 | grep -v MLflow | tail -2
 }
 LOCALES="lfm2-350m gemma3-270m lfm2-700m qwen3-0.6b qwen3-1.7b"

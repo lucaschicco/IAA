@@ -1,0 +1,1064 @@
+{
+ "config": "lfm2-700m",
+ "modelo": "hf.co/LiquidAI/LFM2-700M-GGUF:Q4_K_M",
+ "parametros_b": 0.7,
+ "variante": "prompt",
+ "tarea": "router",
+ "particion": "dev",
+ "fecha": "2026-11-29T01:30:31+00:00",
+ "segundos_corrida": 164.1,
+ "extraer": "llm",
+ "umbral_reranker": null,
+ "max_tokens": 2048,
+ "hilos": 4,
+ "num_ctx": 16384,
+ "think": null,
+ "resultado": {
+  "archivo": "mensajes_agente.csv",
+  "particion": "dev",
+  "n": 18,
+  "proveedor": "ollama",
+  "modelo": "hf.co/LiquidAI/LFM2-700M-GGUF:Q4_K_M",
+  "fecha": "2026-11-29T01:27:48+00:00",
+  "routers": {
+   "modelo": {
+    "n": 18,
+    "intencion": {
+     "aciertos": 0,
+     "n": 18
+    },
+    "resultado": {
+     "aciertos": 2,
+     "n": 18
+    },
+    "contiene": {
+     "aciertos": 0,
+     "n": 10
+    },
+    "por_estilo": {
+     "directo": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 9
+      },
+      "resultado": {
+       "aciertos": 1,
+       "n": 9
+      }
+     },
+     "indirecto": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 9
+      },
+      "resultado": {
+       "aciertos": 1,
+       "n": 9
+      }
+     }
+    },
+    "por_camino": {
+     "derivar": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 2
+      },
+      "resultado": {
+       "aciertos": 2,
+       "n": 2
+      },
+      "segundos_mediana": 6.161,
+      "segundos_maximo": 6.377
+     },
+     "documentos": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 2
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 2
+      },
+      "segundos_mediana": 5.214,
+      "segundos_maximo": 5.526
+     },
+     "expensas": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 5
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 5
+      },
+      "segundos_mediana": 6.087,
+      "segundos_maximo": 40.42
+     },
+     "fuera_de_alcance": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "segundos_mediana": 9.678,
+      "segundos_maximo": 15.193
+     },
+     "reclamo": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "segundos_mediana": 6.415,
+      "segundos_maximo": 11.495
+     },
+     "reglamento": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "segundos_mediana": 5.259,
+      "segundos_maximo": 5.841
+     }
+    },
+    "derivaciones_de_mas": 13,
+    "derivaciones_de_menos": 0,
+    "segundos": {
+     "mediana": 6.016,
+     "p95": 40.42
+    },
+    "segundos_router": {
+     "mediana": null,
+     "p95": null,
+     "n": 0
+    },
+    "tokens_por_mensaje": {
+     "mediana": 1604.0,
+     "p95": 3519
+    },
+    "costo_usd": {
+     "total": null,
+     "n_con_precio": 0
+    },
+    "costo_estimado_usd": {
+     "claude-haiku-5-5": 0.005147,
+     "gemini-2.5-flash": 0.020441
+    },
+    "detalle": [
+     {
+      "id": "1",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "directo",
+      "mensaje": "¿Se pueden tener mascotas en el edificio?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1467,
+      "tokens_salida": 85,
+      "costo_usd": null,
+      "segundos": 4.539,
+      "segundos_router": null,
+      "turno_id": 308,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Se pueden tener mascotas en el edificio?",
+        "nodo": "router",
+        "segundos": 4.47,
+        "done_reason": "stop",
+        "tokens_entrada": 1467,
+        "tokens_salida": 85,
+        "tokens_por_segundo": 64.8,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...', 'type': 'reglamento'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nque\n  "
+       }
+      ]
+     },
+     {
+      "id": "2",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "indirecto",
+      "mensaje": "¿Puedo tener un perro en mi departamento?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1469,
+      "tokens_salida": 126,
+      "costo_usd": null,
+      "segundos": 5.259,
+      "segundos_router": null,
+      "turno_id": 309,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Puedo tener un perro en mi departamento?",
+        "nodo": "router",
+        "segundos": 5.24,
+        "done_reason": "stop",
+        "tokens_entrada": 1469,
+        "tokens_salida": 126,
+        "tokens_por_segundo": 64.7,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...ro en el departamento.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nque\n  "
+       }
+      ]
+     },
+     {
+      "id": "3",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "¿Cuánto tengo que pagar de expensas en agosto?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1471,
+      "tokens_salida": 240,
+      "costo_usd": null,
+      "segundos": 7.693,
+      "segundos_router": null,
+      "turno_id": 310,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuánto tengo que pagar de expensas en agosto?",
+        "nodo": "router",
+        "segundos": 7.67,
+        "done_reason": "stop",
+        "tokens_entrada": 1471,
+        "tokens_salida": 240,
+        "tokens_por_segundo": 58.6,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 5 validation errors for SalidaRouter\nque\n  Input should be 'resumen', 'rubros', 'gastos' or 'unidades' [type=literal_error, input_value={'anyOf': ['resumen', 'ru... None, 'title': 'Texto'}, input_type=dict]\n    For further information visit htt"
+       }
+      ]
+     },
+     {
+      "id": "4",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "indirecto",
+      "mensaje": "¿Cuánto salió el service del ascensor en julio?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1471,
+      "tokens_salida": 76,
+      "costo_usd": null,
+      "segundos": 4.906,
+      "segundos_router": null,
+      "turno_id": 311,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuánto salió el service del ascensor en julio?",
+        "nodo": "router",
+        "segundos": 4.89,
+        "done_reason": "stop",
+        "tokens_entrada": 1471,
+        "tokens_salida": 76,
+        "tokens_por_segundo": 59.7,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nperiodo\n  String should match pattern '^\\d{4}-\\d{2}$' [type=string_pattern_mismatch, input_value='07-09', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_pattern_m"
+       }
+      ]
+     },
+     {
+      "id": "5",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "directo",
+      "mensaje": "¿Qué documentos hay cargados?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1464,
+      "tokens_salida": 92,
+      "costo_usd": null,
+      "segundos": 4.902,
+      "segundos_router": null,
+      "turno_id": 312,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Qué documentos hay cargados?",
+        "nodo": "router",
+        "segundos": 4.88,
+        "done_reason": "stop",
+        "tokens_entrada": 1464,
+        "tokens_salida": 92,
+        "tokens_por_segundo": 65.3,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...gados en el consorcio.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing. Inicio"
+       }
+      ]
+     },
+     {
+      "id": "6",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "indirecto",
+      "mensaje": "¿Qué papeles del edificio tienen subidos?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1467,
+      "tokens_salida": 110,
+      "costo_usd": null,
+      "segundos": 5.526,
+      "segundos_router": null,
+      "turno_id": 313,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Qué papeles del edificio tienen subidos?",
+        "nodo": "router",
+        "segundos": 5.5,
+        "done_reason": "stop",
+        "tokens_entrada": 1467,
+        "tokens_salida": 110,
+        "tokens_por_segundo": 62.4,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...e los papeles subidos.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing. Inicio"
+       }
+      ]
+     },
+     {
+      "id": "7",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "directo",
+      "mensaje": "Quiero hacer un reclamo: hay una pérdida de agua en el palier del segundo piso",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1479,
+      "tokens_salida": 167,
+      "costo_usd": null,
+      "segundos": 6.415,
+      "segundos_router": null,
+      "turno_id": 314,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Quiero hacer un reclamo: hay una pérdida de agua en el palier del segundo piso",
+        "nodo": "router",
+        "segundos": 6.39,
+        "done_reason": "stop",
+        "tokens_entrada": 1479,
+        "tokens_salida": 167,
+        "tokens_por_segundo": 63.9,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Input should be 'reglamento', 'expensas', 'documentos', 'reclamo', 'derivar' or 'fuera_de_alcance' [type=literal_error, input_value='reclamación', input_type=str]\n    For further information visi"
+       }
+      ]
+     },
+     {
+      "id": "8",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "indirecto",
+      "mensaje": "El ascensor no funciona desde ayer a la tarde",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1470,
+      "tokens_salida": 467,
+      "costo_usd": null,
+      "segundos": 11.495,
+      "segundos_router": null,
+      "turno_id": 315,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "El ascensor no funciona desde ayer a la tarde",
+        "nodo": "router",
+        "segundos": 11.47,
+        "done_reason": "stop",
+        "tokens_entrada": 1470,
+        "tokens_salida": 467,
+        "tokens_por_segundo": 62.1,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 1 column 586 (char 585). Inicio de la respuesta: '{\"properties\": {\"intencion\": \"expensas\", \"pregunta_reescrita\": \"\", \"que\": {\"anyOf\": [{\"type\": \"null\"}], \"default\": null, \"title\": \"¿Qué pasa con el ascensor?\"}, \"periodo\": null,"
+       }
+      ]
+     },
+     {
+      "id": "9",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "directo",
+      "mensaje": "Necesito hablar con una persona de la administración",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1469,
+      "tokens_salida": 133,
+      "costo_usd": null,
+      "segundos": 5.945,
+      "segundos_router": null,
+      "turno_id": 316,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Necesito hablar con una persona de la administración",
+        "nodo": "router",
+        "segundos": 5.92,
+        "done_reason": "stop",
+        "tokens_entrada": 1469,
+        "tokens_salida": 133,
+        "tokens_por_segundo": 62.7,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nque\n  Input should be 'resumen', 'rubros', 'gastos' or 'unidades' [type=literal_error, input_value={'unidad': 'propia', 'tex...n', 'titulo': 'Derivar'}, input_type=dict]\n    For further information visit http"
+       }
+      ]
+     },
+     {
+      "id": "10",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "indirecto",
+      "mensaje": "Necesito un certificado de libre deuda para vender mi departamento",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1473,
+      "tokens_salida": 149,
+      "costo_usd": null,
+      "segundos": 6.377,
+      "segundos_router": null,
+      "turno_id": 317,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Necesito un certificado de libre deuda para vender mi departamento",
+        "nodo": "router",
+        "segundos": 6.36,
+        "done_reason": "stop",
+        "tokens_entrada": 1473,
+        "tokens_salida": 149,
+        "tokens_por_segundo": 62.3,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...vender mi departamento'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nque\n  "
+       }
+      ]
+     },
+     {
+      "id": "11",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "directo",
+      "mensaje": "¿Cómo va a estar el clima mañana?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1466,
+      "tokens_salida": 478,
+      "costo_usd": null,
+      "segundos": 15.193,
+      "segundos_router": null,
+      "turno_id": 318,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cómo va a estar el clima mañana?",
+        "nodo": "router",
+        "segundos": 11.15,
+        "done_reason": "stop",
+        "tokens_entrada": 1466,
+        "tokens_salida": 478,
+        "tokens_por_segundo": 62.6,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 1 column 1186 (char 1185). Inicio de la respuesta: '{\"properties\": {\"intencion\": \"reglamento\", \"pregunta_reescrita\": \"\", \"que\": {\"anyOf\": [{\"type\": \"null\"}], \"default\": null, \"title\": \"¿Cómo va a estar el clima mañana?\"}, \"peri"
+       }
+      ]
+     },
+     {
+      "id": "12",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "indirecto",
+      "mensaje": "Pasame una receta de empanadas",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1467,
+      "tokens_salida": 224,
+      "costo_usd": null,
+      "segundos": 7.31,
+      "segundos_router": null,
+      "turno_id": 319,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Pasame una receta de empanadas",
+        "nodo": "router",
+        "segundos": 7.29,
+        "done_reason": "stop",
+        "tokens_entrada": 1467,
+        "tokens_salida": 224,
+        "tokens_por_segundo": 62.8,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '... disfrutar en familia.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ntexto\n"
+       }
+      ]
+     },
+     {
+      "id": "13",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "¿Cuánto pagué de expensas en agosto?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1471,
+      "tokens_salida": 2048,
+      "costo_usd": null,
+      "segundos": 40.42,
+      "segundos_router": null,
+      "turno_id": 320,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuánto pagué de expensas en agosto?",
+        "nodo": "router",
+        "segundos": 40.4,
+        "done_reason": "length",
+        "tokens_entrada": 1471,
+        "tokens_salida": 2048,
+        "tokens_por_segundo": 55.9,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting ',' delimiter: line 5 column 4 (char 2461). Inicio de la respuesta: '{\"intencion\": \"expensas\", \"periodo\": \"AAAA-MM\", \"unidad\": \"piso-depto\", \"texto\": \"¿Cuánto pago de expensas en agosto?\", \"que\": {\"anyOf\": [{\"type\": \"null\", \"value\": \""
+       }
+      ]
+     },
+     {
+      "id": "14",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "indirecto",
+      "mensaje": "¿Y en julio?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1503,
+      "tokens_salida": 78,
+      "costo_usd": null,
+      "segundos": 5.511,
+      "segundos_router": null,
+      "turno_id": 321,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Y en julio?",
+        "nodo": "router",
+        "segundos": 5.48,
+        "done_reason": "stop",
+        "tokens_entrada": 1503,
+        "tokens_salida": 78,
+        "tokens_por_segundo": 65.4,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nque\n  Input should be 'resumen', 'rubros', 'gastos' or 'unidades' [type=literal_error, input_value='expensas', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_erro"
+       }
+      ]
+     },
+     {
+      "id": "15",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "indirecto",
+      "mensaje": "Hola",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1460,
+      "tokens_salida": 132,
+      "costo_usd": null,
+      "segundos": 9.678,
+      "segundos_router": null,
+      "turno_id": 322,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Hola",
+        "nodo": "router",
+        "segundos": 5.64,
+        "done_reason": "stop",
+        "tokens_entrada": 1460,
+        "tokens_salida": 132,
+        "tokens_por_segundo": 59.1,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting property name enclosed in double quotes: line 5 column 5 (char 93). Inicio de la respuesta: '{\\n  \"pregunta_reescrita\": \"¿Y en cocheras?\",\\n  \"que\": {\\n    \"anyOf\": [{\"type\": \"null\"}],\\n    {\\n      \"title\": \"Texto\",\\n      \"type\": \"s"
+       }
+      ]
+     },
+     {
+      "id": "16",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "directo",
+      "mensaje": "¿Qué se aprobó en la última asamblea?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1468,
+      "tokens_salida": 114,
+      "costo_usd": null,
+      "segundos": 5.841,
+      "segundos_router": null,
+      "turno_id": 323,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Qué se aprobó en la última asamblea?",
+        "nodo": "router",
+        "segundos": 5.82,
+        "done_reason": "stop",
+        "tokens_entrada": 1468,
+        "tokens_salida": 114,
+        "tokens_por_segundo": 59.6,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...amblea?', 'detalle': ''}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing. Inicio"
+       }
+      ]
+     },
+     {
+      "id": "17",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "¿Cuánto tiene que pagar la unidad 2-B en agosto?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1472,
+      "tokens_salida": 146,
+      "costo_usd": null,
+      "segundos": 6.087,
+      "segundos_router": null,
+      "turno_id": 324,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuánto tiene que pagar la unidad 2-B en agosto?",
+        "nodo": "router",
+        "segundos": 6.07,
+        "done_reason": "stop",
+        "tokens_entrada": 1472,
+        "tokens_salida": 146,
+        "tokens_por_segundo": 59.3,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting ',' delimiter: line 1 column 379 (char 378). Inicio de la respuesta: '{\"intencion\": \"expensas\", \"periodo\": \"AAAA-MM\", \"unidad\": \"2-B\", \"texto\": \"¿Cuánto tiene que pagar la unidad 2-B en agosto?\", \"que\": {\"type\": \"resumen\", \"rubros\": ["
+       }
+      ]
+     },
+     {
+      "id": "18",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "indirecto",
+      "mensaje": "Mi vecino del 3-A pone música fuerte todas las noches",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1472,
+      "tokens_salida": 134,
+      "costo_usd": null,
+      "segundos": 5.771,
+      "segundos_router": null,
+      "turno_id": 325,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Mi vecino del 3-A pone música fuerte todas las noches",
+        "nodo": "router",
+        "segundos": 5.75,
+        "done_reason": "stop",
+        "tokens_entrada": 1472,
+        "tokens_salida": 134,
+        "tokens_por_segundo": 65.1,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...úsica fuerte nocturna'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nque\n  I"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "llamadas": [
+  {
+   "item": "¿Se pueden tener mascotas en el edificio?",
+   "nodo": "router",
+   "segundos": 4.47,
+   "done_reason": "stop",
+   "tokens_entrada": 1467,
+   "tokens_salida": 85,
+   "tokens_por_segundo": 64.8,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...', 'type': 'reglamento'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nque\n  "
+  },
+  {
+   "item": "¿Puedo tener un perro en mi departamento?",
+   "nodo": "router",
+   "segundos": 5.24,
+   "done_reason": "stop",
+   "tokens_entrada": 1469,
+   "tokens_salida": 126,
+   "tokens_por_segundo": 64.7,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...ro en el departamento.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nque\n  "
+  },
+  {
+   "item": "¿Cuánto tengo que pagar de expensas en agosto?",
+   "nodo": "router",
+   "segundos": 7.67,
+   "done_reason": "stop",
+   "tokens_entrada": 1471,
+   "tokens_salida": 240,
+   "tokens_por_segundo": 58.6,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 5 validation errors for SalidaRouter\nque\n  Input should be 'resumen', 'rubros', 'gastos' or 'unidades' [type=literal_error, input_value={'anyOf': ['resumen', 'ru... None, 'title': 'Texto'}, input_type=dict]\n    For further information visit htt"
+  },
+  {
+   "item": "¿Cuánto salió el service del ascensor en julio?",
+   "nodo": "router",
+   "segundos": 4.89,
+   "done_reason": "stop",
+   "tokens_entrada": 1471,
+   "tokens_salida": 76,
+   "tokens_por_segundo": 59.7,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nperiodo\n  String should match pattern '^\\d{4}-\\d{2}$' [type=string_pattern_mismatch, input_value='07-09', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_pattern_m"
+  },
+  {
+   "item": "¿Qué documentos hay cargados?",
+   "nodo": "router",
+   "segundos": 4.88,
+   "done_reason": "stop",
+   "tokens_entrada": 1464,
+   "tokens_salida": 92,
+   "tokens_por_segundo": 65.3,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...gados en el consorcio.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing. Inicio"
+  },
+  {
+   "item": "¿Qué papeles del edificio tienen subidos?",
+   "nodo": "router",
+   "segundos": 5.5,
+   "done_reason": "stop",
+   "tokens_entrada": 1467,
+   "tokens_salida": 110,
+   "tokens_por_segundo": 62.4,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...e los papeles subidos.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing. Inicio"
+  },
+  {
+   "item": "Quiero hacer un reclamo: hay una pérdida de agua en el palier del segundo piso",
+   "nodo": "router",
+   "segundos": 6.39,
+   "done_reason": "stop",
+   "tokens_entrada": 1479,
+   "tokens_salida": 167,
+   "tokens_por_segundo": 63.9,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Input should be 'reglamento', 'expensas', 'documentos', 'reclamo', 'derivar' or 'fuera_de_alcance' [type=literal_error, input_value='reclamación', input_type=str]\n    For further information visi"
+  },
+  {
+   "item": "El ascensor no funciona desde ayer a la tarde",
+   "nodo": "router",
+   "segundos": 11.47,
+   "done_reason": "stop",
+   "tokens_entrada": 1470,
+   "tokens_salida": 467,
+   "tokens_por_segundo": 62.1,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 1 column 586 (char 585). Inicio de la respuesta: '{\"properties\": {\"intencion\": \"expensas\", \"pregunta_reescrita\": \"\", \"que\": {\"anyOf\": [{\"type\": \"null\"}], \"default\": null, \"title\": \"¿Qué pasa con el ascensor?\"}, \"periodo\": null,"
+  },
+  {
+   "item": "Necesito hablar con una persona de la administración",
+   "nodo": "router",
+   "segundos": 5.92,
+   "done_reason": "stop",
+   "tokens_entrada": 1469,
+   "tokens_salida": 133,
+   "tokens_por_segundo": 62.7,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nque\n  Input should be 'resumen', 'rubros', 'gastos' or 'unidades' [type=literal_error, input_value={'unidad': 'propia', 'tex...n', 'titulo': 'Derivar'}, input_type=dict]\n    For further information visit http"
+  },
+  {
+   "item": "Necesito un certificado de libre deuda para vender mi departamento",
+   "nodo": "router",
+   "segundos": 6.36,
+   "done_reason": "stop",
+   "tokens_entrada": 1473,
+   "tokens_salida": 149,
+   "tokens_por_segundo": 62.3,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...vender mi departamento'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nque\n  "
+  },
+  {
+   "item": "¿Cómo va a estar el clima mañana?",
+   "nodo": "router",
+   "segundos": 11.15,
+   "done_reason": "stop",
+   "tokens_entrada": 1466,
+   "tokens_salida": 478,
+   "tokens_por_segundo": 62.6,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 1 column 1186 (char 1185). Inicio de la respuesta: '{\"properties\": {\"intencion\": \"reglamento\", \"pregunta_reescrita\": \"\", \"que\": {\"anyOf\": [{\"type\": \"null\"}], \"default\": null, \"title\": \"¿Cómo va a estar el clima mañana?\"}, \"peri"
+  },
+  {
+   "item": "Pasame una receta de empanadas",
+   "nodo": "router",
+   "segundos": 7.29,
+   "done_reason": "stop",
+   "tokens_entrada": 1467,
+   "tokens_salida": 224,
+   "tokens_por_segundo": 62.8,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '... disfrutar en familia.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ntexto\n"
+  },
+  {
+   "item": "¿Cuánto pagué de expensas en agosto?",
+   "nodo": "router",
+   "segundos": 40.4,
+   "done_reason": "length",
+   "tokens_entrada": 1471,
+   "tokens_salida": 2048,
+   "tokens_por_segundo": 55.9,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting ',' delimiter: line 5 column 4 (char 2461). Inicio de la respuesta: '{\"intencion\": \"expensas\", \"periodo\": \"AAAA-MM\", \"unidad\": \"piso-depto\", \"texto\": \"¿Cuánto pago de expensas en agosto?\", \"que\": {\"anyOf\": [{\"type\": \"null\", \"value\": \""
+  },
+  {
+   "item": "¿Y en julio?",
+   "nodo": "router",
+   "segundos": 5.48,
+   "done_reason": "stop",
+   "tokens_entrada": 1503,
+   "tokens_salida": 78,
+   "tokens_por_segundo": 65.4,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nque\n  Input should be 'resumen', 'rubros', 'gastos' or 'unidades' [type=literal_error, input_value='expensas', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_erro"
+  },
+  {
+   "item": "Hola",
+   "nodo": "router",
+   "segundos": 5.64,
+   "done_reason": "stop",
+   "tokens_entrada": 1460,
+   "tokens_salida": 132,
+   "tokens_por_segundo": 59.1,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting property name enclosed in double quotes: line 5 column 5 (char 93). Inicio de la respuesta: '{\\n  \"pregunta_reescrita\": \"¿Y en cocheras?\",\\n  \"que\": {\\n    \"anyOf\": [{\"type\": \"null\"}],\\n    {\\n      \"title\": \"Texto\",\\n      \"type\": \"s"
+  },
+  {
+   "item": "¿Qué se aprobó en la última asamblea?",
+   "nodo": "router",
+   "segundos": 5.82,
+   "done_reason": "stop",
+   "tokens_entrada": 1468,
+   "tokens_salida": 114,
+   "tokens_por_segundo": 59.6,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...amblea?', 'detalle': ''}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing. Inicio"
+  },
+  {
+   "item": "¿Cuánto tiene que pagar la unidad 2-B en agosto?",
+   "nodo": "router",
+   "segundos": 6.07,
+   "done_reason": "stop",
+   "tokens_entrada": 1472,
+   "tokens_salida": 146,
+   "tokens_por_segundo": 59.3,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting ',' delimiter: line 1 column 379 (char 378). Inicio de la respuesta: '{\"intencion\": \"expensas\", \"periodo\": \"AAAA-MM\", \"unidad\": \"2-B\", \"texto\": \"¿Cuánto tiene que pagar la unidad 2-B en agosto?\", \"que\": {\"type\": \"resumen\", \"rubros\": ["
+  },
+  {
+   "item": "Mi vecino del 3-A pone música fuerte todas las noches",
+   "nodo": "router",
+   "segundos": 5.75,
+   "done_reason": "stop",
+   "tokens_entrada": 1472,
+   "tokens_salida": 134,
+   "tokens_por_segundo": 65.1,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nintencion\n  Field required [type=missing, input_value={'pregunta_reescrita': '...úsica fuerte nocturna'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nque\n  I"
+  }
+ ]
+}

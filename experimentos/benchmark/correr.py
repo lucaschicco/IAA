@@ -22,6 +22,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
@@ -40,7 +41,7 @@ MAX_TOKENS = 2048
 # llama.cpp lanza un hilo por cada 2 núcleos que ve (8 de 16), no por los del límite del contenedor: con 4 CPUs
 # los hilos se pelean por la cuota y la lectura de la entrada cae 4 a 5 veces (medido el 28/11). En la VM, lo mismo
 HILOS = int(os.environ.get("OLLAMA_CPUS", "4"))
-NUM_CTX = 8192  # la consulta lleva unos 3.400 tokens de entrada; el default de Ollama los cortaría
+NUM_CTX = 16384  # la consulta más larga lleva unos 10.400 tokens de entrada (28/11), más la salida
 TOPE_USD = 25.0
 
 # Etiqueta de Ollama de cada modelo local. gemma3:270m es la de la librería de Ollama, no un GGUF de Hugging Face
@@ -85,8 +86,16 @@ def _ollama_texto(cfg: dict, forzada: bool):
         t0 = time.perf_counter()
         pedido = urllib.request.Request(f"{OLLAMA}/api/chat", json.dumps(cuerpo).encode(),
                                         {"Content-Type": "application/json"})
-        with urllib.request.urlopen(pedido, timeout=900) as r:
-            resp = json.load(r)
+        try:
+            with urllib.request.urlopen(pedido, timeout=900) as r:
+                resp = json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code != 500:  # un 400 es configuración (p. ej. contexto corto): tiene que cortar la corrida
+                raise
+            # El runner del modelo se cayó en esta pregunta: cuenta como falla del modelo, no de la corrida
+            LLAMADAS.append({"item": _item.get(), "nodo": nodo, "segundos": round(time.perf_counter() - t0, 2),
+                             "done_reason": "error_500"})
+            raise ValueError(f"Ollama 500: {e.read()[:200]!r}") from e
         segundos = time.perf_counter() - t0
         uso = {"input_tokens": resp.get("prompt_eval_count", 0), "output_tokens": resp.get("eval_count", 0)}
         contador.registrar(nodo, cfg["modelo"], uso, segundos)
@@ -100,6 +109,18 @@ def _ollama_texto(cfg: dict, forzada: bool):
         return resp["message"].get("content") or ""
 
     llm.invocar_texto = invocar_texto
+
+
+def _guardar_entrada(nodo: str, usuario: str, salida) -> None:
+    """Con BENCH_ENTRADAS, guarda cada entrada y su salida (ejemplos para DSPy). Lleva texto de documentos reales:
+    va a datos/procesados/, que está ignorada por git."""
+    if not os.environ.get("BENCH_ENTRADAS"):
+        return
+    ruta = RAIZ / "datos" / "procesados" / "benchmark" / os.environ["BENCH_ENTRADAS"]
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    with open(ruta, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"nodo": nodo, "item": _item.get(), "usuario": usuario, "salida": salida.model_dump()},
+                           ensure_ascii=False) + "\n")
 
 
 def _envolver_estructurado():
@@ -125,7 +146,9 @@ def _envolver_estructurado():
         token = _esquema.set(esquema)
         registro = {"item": _item.get(), "nodo": nodo, "parsea": True, "valida": True, "error": None}
         try:
-            return original(contador, nodo, sistema, usuario, esquema, modelo)
+            salida = original(contador, nodo, sistema, usuario, esquema, modelo)
+            _guardar_entrada(nodo, usuario, salida)
+            return salida
         except Exception as e:
             causa = e.__cause__
             registro["valida"] = False
@@ -250,7 +273,8 @@ def main() -> int:
         "config": args.config, "modelo": cfg["modelo"], "parametros_b": cfg["parametros_b"],
         "variante": variante, "tarea": args.tarea, "particion": args.particion,
         "fecha": datetime.now(UTC).isoformat(timespec="seconds"), "segundos_corrida": round(time.perf_counter() - t0, 1),
-        "extraer": args.extraer, "max_tokens": MAX_TOKENS, "hilos": HILOS, "num_ctx": NUM_CTX, "think": cfg.get("think"),
+        "extraer": args.extraer, "umbral_reranker": float(os.environ.get("BENCH_UMBRAL", "0")) if args.extraer == "reranker" else None,
+        "max_tokens": MAX_TOKENS, "hilos": HILOS, "num_ctx": NUM_CTX, "think": cfg.get("think"),
         "resultado": res, "llamadas": LLAMADAS,
     }
     destino = SALIDA / "humo" if args.limite else SALIDA
