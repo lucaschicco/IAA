@@ -2,6 +2,7 @@
 Corren sin modelo (fake) y sin bases de datos salvo donde se indica."""
 from __future__ import annotations
 
+import csv
 import os
 
 import pytest
@@ -37,7 +38,7 @@ FILA_SIN_REDONDEO = (
 
 def test_skill_consulta_existe_y_tiene_version():
     assert "cita" in cargar_skill("extraer", "consulta").lower() and "citas" in cargar_skill("redactar", "consulta").lower()
-    assert version_skill("consulta") == "0.3.0"
+    assert version_skill("consulta") == "0.4.0"
     assert len(cargar_skill("liquidacion")) > 100
 
 
@@ -367,3 +368,61 @@ def test_retrieval_informa_criterio_estricto_y_por_pagina(monkeypatch):
     assert rangos == {"36": (2, 1), "90": (None, 1), "91": (None, None)}
     tabla = evaluar.tabla_retrieval(res)
     assert "tsvector   estricta      0.333  0.167 1/3" in tabla and "por_pagina" in tabla
+
+
+def _estado_para_redactar() -> dict:
+    from consorcio.llm import Contador
+
+    cita = {"fuente": 1, "pagina": 2, "cita": "2) Presidente de asamblea, Horacio Betti", "documento": "Acta",
+            "titulo": "Orden del día", "fecha_documento": "2026-04-29"}
+    return {"pregunta": "¿Quién presidió la asamblea?", "citas": [cita], "_contador": Contador(consorcio_id="c"),
+            "resultados": [{"documento": "Acta", "titulo": "Orden del día"}], "_paginas_por_fuente": {1: []},
+            "validar_respuesta": False}
+
+
+@pytest.mark.parametrize(("alcanza", "derivada", "motivo"), [
+    (True, False, "citas encontradas en el texto original"),
+    (False, True, "las citas no alcanzan para responder"),
+    (None, True, "el modelo no indicó si las citas alcanzan para responder"),  # lo omitió: lado seguro
+])
+def test_redactar_deriva_si_las_citas_no_alcanzan(monkeypatch, alcanza, derivada, motivo):
+    from consorcio.consulta.esquemas import RespuestaRedactada
+
+    texto = "Horacio Betti." if alcanza else "Las citas no indican quién presidió."
+    monkeypatch.setattr(grafo_consulta, "invocar_estructurado",
+                        lambda *a, **k: RespuestaRedactada(respuesta=texto, alcanza=alcanza))
+    final = grafo_consulta.nodo_redactar(_estado_para_redactar())
+    assert (final["derivada"], final["motivo"]) == (derivada, motivo)
+    assert final["respuesta"]["respuesta"] == texto  # la descartada queda para revisarla
+    assert (final["fuente"] is None) == derivada
+
+
+def test_csv_de_correccion_humana(tmp_path):
+    from consorcio.consulta import evaluar
+
+    preguntas = tmp_path / "preguntas.csv"
+    preguntas.write_text(
+        "id,particion,pregunta,documento,seccion_clave,debe_derivar,respuesta_esperada\n"
+        "41,dev,¿Quién presidió?,ACTA,presidente,no,Horacio Betti\n"
+        "44,dev,¿Y la basura?,,,si,Debe derivar\n", encoding="utf-8")
+    salida = {"particion": "dev", "generacion": {"detalle": [
+        {"id": "41", "pregunta": "¿Quién presidió?", "derivada": False, "motivo": "ok", "respuesta": "Horacio Betti.",
+         "fuente_citada": "ACTA.pdf · Orden del día, pág. 1"},
+        {"id": "44", "pregunta": "¿Y la basura?", "derivada": True, "motivo": "las citas no alcanzan para responder",
+         "respuesta": "Las citas no indican el horario.", "fuente_citada": ""},
+    ]}}
+
+    ruta = evaluar.guardar_correccion(salida, str(preguntas), carpeta=tmp_path / "correcciones")
+
+    assert ruta.name.endswith("-dev.csv") and ruta.read_bytes().startswith(b"\xef\xbb\xbf")  # BOM para Excel
+    with open(ruta, encoding="utf-8-sig", newline="") as f:
+        filas = list(csv.DictReader(f))
+    assert list(filas[0]) == ["id", "pregunta", "respuesta_esperada", "respuesta_del_sistema", "derivo",
+                              "fuente_citada", "veredicto"]
+    assert filas[0] == {"id": "41", "pregunta": "¿Quién presidió?", "respuesta_esperada": "Horacio Betti",
+                             "respuesta_del_sistema": "Horacio Betti.", "derivo": "no",
+                             "fuente_citada": "ACTA.pdf · Orden del día, pág. 1", "veredicto": ""}
+    assert filas[1]["derivo"] == "si" and filas[1]["veredicto"] == ""
+    assert filas[1]["respuesta_del_sistema"] == ("(derivada: las citas no alcanzan para responder; "
+                                                 "texto descartado: Las citas no indican el horario.)")
+    assert evaluar.guardar_correccion({"particion": "dev"}, str(preguntas)) is None  # sin modelo, no hay CSV

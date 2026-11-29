@@ -12,6 +12,8 @@ Mide dos cosas por separado, como pide la consigna:
 2. Generación (opcional, gasta tokens): cuántas preguntas se respondieron, cuántas citas
    se verificaron y cuánto costó. Revisa la respuesta igual que el agente (`validar_respuesta`),
    así que mide lo que ve el vecino en la web; las corridas anteriores al 02/11 no la revisaban.
+   Ninguna métrica automática dice si la respuesta es correcta: para eso, `guardar_correccion`
+   escribe un CSV con un `veredicto` vacío para corregir a mano.
 
 La corrida con modelo sobre test se guarda sola en `docs/evaluaciones/`: es lo que lee el CRM.
 """
@@ -35,6 +37,10 @@ METODOS = ("tsvector", "palabras")
 # en el texto de sus páginas, que es lo que lee el modelo; cuenta una sección vecina de la misma página.
 CRITERIOS = ("estricta", "por_pagina")
 DIR_EVALUACIONES = RAIZ_REPO / "docs" / "evaluaciones"
+# Fuera de git (.gitignore): trae preguntas y respuestas, y el repo es público
+DIR_CORRECCIONES = RAIZ_REPO / "datos" / "evaluacion" / "correcciones"
+COLUMNAS_CORRECCION = ("id", "pregunta", "respuesta_esperada", "respuesta_del_sistema", "derivo", "fuente_citada",
+                       "veredicto")
 
 
 def leer_preguntas(ruta_csv: str, particion: str = "dev") -> list[dict]:
@@ -121,16 +127,21 @@ def evaluar_generacion(
         final = preguntar(q["pregunta"], k=k, metodo_busqueda=metodo, origen="evaluacion", consorcio_id=consorcio_id,
                           validar_respuesta=True)
         fuente = final.get("fuente") or {}
+        respuesta = final.get("respuesta") or {}
+        fuente_correcta = es_acierto(fuente, q, consorcio_id) if fuente else False
         filas.append(
             {
                 "id": q["id"], "pregunta": q["pregunta"], "derivada": final.get("derivada"),
                 "verificada": final.get("verificada"), "motivo": final.get("motivo"),
                 "debe_derivar": debe_derivar(q),
-                "fuente_correcta": es_acierto(fuente, q, consorcio_id) if fuente else False,
-                "correcta": bool(final.get("derivada")) if debe_derivar(q) else (
-                    es_acierto(fuente, q, consorcio_id) if fuente else False),
-                "respuesta": (final.get("respuesta") or {}).get("respuesta"),
-                "cita": (final.get("respuesta") or {}).get("cita"),
+                "fuente_correcta": fuente_correcta,
+                # Hasta el 29/11 se llamaba `correcta`, pero no mira la respuesta: solo que se respondió (una
+                # derivada no tiene fuente) citando la sección esperada. En las que deben derivar, que derivó.
+                "fuente_correcta_y_respondida": bool(final.get("derivada")) if debe_derivar(q) else fuente_correcta,
+                "respuesta": respuesta.get("respuesta"),
+                "cita": respuesta.get("cita"),
+                "fuente_citada": (f"{fuente['nombre_archivo']} · {fuente['titulo']}"
+                                  + (f", pág. {respuesta['pagina']}" if respuesta.get("pagina") else "")) if fuente else "",
                 "respuesta_esperada": q.get("respuesta_esperada"),
                 "costo_usd": (final.get("costo") or {}).get("costo_usd"), "segundos": final.get("segundos"),
             }
@@ -143,7 +154,7 @@ def evaluar_generacion(
         "tasa_respondidas": round(sum(1 for f in filas if not f["derivada"]) / n, 3),
         "tasa_citas_verificadas": round(sum(1 for f in filas if f["verificada"]) / n, 3),
         "tasa_fuente_correcta": round(sum(1 for f in filas if f["fuente_correcta"]) / n, 3),
-        "tasa_correctas": round(sum(1 for f in filas if f["correcta"]) / n, 3),
+        "tasa_fuente_correcta_y_respondida": round(sum(1 for f in filas if f["fuente_correcta_y_respondida"]) / n, 3),
         "derivadas_cuando_debia": sum(1 for f in filas if f["debe_derivar"] and f["derivada"]),
         "debian_derivar": sum(1 for f in filas if f["debe_derivar"]),
         "costo_usd_total": round(sum(costos), 4) if costos else None,
@@ -174,11 +185,43 @@ def evaluar_consultas(
             g = salida["generacion"]
             metricas |= {
                 "tasa_respondidas": g["tasa_respondidas"], "tasa_citas_verificadas": g["tasa_citas_verificadas"],
-                "tasa_fuente_correcta": g["tasa_fuente_correcta"], "tasa_correctas": g["tasa_correctas"],
+                "tasa_fuente_correcta": g["tasa_fuente_correcta"],
+                "tasa_fuente_correcta_y_respondida": g["tasa_fuente_correcta_y_respondida"],
                 "costo_usd_total": g["costo_usd_total"] or 0.0,
             }
         traza.registrar_metricas({"n_preguntas": str(len(preguntas))}, metricas)
     return salida
+
+
+def filas_correccion(salida: dict, preguntas: list[dict]) -> list[dict]:
+    """Una fila por pregunta para que una persona ponga el veredicto (correcta, parcial o incorrecta). Una
+    derivada muestra el texto que se descartó, si `redactar` llegó a escribirlo."""
+    esperadas = {q["id"]: q.get("respuesta_esperada") or "" for q in preguntas}
+    filas = []
+    for f in salida["generacion"]["detalle"]:
+        texto = f.get("respuesta") or ""
+        if f["derivada"]:
+            texto = f"(derivada: {f.get('motivo') or 'sin motivo'}; texto descartado: {texto})" if texto else (
+                f"(derivada: {f.get('motivo') or 'sin motivo'})")
+        filas.append({"id": f["id"], "pregunta": f["pregunta"], "respuesta_esperada": esperadas.get(f["id"], ""),
+                      "respuesta_del_sistema": texto, "derivo": "si" if f["derivada"] else "no",
+                      "fuente_citada": f.get("fuente_citada") or "", "veredicto": ""})
+    return filas
+
+
+def guardar_correccion(salida: dict, ruta_csv: str, carpeta: Path | None = None) -> Path | None:
+    """CSV para corrección humana de una corrida con modelo: `<fecha>-<particion>.csv` en `DIR_CORRECCIONES`.
+    En UTF-8 con BOM para que Excel abra bien los acentos."""
+    if "generacion" not in salida:
+        return None
+    carpeta = carpeta or DIR_CORRECCIONES
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ruta = carpeta / f"{datetime.now(UTC).date().isoformat()}-{salida['particion']}.csv"
+    with open(ruta, "w", encoding="utf-8-sig", newline="") as f:
+        escritor = csv.DictWriter(f, fieldnames=COLUMNAS_CORRECCION)
+        escritor.writeheader()
+        escritor.writerows(filas_correccion(salida, leer_preguntas(ruta_csv, salida["particion"])))
+    return ruta
 
 
 def guardar_evaluacion(salida: dict) -> Path | None:

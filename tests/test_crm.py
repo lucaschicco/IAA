@@ -200,7 +200,8 @@ def _evaluacion_guardada(tmp: Path, nombre: str = "2026-10-26-consultas-test.jso
 def _corrida(**campos) -> dict:
     return {"archivo": "preguntas.csv", "particion": "test", "n": 2, "consorcio": config.consorcio_por_defecto,
             "retrieval": {"k": 3, "por_metodo": {}, "detalle": ["una pregunta real"]},
-            "generacion": {"n": 2, "tasa_correctas": 0.5, "detalle": ["una respuesta real"]}, **campos}
+            "generacion": {"n": 2, "tasa_fuente_correcta_y_respondida": 0.5, "detalle": ["una respuesta real"]},
+            **campos}
 
 
 @pytest.fixture
@@ -214,9 +215,11 @@ def evaluaciones(base, monkeypatch):
 
 def test_la_evaluacion_de_la_cli_llega_al_crm(evaluaciones, monkeypatch, capsys):
     monkeypatch.setattr(evaluar, "evaluar_consultas", lambda *a, **k: _corrida())
+    monkeypatch.setattr(evaluar, "guardar_correccion", lambda *a, **k: None)  # lo prueba test_consulta.py
     assert cli.main(["evaluar-consultas", "preguntas.csv", "--particion", "test", "--con-modelo", "--sin-detalle"]) == 0
     salida = capsys.readouterr()
-    assert json.loads(salida.out)["generacion"]["tasa_correctas"] == 0.5  # stdout sigue siendo JSON puro
+    # stdout sigue siendo JSON puro
+    assert json.loads(salida.out)["generacion"]["tasa_fuente_correcta_y_respondida"] == 0.5
     fecha = datetime.now(UTC).date().isoformat()
     assert crm._exactitud_evaluacion() == {"valor": 0.5, "n": 2, "fecha": fecha, "fuente": f"{fecha}-consultas-test.json"}
     assert f"{fecha}-consultas-test.json" in salida.err
@@ -470,6 +473,7 @@ def test_turnos_sin_feedback_dan_cobertura_cero_y_valor_sin_datos():
 
 
 def test_evaluacion_usa_el_ultimo_archivo_de_test_por_fecha_del_nombre(base):
+    """Con el nombre de antes del 29/11 (`tasa_correctas`): las corridas guardadas se siguen leyendo."""
     _evaluacion_guardada(base, "2026-09-01-consultas-test.json", generacion={"n": 5, "tasa_correctas": 0.2})
     _evaluacion_guardada(base, "2026-11-01-consultas-test.json", generacion={"n": 7, "tasa_correctas": 0.8})
     _evaluacion_guardada(base, "2026-12-01-consultas-dev.json", generacion={"n": 9, "tasa_correctas": 0.9})

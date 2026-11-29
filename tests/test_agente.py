@@ -35,7 +35,7 @@ def RespuestaConCita(puede_responder: bool, respuesta: str, fuente: int | None =
         if esquema is CitasExtraidas:
             citas = [CitaTextual(fuente=fuente, pagina=pagina, cita=cita)] if cita and fuente else []
             return CitasExtraidas(puede_responder=puede_responder, citas=citas)
-        return RespuestaRedactada(respuesta=respuesta)
+        return RespuestaRedactada(respuesta=respuesta, alcanza=True)
     return segun_esquema
 
 
@@ -902,7 +902,7 @@ def _modelo_en_dos_pasos(monkeypatch, citas: list[CitaTextual], respuesta: str =
         recibido.append((nodo, usuario))
         if esquema is CitasExtraidas:
             return CitasExtraidas(puede_responder=True, citas=citas)
-        return RespuestaRedactada(respuesta=respuesta)
+        return RespuestaRedactada(respuesta=respuesta, alcanza=True)
 
     monkeypatch.setattr(grafo_consulta, "invocar_estructurado", invocar)
     return recibido
