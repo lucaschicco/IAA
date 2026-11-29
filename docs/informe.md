@@ -90,8 +90,9 @@ Falta: los resultados de `evaluar-consultas` (set `datos/evaluacion/preguntas.cs
 
 ### 8.2 Agente: el router
 
-Detalle en `docs/evaluaciones/2026-11-21-plan-agente.md` (plan, fijado antes de correr) y
-`docs/evaluaciones/2026-11-29-agente-dev.md` (resultados en dev).
+Detalle en `docs/evaluaciones/2026-11-21-plan-agente.md` (plan, fijado antes de correr),
+`docs/evaluaciones/2026-11-29-agente-dev.md` y `2026-11-29-agente-dev-haiku.md` (dev) y
+`docs/evaluaciones/2026-11-29-agente-test.md` (test).
 
 **Qué se mide.** El router es la llamada al modelo que lee cada mensaje y elige el camino: reglamento,
 expensas, documentos, reclamo, derivar o fuera de alcance. También saca los datos que ese camino
@@ -118,7 +119,32 @@ se corre las veces que haga falta y cada ajuste se anota en la bitácora. Test s
 las versiones finales, y se informa gane quien gane. El comando lo impone: test no corre sin
 `--test-final` y el set solo acepta los consorcios de la demo.
 
-**Resultados en dev** (29/11, `gemini-3.5-flash-lite`, provisorios):
+**Resultados en test** (29/11, Claude Haiku 5.5, corrida única con el router 0.1.5):
+
+| | Router con modelo | Palabras clave |
+|---|---|---|
+| Intención correcta | 17 de 18 | 10 de 18 |
+| — en mensajes indirectos | 9 de 10 | 2 de 10 |
+| Resultado correcto | 14 de 18 | 9 de 18 |
+| Contiene el dato esperado | 6 de 9 | 5 de 9 |
+| Derivaciones de más / de menos | 3 / 1 | 6 / 1 |
+| Cruces entre consorcios | 0 | 0 |
+
+La hipótesis se confirma. En 7 mensajes acierta la intención solo el modelo, en ninguno solo las palabras
+clave, y en 1 fallan los dos. La diferencia está en los indirectos: 9 de 10 contra 2 de 10.
+
+El router no es lo que limita el resultado. Las tres preguntas de reglamento fueron al camino correcto y la
+búsqueda trajo secciones, pero las tres derivaron porque el control de la respuesta frenó lo que redactó
+Haiku: más del 25 % de palabras que no estaban en las fuentes. El control falla hacia el lado seguro, porque
+deriva en vez de afirmar algo sin respaldo, pero con este modelo resulta demasiado estricto. En dev con
+Haiku apareció una sola vez en tres corridas, así que no se había ajustado. La única derivación de menos
+es un pedido para la administración que el router mandó a la lista de documentos.
+
+**Variación entre corridas.** Antes de test se corrió dev tres veces con Haiku, sin cambios en el medio.
+La intención acertó 18 de 18 en las tres, y el resultado, 18, 17 y 18. Con 18 mensajes, uno mueve 5,6
+puntos.
+
+**Resultados en dev con `gemini-3.5-flash-lite`** (29/11, primera corrida, antes de los ajustes):
 
 | | Router con modelo | Palabras clave |
 |---|---|---|
@@ -135,8 +161,11 @@ acertaba 0 de 5. Se encontró en la traza de MLflow y se arregló verificando el
 del arreglo, 4 de 5. Siguen fallando dos mensajes con los dos routers: "perro" no encuentra "animales"
 en la búsqueda, y "el service del ascensor" va a reglamento por una regla del prompt pensada para obras.
 
-Falta: la corrida en test, una sola vez, con Claude Haiku 5.5, que es el modelo del sistema en
-producción.
+Después se ajustaron en dev con el ciclo de diagnóstico y corrección (`/ciclo-dev`), que propone un
+cambio por falla con su evidencia en la traza y marca como no recomendado lo que solo arreglaría un
+mensaje. La fila del ascensor llevó a una regla nueva en el prompt: un gasto que se repite todos los
+meses es de expensas. Para la del perro no se propuso nada, porque la causa es la búsqueda por palabras
+(ver §10).
 
 ## 9. Costos
 
@@ -154,8 +183,12 @@ MLflow). Con palabras clave, la mediana es de 0,4 s. Reglamento es el camino má
 suma las dos llamadas de la consulta con cita. El costo y la demora de cada mensaje salen de la tabla
 `turnos` y de las trazas de MLflow.
 
-Falta: los mismos números en test con Haiku 5.5, el costo de las consultas y la ingesta, y la
-comparación con el tiempo de una persona.
+En test, con Claude Haiku 5.5, los 18 mensajes costaron **0,0066 USD**, unos 0,00037 USD por mensaje.
+El monto incluye el router y las llamadas de la consulta con cita. Demora por mensaje: mediana de 0,96 s
+y p95 de 4,9 s. Reglamento sigue siendo el camino más lento, con una mediana de 3,8 s. En dev, las tres
+corridas con Haiku costaron lo mismo, 0,0066 USD cada una.
+
+Falta: el costo de las consultas sueltas y de la ingesta, y la comparación con el tiempo de una persona.
 
 ## 10. Alcance y límites
 

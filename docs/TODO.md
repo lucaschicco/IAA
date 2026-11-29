@@ -109,11 +109,12 @@ descripción de cada caso va acá.
 
 ## 4. Evaluación y costos (para el informe)
 
-- [ ] **P1. Evaluación del agente** según `docs/evaluaciones/2026-11-21-plan-agente.md`: correr `evaluar-agente`
+- [x] **P1. Evaluación del agente** según `docs/evaluaciones/2026-11-21-plan-agente.md`: correr `evaluar-agente`
   en dev y después una sola vez en test, sin ajustar nada mirando test.
   - Dev corrido el 29/11 con gemini-3.5-flash-lite (`docs/evaluaciones/2026-11-29-agente-dev.md`) y tres veces con
     Claude Haiku 5.5 (`2026-11-29-agente-dev-haiku.md`): la intención acierta 18 de 18 en las tres; la única fila
-    inestable es la 2. Falta test, una vez y con Haiku 5.5; después, completar las secciones 8.2 y 9 del informe.
+    inestable es la 2. Test corrido una vez con Haiku 5.5 (`2026-11-29-agente-test.md`): intención 17 de 18
+    (palabras clave 10), resultado 14 de 18, cero cruces. Informe §8.2 y §9 completos.
   - [x] Fila 4: router 0.1.5, un gasto que se repite todos los meses es `expensas` aunque pregunten "cuánto
     salió" (primera vuelta de `/ciclo-dev aplicar`, 29/11). La corrida no prueba el efecto, porque la fila ya
     había acertado antes del cambio. Probar los dos caminos en el grafo (expensas y documentos) queda como
@@ -123,8 +124,10 @@ descripción de cada caso va acá.
   - [ ] **P2.** El router agrega palabras que el vecino no dijo al reescribir la pregunta ("según el reglamento del
     consorcio"), aunque el prompt lo pide evitar. Hoy ayuda por casualidad; con documentos reales puede traer
     secciones equivocadas.
-  - [ ] **P3.** `redactar` a veces agrega una explicación propia y la cuota de palabras ajenas la frena (fila 2,
-    corrida 2 con Haiku). Mirarlo con más casos que uno antes de tocar la cuota o el prompt.
+  - [ ] **P1.** Con Haiku, `redactar` agrega explicaciones propias y la cuota de palabras ajenas (25 %) las frena.
+    En test, las 3 preguntas de reglamento derivaron por eso, con el router y la búsqueda bien. En dev apareció
+    1 vez en 3 corridas. Trabajarlo en dev, con mensajes de reglamento nuevos y sin mirar las filas de test:
+    medir cuántas respuestas correctas frena la cuota antes de cambiar la cuota o el prompt de `redactar`.
   - [x] Ciclo de diagnóstico y corrección (`/ciclo-dev`): primera vuelta real de `diagnosticar` y de `aplicar`, 29/11.
     Una corrida por ciclo no ve las filas inestables: la comparación fila por fila puede dar un falso "empeora".
 - [ ] **P1. Evaluación de consultas en test** con un modelo real: `make evaluar-consultas PARTICION=test CON_MODELO=1`.
