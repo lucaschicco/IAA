@@ -1,0 +1,1169 @@
+{
+ "config": "lfm2-700m",
+ "modelo": "hf.co/LiquidAI/LFM2-700M-GGUF:Q4_K_M",
+ "parametros_b": 0.7,
+ "variante": "forzada",
+ "tarea": "router",
+ "particion": "test",
+ "fecha": "2026-11-29T19:09:17+00:00",
+ "segundos_corrida": 15.6,
+ "extraer": "llm",
+ "umbral_reranker": null,
+ "max_tokens": 2048,
+ "hilos": 4,
+ "num_ctx": 16384,
+ "think": null,
+ "hardware": "gpu",
+ "resultado": {
+  "archivo": "mensajes_agente.csv",
+  "particion": "test",
+  "n": 18,
+  "proveedor": "ollama",
+  "modelo": "hf.co/LiquidAI/LFM2-700M-GGUF:Q4_K_M",
+  "fecha": "2026-11-29T19:09:02+00:00",
+  "routers": {
+   "modelo": {
+    "n": 18,
+    "intencion": {
+     "aciertos": 7,
+     "n": 18
+    },
+    "resultado": {
+     "aciertos": 9,
+     "n": 18
+    },
+    "contiene": {
+     "aciertos": 3,
+     "n": 9
+    },
+    "por_estilo": {
+     "directo": {
+      "intencion": {
+       "aciertos": 5,
+       "n": 8
+      },
+      "resultado": {
+       "aciertos": 4,
+       "n": 8
+      }
+     },
+     "indirecto": {
+      "intencion": {
+       "aciertos": 2,
+       "n": 10
+      },
+      "resultado": {
+       "aciertos": 5,
+       "n": 10
+      }
+     }
+    },
+    "por_camino": {
+     "derivar": {
+      "intencion": {
+       "aciertos": 1,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 2,
+       "n": 3
+      },
+      "segundos_mediana": 0.586,
+      "segundos_maximo": 0.824
+     },
+     "documentos": {
+      "intencion": {
+       "aciertos": 3,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 3,
+       "n": 3
+      },
+      "segundos_mediana": 0.266,
+      "segundos_maximo": 0.383
+     },
+     "expensas": {
+      "intencion": {
+       "aciertos": 1,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "segundos_mediana": 0.909,
+      "segundos_maximo": 1.938
+     },
+     "fuera_de_alcance": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "segundos_mediana": 0.466,
+      "segundos_maximo": 0.492
+     },
+     "reclamo": {
+      "intencion": {
+       "aciertos": 2,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 2,
+       "n": 3
+      },
+      "segundos_mediana": 0.445,
+      "segundos_maximo": 1.124
+     },
+     "reglamento": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 2,
+       "n": 3
+      },
+      "segundos_mediana": 0.425,
+      "segundos_maximo": 0.843
+     }
+    },
+    "derivaciones_de_mas": 5,
+    "derivaciones_de_menos": 2,
+    "segundos": {
+     "mediana": 0.435,
+     "p95": 1.938
+    },
+    "segundos_router": {
+     "mediana": null,
+     "p95": null,
+     "n": 0
+    },
+    "tokens_por_mensaje": {
+     "mediana": 1580.5,
+     "p95": 2076
+    },
+    "costo_usd": {
+     "total": null,
+     "n_con_precio": 0
+    },
+    "costo_estimado_usd": {
+     "claude-haiku-5-5": 0.003835,
+     "gemini-2.5-flash": 0.013888
+    },
+    "detalle": [
+     {
+      "id": "19",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "directo",
+      "mensaje": "¿Hasta qué hora se pueden hacer ruidos molestos?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1471,
+      "tokens_salida": 115,
+      "costo_usd": null,
+      "segundos": 0.843,
+      "segundos_router": null,
+      "turno_id": 668,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Hasta qué hora se pueden hacer ruidos molestos?",
+        "nodo": "router",
+        "segundos": 0.73,
+        "done_reason": "stop",
+        "tokens_entrada": 1471,
+        "tokens_salida": 115,
+        "tokens_por_segundo": 322.3,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nunidad\n  String should match pattern '^(\\d{1,6}-[A-Za-z]|[Cc][Oo][Cc][Hh]-\\d{1,6}|\\d{1,6})$' [type=string_pattern_mismatch, input_value='horario', input_type=str]\n    For further information visit https://err"
+       }
+      ]
+     },
+     {
+      "id": "20",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "indirecto",
+      "mensaje": "¿Puedo poner el lavarropas a medianoche?",
+      "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+      "intencion": "documentos",
+      "resultado": "respondida",
+      "acierta_intencion": false,
+      "acierta_resultado": true,
+      "contiene": false,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1471,
+      "tokens_salida": 116,
+      "costo_usd": null,
+      "segundos": 0.417,
+      "segundos_router": null,
+      "turno_id": 669,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Puedo poner el lavarropas a medianoche?",
+        "nodo": "router",
+        "segundos": 0.39,
+        "done_reason": "stop",
+        "tokens_entrada": 1471,
+        "tokens_salida": 116,
+        "tokens_por_segundo": 338.1,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "21",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "indirecto",
+      "mensaje": "¿Puedo guardar una bicicleta en mi cochera?",
+      "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+      "intencion": "documentos",
+      "resultado": "respondida",
+      "acierta_intencion": false,
+      "acierta_resultado": true,
+      "contiene": false,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1472,
+      "tokens_salida": 116,
+      "costo_usd": null,
+      "segundos": 0.425,
+      "segundos_router": null,
+      "turno_id": 670,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Puedo guardar una bicicleta en mi cochera?",
+        "nodo": "router",
+        "segundos": 0.41,
+        "done_reason": "stop",
+        "tokens_entrada": 1472,
+        "tokens_salida": 116,
+        "tokens_por_segundo": 332.0,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "22",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "¿Cuánto me vino de expensas en agosto?",
+      "respuesta": "No encontré liquidaciones que coincidan con lo que pediste.",
+      "intencion": "expensas",
+      "resultado": "sin_datos",
+      "acierta_intencion": true,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1470,
+      "tokens_salida": 100,
+      "costo_usd": null,
+      "segundos": 0.909,
+      "segundos_router": null,
+      "turno_id": 671,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuánto me vino de expensas en agosto?",
+        "nodo": "router",
+        "segundos": 0.33,
+        "done_reason": "stop",
+        "tokens_entrada": 1470,
+        "tokens_salida": 100,
+        "tokens_por_segundo": 347.0,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       },
+       {
+        "item": "¿Cuánto me vino de expensas en agosto?",
+        "nodo": "extraer",
+        "segundos": 0.47,
+        "done_reason": "stop",
+        "tokens_entrada": 1238,
+        "tokens_salida": 122,
+        "tokens_por_segundo": 305.9,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "23",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "¿Cuánto se gastó en limpieza en agosto?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1471,
+      "tokens_salida": 84,
+      "costo_usd": null,
+      "segundos": 0.359,
+      "segundos_router": null,
+      "turno_id": 672,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuánto se gastó en limpieza en agosto?",
+        "nodo": "router",
+        "segundos": 0.34,
+        "done_reason": "stop",
+        "tokens_entrada": 1471,
+        "tokens_salida": 84,
+        "tokens_por_segundo": 310.6,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nperiodo\n  String should match pattern '^\\d{4}-\\d{2}$' [type=string_pattern_mismatch, input_value='AAAA-MM', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_pattern"
+       }
+      ]
+     },
+     {
+      "id": "24",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "indirecto",
+      "mensaje": "¿Cuándo vence el pago de agosto?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1468,
+      "tokens_salida": 608,
+      "costo_usd": null,
+      "segundos": 1.938,
+      "segundos_router": null,
+      "turno_id": 673,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuándo vence el pago de agosto?",
+        "nodo": "router",
+        "segundos": 1.91,
+        "done_reason": "stop",
+        "tokens_entrada": 1468,
+        "tokens_salida": 608,
+        "tokens_por_segundo": 325.9,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nperiodo\n  String should match pattern '^\\d{4}-\\d{2}$' [type=string_pattern_mismatch, input_value='AAAA-MM', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_pattern"
+       }
+      ]
+     },
+     {
+      "id": "25",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "directo",
+      "mensaje": "¿Qué documentos tiene cargados el edificio?",
+      "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+      "intencion": "documentos",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1466,
+      "tokens_salida": 58,
+      "costo_usd": null,
+      "segundos": 0.248,
+      "segundos_router": null,
+      "turno_id": 674,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Qué documentos tiene cargados el edificio?",
+        "nodo": "router",
+        "segundos": 0.23,
+        "done_reason": "stop",
+        "tokens_entrada": 1466,
+        "tokens_salida": 58,
+        "tokens_por_segundo": 320.2,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "26",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "indirecto",
+      "mensaje": "¿Qué archivos hay disponibles para consultar?",
+      "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+      "intencion": "documentos",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1467,
+      "tokens_salida": 106,
+      "costo_usd": null,
+      "segundos": 0.383,
+      "segundos_router": null,
+      "turno_id": 675,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Qué archivos hay disponibles para consultar?",
+        "nodo": "router",
+        "segundos": 0.36,
+        "done_reason": "stop",
+        "tokens_entrada": 1467,
+        "tokens_salida": 106,
+        "tokens_por_segundo": 336.3,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "27",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "directo",
+      "mensaje": "Mostrame los documentos cargados",
+      "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+      "intencion": "documentos",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1464,
+      "tokens_salida": 57,
+      "costo_usd": null,
+      "segundos": 0.266,
+      "segundos_router": null,
+      "turno_id": 676,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Mostrame los documentos cargados",
+        "nodo": "router",
+        "segundos": 0.24,
+        "done_reason": "stop",
+        "tokens_entrada": 1464,
+        "tokens_salida": 57,
+        "tokens_por_segundo": 295.2,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "28",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "directo",
+      "mensaje": "Quiero hacer un reclamo porque la luz del palier del tercer piso está quemada",
+      "respuesta": "Registré tu reclamo (n.º 490). Queda pendiente de aprobación de la administración.",
+      "intencion": "reclamo",
+      "resultado": "reclamo_pendiente",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1477,
+      "tokens_salida": 117,
+      "costo_usd": null,
+      "segundos": 0.445,
+      "segundos_router": null,
+      "turno_id": 677,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Quiero hacer un reclamo porque la luz del palier del tercer piso está quemada",
+        "nodo": "router",
+        "segundos": 0.42,
+        "done_reason": "stop",
+        "tokens_entrada": 1477,
+        "tokens_salida": 117,
+        "tokens_por_segundo": 322.9,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "29",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "indirecto",
+      "mensaje": "Desde ayer no sale agua caliente en mi departamento",
+      "respuesta": "No encontré liquidaciones que coincidan con lo que pediste.",
+      "intencion": "expensas",
+      "resultado": "sin_datos",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": true,
+      "tokens_entrada": 1469,
+      "tokens_salida": 75,
+      "costo_usd": null,
+      "segundos": 1.124,
+      "segundos_router": null,
+      "turno_id": 678,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Desde ayer no sale agua caliente en mi departamento",
+        "nodo": "router",
+        "segundos": 0.3,
+        "done_reason": "stop",
+        "tokens_entrada": 1469,
+        "tokens_salida": 75,
+        "tokens_por_segundo": 305.0,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       },
+       {
+        "item": "Desde ayer no sale agua caliente en mi departamento",
+        "nodo": "extraer",
+        "segundos": 0.38,
+        "done_reason": "stop",
+        "tokens_entrada": 1120,
+        "tokens_salida": 94,
+        "tokens_por_segundo": 303.8,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       },
+       {
+        "item": "Desde ayer no sale agua caliente en mi departamento",
+        "nodo": "redactar",
+        "segundos": 0.35,
+        "done_reason": "stop",
+        "tokens_entrada": 573,
+        "tokens_salida": 105,
+        "tokens_por_segundo": 340.3,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "30",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "indirecto",
+      "mensaje": "Se rompió el portero eléctrico",
+      "respuesta": "Registré tu reclamo (n.º 491). Queda pendiente de aprobación de la administración.",
+      "intencion": "reclamo",
+      "resultado": "reclamo_pendiente",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1467,
+      "tokens_salida": 87,
+      "costo_usd": null,
+      "segundos": 0.392,
+      "segundos_router": null,
+      "turno_id": 679,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Se rompió el portero eléctrico",
+        "nodo": "router",
+        "segundos": 0.37,
+        "done_reason": "stop",
+        "tokens_entrada": 1467,
+        "tokens_salida": 87,
+        "tokens_por_segundo": 277.8,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "31",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "directo",
+      "mensaje": "¿Me pueden comunicar con una persona?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": "derivar",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1466,
+      "tokens_salida": 102,
+      "costo_usd": null,
+      "segundos": 0.391,
+      "segundos_router": null,
+      "turno_id": 680,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Me pueden comunicar con una persona?",
+        "nodo": "router",
+        "segundos": 0.36,
+        "done_reason": "stop",
+        "tokens_entrada": 1466,
+        "tokens_salida": 102,
+        "tokens_por_segundo": 326.1,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "32",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "indirecto",
+      "mensaje": "Necesito una copia firmada del último balance",
+      "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+      "intencion": "reglamento",
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1469,
+      "tokens_salida": 151,
+      "costo_usd": null,
+      "segundos": 0.586,
+      "segundos_router": null,
+      "turno_id": 681,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Necesito una copia firmada del último balance",
+        "nodo": "router",
+        "segundos": 0.5,
+        "done_reason": "stop",
+        "tokens_entrada": 1469,
+        "tokens_salida": 151,
+        "tokens_por_segundo": 333.2,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "33",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "indirecto",
+      "mensaje": "Quiero pagar las expensas en cuotas, ¿se puede arreglar?",
+      "respuesta": "No encontré liquidaciones que coincidan con lo que pediste.",
+      "intencion": "expensas",
+      "resultado": "sin_datos",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": true,
+      "tokens_entrada": 1475,
+      "tokens_salida": 135,
+      "costo_usd": null,
+      "segundos": 0.824,
+      "segundos_router": null,
+      "turno_id": 682,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Quiero pagar las expensas en cuotas, ¿se puede arreglar?",
+        "nodo": "router",
+        "segundos": 0.43,
+        "done_reason": "stop",
+        "tokens_entrada": 1475,
+        "tokens_salida": 135,
+        "tokens_por_segundo": 353.7,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       },
+       {
+        "item": "Quiero pagar las expensas en cuotas, ¿se puede arreglar?",
+        "nodo": "extraer",
+        "segundos": 0.29,
+        "done_reason": "stop",
+        "tokens_entrada": 1242,
+        "tokens_salida": 67,
+        "tokens_por_segundo": 294.9,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "34",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "directo",
+      "mensaje": "¿Quién ganó el partido de fútbol ayer?",
+      "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+      "intencion": "reglamento",
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1468,
+      "tokens_salida": 107,
+      "costo_usd": null,
+      "segundos": 0.466,
+      "segundos_router": null,
+      "turno_id": 683,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Quién ganó el partido de fútbol ayer?",
+        "nodo": "router",
+        "segundos": 0.38,
+        "done_reason": "stop",
+        "tokens_entrada": 1468,
+        "tokens_salida": 107,
+        "tokens_por_segundo": 331.0,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "35",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "indirecto",
+      "mensaje": "Recomendame una serie para ver esta noche",
+      "respuesta": "Período 2026-08, el último cargado.\nRubros 2026-08:\n• ABONOS: $ 330.000,00 (60.0 %)\n• MANTENIMIENTO: $ 220.000,00 (40.0 %)",
+      "intencion": "expensas",
+      "resultado": "respondida",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1468,
+      "tokens_salida": 120,
+      "costo_usd": null,
+      "segundos": 0.413,
+      "segundos_router": null,
+      "turno_id": 684,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Recomendame una serie para ver esta noche",
+        "nodo": "router",
+        "segundos": 0.39,
+        "done_reason": "stop",
+        "tokens_entrada": 1468,
+        "tokens_salida": 120,
+        "tokens_por_segundo": 351.7,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "36",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "indirecto",
+      "mensaje": "¿Cuál es la capital de Francia?",
+      "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+      "intencion": "reglamento",
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1466,
+      "tokens_salida": 128,
+      "costo_usd": null,
+      "segundos": 0.492,
+      "segundos_router": null,
+      "turno_id": 685,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuál es la capital de Francia?",
+        "nodo": "router",
+        "segundos": 0.41,
+        "done_reason": "stop",
+        "tokens_entrada": 1466,
+        "tokens_salida": 128,
+        "tokens_por_segundo": 349.9,
+        "razonamiento_chars": 0,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "llamadas": [
+  {
+   "item": "¿Hasta qué hora se pueden hacer ruidos molestos?",
+   "nodo": "router",
+   "segundos": 0.73,
+   "done_reason": "stop",
+   "tokens_entrada": 1471,
+   "tokens_salida": 115,
+   "tokens_por_segundo": 322.3,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 1 validation error for SalidaRouter\nunidad\n  String should match pattern '^(\\d{1,6}-[A-Za-z]|[Cc][Oo][Cc][Hh]-\\d{1,6}|\\d{1,6})$' [type=string_pattern_mismatch, input_value='horario', input_type=str]\n    For further information visit https://err"
+  },
+  {
+   "item": "¿Puedo poner el lavarropas a medianoche?",
+   "nodo": "router",
+   "segundos": 0.39,
+   "done_reason": "stop",
+   "tokens_entrada": 1471,
+   "tokens_salida": 116,
+   "tokens_por_segundo": 338.1,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Puedo guardar una bicicleta en mi cochera?",
+   "nodo": "router",
+   "segundos": 0.41,
+   "done_reason": "stop",
+   "tokens_entrada": 1472,
+   "tokens_salida": 116,
+   "tokens_por_segundo": 332.0,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto me vino de expensas en agosto?",
+   "nodo": "router",
+   "segundos": 0.33,
+   "done_reason": "stop",
+   "tokens_entrada": 1470,
+   "tokens_salida": 100,
+   "tokens_por_segundo": 347.0,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto me vino de expensas en agosto?",
+   "nodo": "extraer",
+   "segundos": 0.47,
+   "done_reason": "stop",
+   "tokens_entrada": 1238,
+   "tokens_salida": 122,
+   "tokens_por_segundo": 305.9,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto se gastó en limpieza en agosto?",
+   "nodo": "router",
+   "segundos": 0.34,
+   "done_reason": "stop",
+   "tokens_entrada": 1471,
+   "tokens_salida": 84,
+   "tokens_por_segundo": 310.6,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nperiodo\n  String should match pattern '^\\d{4}-\\d{2}$' [type=string_pattern_mismatch, input_value='AAAA-MM', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_pattern"
+  },
+  {
+   "item": "¿Cuándo vence el pago de agosto?",
+   "nodo": "router",
+   "segundos": 1.91,
+   "done_reason": "stop",
+   "tokens_entrada": 1468,
+   "tokens_salida": 608,
+   "tokens_por_segundo": 325.9,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: 2 validation errors for SalidaRouter\nperiodo\n  String should match pattern '^\\d{4}-\\d{2}$' [type=string_pattern_mismatch, input_value='AAAA-MM', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_pattern"
+  },
+  {
+   "item": "¿Qué documentos tiene cargados el edificio?",
+   "nodo": "router",
+   "segundos": 0.23,
+   "done_reason": "stop",
+   "tokens_entrada": 1466,
+   "tokens_salida": 58,
+   "tokens_por_segundo": 320.2,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué archivos hay disponibles para consultar?",
+   "nodo": "router",
+   "segundos": 0.36,
+   "done_reason": "stop",
+   "tokens_entrada": 1467,
+   "tokens_salida": 106,
+   "tokens_por_segundo": 336.3,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Mostrame los documentos cargados",
+   "nodo": "router",
+   "segundos": 0.24,
+   "done_reason": "stop",
+   "tokens_entrada": 1464,
+   "tokens_salida": 57,
+   "tokens_por_segundo": 295.2,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Quiero hacer un reclamo porque la luz del palier del tercer piso está quemada",
+   "nodo": "router",
+   "segundos": 0.42,
+   "done_reason": "stop",
+   "tokens_entrada": 1477,
+   "tokens_salida": 117,
+   "tokens_por_segundo": 322.9,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Desde ayer no sale agua caliente en mi departamento",
+   "nodo": "router",
+   "segundos": 0.3,
+   "done_reason": "stop",
+   "tokens_entrada": 1469,
+   "tokens_salida": 75,
+   "tokens_por_segundo": 305.0,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Desde ayer no sale agua caliente en mi departamento",
+   "nodo": "extraer",
+   "segundos": 0.38,
+   "done_reason": "stop",
+   "tokens_entrada": 1120,
+   "tokens_salida": 94,
+   "tokens_por_segundo": 303.8,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Desde ayer no sale agua caliente en mi departamento",
+   "nodo": "redactar",
+   "segundos": 0.35,
+   "done_reason": "stop",
+   "tokens_entrada": 573,
+   "tokens_salida": 105,
+   "tokens_por_segundo": 340.3,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Se rompió el portero eléctrico",
+   "nodo": "router",
+   "segundos": 0.37,
+   "done_reason": "stop",
+   "tokens_entrada": 1467,
+   "tokens_salida": 87,
+   "tokens_por_segundo": 277.8,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Me pueden comunicar con una persona?",
+   "nodo": "router",
+   "segundos": 0.36,
+   "done_reason": "stop",
+   "tokens_entrada": 1466,
+   "tokens_salida": 102,
+   "tokens_por_segundo": 326.1,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Necesito una copia firmada del último balance",
+   "nodo": "router",
+   "segundos": 0.5,
+   "done_reason": "stop",
+   "tokens_entrada": 1469,
+   "tokens_salida": 151,
+   "tokens_por_segundo": 333.2,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Quiero pagar las expensas en cuotas, ¿se puede arreglar?",
+   "nodo": "router",
+   "segundos": 0.43,
+   "done_reason": "stop",
+   "tokens_entrada": 1475,
+   "tokens_salida": 135,
+   "tokens_por_segundo": 353.7,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Quiero pagar las expensas en cuotas, ¿se puede arreglar?",
+   "nodo": "extraer",
+   "segundos": 0.29,
+   "done_reason": "stop",
+   "tokens_entrada": 1242,
+   "tokens_salida": 67,
+   "tokens_por_segundo": 294.9,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Quién ganó el partido de fútbol ayer?",
+   "nodo": "router",
+   "segundos": 0.38,
+   "done_reason": "stop",
+   "tokens_entrada": 1468,
+   "tokens_salida": 107,
+   "tokens_por_segundo": 331.0,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Recomendame una serie para ver esta noche",
+   "nodo": "router",
+   "segundos": 0.39,
+   "done_reason": "stop",
+   "tokens_entrada": 1468,
+   "tokens_salida": 120,
+   "tokens_por_segundo": 351.7,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuál es la capital de Francia?",
+   "nodo": "router",
+   "segundos": 0.41,
+   "done_reason": "stop",
+   "tokens_entrada": 1466,
+   "tokens_salida": 128,
+   "tokens_por_segundo": 349.9,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  }
+ ]
+}

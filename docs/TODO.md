@@ -134,9 +134,13 @@ descripción de cada caso va acá.
   "Pendiente"):
   - juez y planilla manual;
   - DSPy con los locales;
-  - test una vez por configuración;
+  - ~~test una vez por configuración~~ (hecho el 29/11: la consulta pasa con Qwen3 1.7B y el cross-encoder, el
+    router sigue con Haiku);
   - latencia en la VM;
   - recomendación por tarea.
+- [ ] **P2. Probar Haiku con el cross-encoder en la consulta.** En test sacó 17 de 39 contra 16 de Haiku solo, con
+  menos respuestas a preguntas que debía derivar y unas 7 veces menos costo. Ajustar en dev (k de citas, umbral) y
+  medir en un test nuevo.
 - [ ] **P1. Costo por hora de la VM**, para el costo por consulta de los modelos locales. Hoy se usa un supuesto
   de US$ 0,10/h.
 

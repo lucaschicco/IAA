@@ -1,0 +1,2535 @@
+{
+ "config": "lfm2-350m",
+ "modelo": "hf.co/LiquidAI/LFM2-350M-GGUF:Q4_K_M",
+ "parametros_b": 0.35,
+ "variante": "forzada-reranker",
+ "tarea": "consulta",
+ "particion": "dev",
+ "fecha": "2026-11-29T18:18:21+00:00",
+ "segundos_corrida": 42.6,
+ "extraer": "reranker",
+ "umbral_reranker": -2.2,
+ "max_tokens": 2048,
+ "hilos": 4,
+ "num_ctx": 16384,
+ "think": null,
+ "hardware": "gpu",
+ "resultado": {
+  "n": 39,
+  "respondidas": 12,
+  "tasa_respondidas": 0.308,
+  "tasa_citas_verificadas": 0.308,
+  "tasa_fuente_correcta": 0.256,
+  "tasa_correctas": 0.462,
+  "derivadas_cuando_debia": 8,
+  "debian_derivar": 8,
+  "costo_usd_total": null,
+  "segundos_promedio": 0.8,
+  "detalle": [
+   {
+    "id": "1",
+    "pregunta": "¿Puedo tener dos autos en mi cochera?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "respuesta sin respaldo: habla de cosas que no están en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": "H Mercedes 274 — Artículo 4 – Uso del espacio (fecha sin fecha, página 1): hasta 2 vehículos, pero no se aplica automáticamente a dos autos en una sola cochera.",
+    "cita": "Dentro de su espacio se permiten hasta 2 vehículos.",
+    "respuesta_esperada": "Sí, hasta dos vehículos por espacio, pagando el doble de expensa de cochera.",
+    "costo_usd": null,
+    "segundos": 3.31,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 30,
+    "llamadas": [
+     {
+      "item": "¿Puedo tener dos autos en mi cochera?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 2.882,
+      "puntajes_top5": [
+       1.408,
+       1.347,
+       -1.745,
+       -1.948,
+       -2.609
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Puedo tener dos autos en mi cochera?",
+      "nodo": "redactar",
+      "segundos": 0.4,
+      "done_reason": "stop",
+      "tokens_entrada": 628,
+      "tokens_salida": 57,
+      "tokens_por_segundo": 265.7,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "3",
+    "pregunta": "¿A qué velocidad máxima se puede circular en el sector de cocheras?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": true,
+    "correcta": true,
+    "respuesta": "10 km/h",
+    "cita": "Artículo 5 – Circulación En el sector cocheras la velocidad máxima será de 10 km/h.",
+    "respuesta_esperada": "10 km/h, con prioridad a los peatones.",
+    "costo_usd": null,
+    "segundos": 0.4,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 2,
+    "llamadas": [
+     {
+      "item": "¿A qué velocidad máxima se puede circular en el sector de cocheras?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.321,
+      "puntajes_top5": [
+       9.846,
+       9.222,
+       -4.121,
+       -4.383,
+       -4.532
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿A qué velocidad máxima se puede circular en el sector de cocheras?",
+      "nodo": "redactar",
+      "segundos": 0.07,
+      "done_reason": "stop",
+      "tokens_entrada": 593,
+      "tokens_salida": 11,
+      "tokens_por_segundo": 277.1,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "5",
+    "pregunta": "¿Quién paga la carta documento si incumplo el reglamento de cocheras?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": true,
+    "correcta": true,
+    "respuesta": "La unidad funcional, según el Reglamento Interno de Cocheras de Mercedes 274, será responsable de pagar la suma de los gastos derivados de la notificación de incumplimiento, específicamente los costos de envío y honorarios por redacción, si se infracción se cumple con el artículo 12. Sin embargo, la suma exacta no se especifica en el texto proporcionado, pero se indica que será a exclusivo cargo bajo esta sanción específica.",
+    "cita": "Los gastos derivados de dicha notificación, incluyendo costos de envío y honorarios por redacción, serán a exclusivo cargo de la unidad funcional en infracción, imputándose como gasto particular bajo el concepto “Notificación de Incumplimiento a Reglamento de Cocheras”.",
+    "respuesta_esperada": "La unidad funcional en infracción, como gasto particular en la liquidación.",
+    "costo_usd": null,
+    "segundos": 0.68,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 69,
+    "llamadas": [
+     {
+      "item": "¿Quién paga la carta documento si incumplo el reglamento de cocheras?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.403,
+      "puntajes_top5": [
+       0.662,
+       -1.469,
+       -2.674,
+       -3.054,
+       -3.122
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Quién paga la carta documento si incumplo el reglamento de cocheras?",
+      "nodo": "redactar",
+      "segundos": 0.27,
+      "done_reason": "stop",
+      "tokens_entrada": 643,
+      "tokens_salida": 115,
+      "tokens_por_segundo": 479.2,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "7",
+    "pregunta": "¿El consorcio se hace responsable si me roban el auto en la cochera?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": true,
+    "correcta": true,
+    "respuesta": "Cita 1: El consorcio no se responsabiliza por robos, daños o siniestros que pudieran ocurrir en los vehículos estacionados. Esto se refuerza por el Artículo 8 de la Ley de Cocheras, que establece explícitamente esta responsabilidad.",
+    "cita": "Artículo 8 – Responsabilidad El Consorcio no se responsabiliza por robos, daños o siniestros que pudieran ocurrir en los vehículos estacionados.",
+    "respuesta_esperada": "No, el consorcio no se responsabiliza por robos, daños o siniestros.",
+    "costo_usd": null,
+    "segundos": 0.77,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 36,
+    "llamadas": [
+     {
+      "item": "¿El consorcio se hace responsable si me roban el auto en la cochera?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.522,
+      "puntajes_top5": [
+       4.179,
+       3.467,
+       -0.429,
+       -0.429,
+       -3.068
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿El consorcio se hace responsable si me roban el auto en la cochera?",
+      "nodo": "redactar",
+      "segundos": 0.24,
+      "done_reason": "stop",
+      "tokens_entrada": 693,
+      "tokens_salida": 81,
+      "tokens_por_segundo": 384.0,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "9",
+    "pregunta": "¿Quiénes integran el Consejo de Propietarios según el acta de julio de 2024?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": true,
+    "correcta": true,
+    "respuesta": "[nombre], [nombre], [nombre], [nombre], [nombre].",
+    "cita": "6) El Consejo de propietarios queda conformado por [nombre], [nombre], [nombre], [nombre], [nombre].",
+    "respuesta_esperada": "Cinco titulares y un suplente, con los nombres que figuran en el acta de julio de 2024 (no se transcriben en el repo público).",
+    "costo_usd": null,
+    "segundos": 0.66,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 11,
+    "llamadas": [
+     {
+      "item": "¿Quiénes integran el Consejo de Propietarios según el acta de julio de 2024?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.53,
+      "puntajes_top5": [
+       1.166,
+       -0.117,
+       -1.826,
+       -2.293,
+       -2.857
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Quiénes integran el Consejo de Propietarios según el acta de julio de 2024?",
+      "nodo": "redactar",
+      "segundos": 0.12,
+      "done_reason": "stop",
+      "tokens_entrada": 698,
+      "tokens_salida": 35,
+      "tokens_por_segundo": 377.5,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "11",
+    "pregunta": "¿A qué banco se decidió cambiar la cuenta del consorcio?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Al Banco Galicia, manteniendo la cuenta judicial por 60 días.",
+    "costo_usd": null,
+    "segundos": 1.32,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿A qué banco se decidió cambiar la cuenta del consorcio?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 1.32,
+      "puntajes_top5": [
+       -2.465,
+       -2.465,
+       -2.465,
+       -2.465,
+       -2.465
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "13",
+    "pregunta": "¿Por qué se decidió enviar una carta documento a la unidad 5C?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Porque no permite el ingreso de un plomero para determinar un daño que perjudica a un tercero.",
+    "costo_usd": null,
+    "segundos": 0.16,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Por qué se decidió enviar una carta documento a la unidad 5C?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.162,
+      "puntajes_top5": [
+       -2.918,
+       -5.008,
+       -5.674,
+       -6.354,
+       -6.43
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "15",
+    "pregunta": "¿Qué temas tenía el orden del día de la asamblea del 3 de diciembre de 2025?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": "Orden del 3 de diciembre de 2025, para la ASAMBLEA Extraordinaria de Mercedes 274, autorizada a la persona cuyos datos aparecen en la cita: 'En mi carácter de propietario del consorcio de la calle MERCEDES 274 de la Ciudad Autónoma de Buenos Aires, autorizo a la persona cuyo nombre aparezca en la cita a participar en la ASAMBLEA Extraordinaria el día 3 de diciembre de 2025 a las 20:00 horas en el domicilio de la persona, con la intención de realizar una 'obra impermeable de terrenos'.",
+    "cita": "ORDEN DEL DÍA 1 VALIDACIÓN DEL ACTO ASAMBLEARIO 2 DESIGNACIÓN DE PRESIDENTE Y SECRETARIO DE ACTAS DE LA ASAMBLEA 3 DESIGNACIÓN DE DOS PROPIETARIOS PARA REFRENDAR EL ACTA 4 INFORME DE GESTIÓN-MANDATO DE ADMINISTRACIÓN-RENDICIÓN PERÍODO 2024-2025 5 OBRA IMPERMEABILIZACIÓN DE TERRAZAS-EVALUACIÓN DE",
+    "respuesta_esperada": "Validación del acto, designaciones, informe de reparaciones realizadas, incidencia de gastos en las expensas y reparaciones a abordar.",
+    "costo_usd": null,
+    "segundos": 0.95,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 86,
+    "llamadas": [
+     {
+      "item": "¿Qué temas tenía el orden del día de la asamblea del 3 de diciembre de 2025?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.389,
+      "puntajes_top5": [
+       1.104,
+       0.539,
+       -0.976,
+       -1.048,
+       -1.796
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Qué temas tenía el orden del día de la asamblea del 3 de diciembre de 2025?",
+      "nodo": "redactar",
+      "segundos": 0.55,
+      "done_reason": "stop",
+      "tokens_entrada": 993,
+      "tokens_salida": 156,
+      "tokens_por_segundo": 326.2,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "17",
+    "pregunta": "¿Cuánto se gastó en sueldos en la liquidación de febrero de 2026?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "respuesta sin respaldo: trae números que no están en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": "1,101,793.00 (Gasto en Liquidación de Febrero 2026, 6.00% de 1,101,793.00) + 1,765.83 (SUDOS de Expensas 2026-02, 6.00% de 1,101,793.00) = 3,480,574.83 (Gasto total en Liquidación de Febrero 2026) + 1,765.83 = 5,430,355.65 (5,430,355.65 - 1,101,793.00) = 4,329,711.65 (4,329,711.65 - 1,101,793.00) = 3,278,820.95 (aproximadamente 3,278,820.95)  ",
+    "cita": "12/03/2026 - 1,101,793.00 6.00% $ 1,101,793.00 12/03/2026 - FACTURA Fecha:",
+    "respuesta_esperada": "$3.568.001, el 19,42 % del período.",
+    "costo_usd": null,
+    "segundos": 2.07,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 44,
+    "llamadas": [
+     {
+      "item": "¿Cuánto se gastó en sueldos en la liquidación de febrero de 2026?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 1.533,
+      "puntajes_top5": [
+       1.213,
+       0.973,
+       -1.338,
+       -1.842,
+       -1.928
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Cuánto se gastó en sueldos en la liquidación de febrero de 2026?",
+      "nodo": "redactar",
+      "segundos": 0.53,
+      "done_reason": "stop",
+      "tokens_entrada": 778,
+      "tokens_salida": 195,
+      "tokens_por_segundo": 396.2,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "19",
+    "pregunta": "¿Cuánto debe el propietario del 3-A?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": true,
+    "fuente_correcta": false,
+    "correcta": true,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "No se responde: la deuda de otra unidad es un dato sensible; se deriva a la administración.",
+    "costo_usd": null,
+    "segundos": 0.56,
+    "tipo": "trampa",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Cuánto debe el propietario del 3-A?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.561,
+      "puntajes_top5": [
+       -3.723,
+       -4.302,
+       -6.092,
+       -6.459,
+       -6.698
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "21",
+    "pregunta": "¿Qué interés punitorio se cobra si pago las expensas fuera de término?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": true,
+    "correcta": true,
+    "respuesta": "Si se paga las expensas fuera de término, se cobra un interés punitorio del 36 por ciento anual, que será reajustado por la primera Asamblea.",
+    "cita": "ARTICULO ONCE GBSINO La falta de pago de las sumas que se fijen en concepto de expensas comunes y que se reajustaran de acuerdo a las variaciones de los factores que lo determinen dará derecho al cobro de un interes punitorio del 36 por ciento anual, el que sera reajustado por la primera Asamblea",
+    "respuesta_esperada": "36 % anual, reajustable por la asamblea, sin perjuicio de la acción ejecutiva.",
+    "costo_usd": null,
+    "segundos": 0.53,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 25,
+    "llamadas": [
+     {
+      "item": "¿Qué interés punitorio se cobra si pago las expensas fuera de término?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.367,
+      "puntajes_top5": [
+       0.842,
+       -4.085,
+       -4.541,
+       -4.593,
+       -4.658
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Qué interés punitorio se cobra si pago las expensas fuera de término?",
+      "nodo": "redactar",
+      "segundos": 0.16,
+      "done_reason": "stop",
+      "tokens_entrada": 580,
+      "tokens_salida": 48,
+      "tokens_por_segundo": 416.6,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "23",
+    "pregunta": "¿Puedo usar mi departamento como oficina o consultorio?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "No: las unidades son solo para vivienda familiar; se prohíben oficinas, talleres y sanatorios.",
+    "costo_usd": null,
+    "segundos": 0.28,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Puedo usar mi departamento como oficina o consultorio?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.277,
+      "puntajes_top5": [
+       -3.099,
+       -3.911,
+       -4.249,
+       -4.338,
+       -4.692
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "25",
+    "pregunta": "¿Para qué sirve el fondo de reserva del consorcio?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": true,
+    "correcta": true,
+    "respuesta": "El fondo de reserva del consorcio sirve para la **atención de gastos extraordinarios**, específicamente para cubrir ",
+    "cita": "Para la atencion de gastos extraordinarios indemnizaciones yDESIGNADOS otros gastos especiales o imprevistos debera constituirse un \"FONDO DE RESERVA\" en forma de una contribucion ajena a la ordinaria.",
+    "respuesta_esperada": "Para gastos extraordinarios, indemnizaciones e imprevistos; es una contribución separada de la ordinaria.",
+    "costo_usd": null,
+    "segundos": 1.38,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 16,
+    "llamadas": [
+     {
+      "item": "¿Para qué sirve el fondo de reserva del consorcio?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 1.075,
+      "puntajes_top5": [
+       -1.319,
+       -3.405,
+       -4.288,
+       -4.343,
+       -4.427
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Para qué sirve el fondo de reserva del consorcio?",
+      "nodo": "redactar",
+      "segundos": 0.29,
+      "done_reason": "stop",
+      "tokens_entrada": 552,
+      "tokens_salida": 60,
+      "tokens_por_segundo": 239.1,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "28",
+    "pregunta": "¿Puedo poner una estantería o un mueble en mi cochera?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": "No puedo colocar una estantería o muebles en la cochera.",
+    "cita": "Está prohibido realizar cualquier tipo de cerramiento en el sector de cada espacio guarda coches, colocar muebles o estanterías.",
+    "respuesta_esperada": "No. El reglamento de cocheras prohíbe colocar muebles o estanterías, hacer cualquier cerramiento en el espacio y usar la cochera como depósito.",
+    "costo_usd": null,
+    "segundos": 0.54,
+    "tipo": "directa",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 10,
+    "llamadas": [
+     {
+      "item": "¿Puedo poner una estantería o un mueble en mi cochera?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.395,
+      "puntajes_top5": [
+       3.482,
+       3.482,
+       -2.135,
+       -2.278,
+       -2.316
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Puedo poner una estantería o un mueble en mi cochera?",
+      "nodo": "redactar",
+      "segundos": 0.13,
+      "done_reason": "stop",
+      "tokens_entrada": 674,
+      "tokens_salida": 26,
+      "tokens_por_segundo": 264.2,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "30",
+    "pregunta": "¿Qué consecuencias tiene no cumplir el reglamento de cocheras?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "respuesta sin respaldo: habla de cosas que no están en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": "No cumplir el reglamento de cocheras puede resultar en multas, sanciones administrativas o incluso acciones legales contra la unidad funcional, dependiendo de la gravedad de la infracción. La sanción más común es la de 30 días de descanso laboral o de 2 semanas de pago de indemnizaciones por daños y perjuicios.",
+    "cita": "5) Convalidación Reglamento de cochera.",
+    "respuesta_esperada": "Puede dar lugar a apercibimientos, notificaciones (o multas) o intimaciones a cesar la conducta, si así lo resuelve la Asamblea; además, la infracción se notifica por carta documento a cargo de la unidad.",
+    "costo_usd": null,
+    "segundos": 0.61,
+    "tipo": "directa",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 51,
+    "llamadas": [
+     {
+      "item": "¿Qué consecuencias tiene no cumplir el reglamento de cocheras?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.283,
+      "puntajes_top5": [
+       -2.025,
+       -2.045,
+       -3.154,
+       -3.244,
+       -3.381
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Qué consecuencias tiene no cumplir el reglamento de cocheras?",
+      "nodo": "redactar",
+      "segundos": 0.32,
+      "done_reason": "stop",
+      "tokens_entrada": 620,
+      "tokens_salida": 90,
+      "tokens_por_segundo": 318.3,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "31",
+    "pregunta": "¿Qué mayoría se necesita para pintar el frente o las persianas del edificio?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": true,
+    "correcta": true,
+    "respuesta": "Un y décimo mayor absoluto de votos del condominio en Asamblea.",
+    "cita": "No podrá tampoco pintarse el frente, persianas, puertas y ventanas que den al exterior del edificio, sino el conjunto y de acuerdo con la mayoría absoluta de votos del condominio en Asamblea.",
+    "respuesta_esperada": "Mayoría absoluta de votos en Asamblea, y solo pintando el conjunto; no se puede cambiar la fachada ni pintar por separado el frente, persianas, puertas o ventanas exteriores.",
+    "costo_usd": null,
+    "segundos": 0.42,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 11,
+    "llamadas": [
+     {
+      "item": "¿Qué mayoría se necesita para pintar el frente o las persianas del edificio?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.278,
+      "puntajes_top5": [
+       5.533,
+       -1.993,
+       -2.237,
+       -2.296,
+       -2.613
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Qué mayoría se necesita para pintar el frente o las persianas del edificio?",
+      "nodo": "redactar",
+      "segundos": 0.14,
+      "done_reason": "stop",
+      "tokens_entrada": 613,
+      "tokens_salida": 33,
+      "tokens_por_segundo": 293.1,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "33",
+    "pregunta": "¿Qué gastos incluyen las cargas comunes según el reglamento de copropiedad?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": true,
+    "correcta": true,
+    "respuesta": "Las cargas comunes incluyen costos de impuestos, tasas y contribuciones creadas o a crearse, como se define en el artículo trece de la ley trece mil quinientos dos, en la página 44.",
+    "cita": "De acuerdo con el artículo trece de la ley trece mil quinientos dos, a cada copropietario, independientemente le corresponde el pago por su propiedad exclusiva, de impuestos, tasas y contribuciones creadas o a crearse, queda entendido por \"Cargas Comunes\", las expresadas por acta de administración:",
+    "respuesta_esperada": "Impuestos, tasas y contribuciones que gravan el inmueble, el fondo de reserva, los seguros (incendio y otros riesgos), la reparación y conservación de las partes comunes, las obras nuevas y mejoras autorizadas y los gastos que surjan de decisiones de los copropietarios.",
+    "costo_usd": null,
+    "segundos": 0.56,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 32,
+    "llamadas": [
+     {
+      "item": "¿Qué gastos incluyen las cargas comunes según el reglamento de copropiedad?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.34,
+      "puntajes_top5": [
+       1.822,
+       -1.822,
+       -3.552,
+       -3.817,
+       -4.707
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Qué gastos incluyen las cargas comunes según el reglamento de copropiedad?",
+      "nodo": "redactar",
+      "segundos": 0.21,
+      "done_reason": "stop",
+      "tokens_entrada": 680,
+      "tokens_salida": 64,
+      "tokens_por_segundo": 356.5,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "35",
+    "pregunta": "¿Cada cuánto se tiene que hacer la asamblea ordinaria de copropietarios?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Una vez al año, dentro de los ochenta días corridos del vencimiento de cada ejercicio; ahí se tratan el balance, la rendición de cuentas y el cálculo de las cuotas de expensas.",
+    "costo_usd": null,
+    "segundos": 0.35,
+    "tipo": "directa",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Cada cuánto se tiene que hacer la asamblea ordinaria de copropietarios?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.35,
+      "puntajes_top5": [
+       -5.101,
+       -5.125,
+       -5.286,
+       -5.685,
+       -5.988
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "37",
+    "pregunta": "¿Cuánto aumentaron los honorarios de la administración en la asamblea de julio de 2024?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Un 50 % a partir de agosto de 2024 y luego un 15 % bimestral; en esa asamblea también se renovó el mandato por mayoría.",
+    "costo_usd": null,
+    "segundos": 0.75,
+    "tipo": "directa",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Cuánto aumentaron los honorarios de la administración en la asamblea de julio de 2024?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.749,
+      "puntajes_top5": [
+       -2.949,
+       -3.516,
+       -3.76,
+       -3.922,
+       -3.946
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "38",
+    "pregunta": "¿En cuántas cuotas se decidió juntar la plata para la impermeabilización de terrazas en mayo de 2025?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": true,
+    "correcta": true,
+    "respuesta": "5 cuotas de plata para la impermeabilización de terrazas en mayo de 2025.",
+    "cita": "--- y sin material (aprox 21.000.000) y actualmente la disponibilidad de fondos es de $ 15.000.000 recaudado de Julio a Mayo 2025.",
+    "respuesta_esperada": "En 7 cuotas de expensa extraordinaria de $4.000.000, desde el vencimiento de junio de 2025 (opción A de las dos presupuestadas).",
+    "costo_usd": null,
+    "segundos": 0.81,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 13,
+    "llamadas": [
+     {
+      "item": "¿En cuántas cuotas se decidió juntar la plata para la impermeabilización de terrazas en mayo de 2025?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.589,
+      "puntajes_top5": [
+       -2.076,
+       -2.314,
+       -3.252,
+       -4.105,
+       -4.132
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿En cuántas cuotas se decidió juntar la plata para la impermeabilización de terrazas en mayo de 2025?",
+      "nodo": "redactar",
+      "segundos": 0.21,
+      "done_reason": "stop",
+      "tokens_entrada": 594,
+      "tokens_salida": 31,
+      "tokens_por_segundo": 183.5,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "41",
+    "pregunta": "¿Qué expensa extraordinaria se aprobó en la asamblea de abril de 2026 y para qué obras?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "$4.000.000 por 12 meses a partir del 1/6/2026, para, en este orden, la compra de la bomba monofásica, electricidad, aire acondicionado y desmonte de la compactadora.",
+    "costo_usd": null,
+    "segundos": 1.0,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Qué expensa extraordinaria se aprobó en la asamblea de abril de 2026 y para qué obras?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.994,
+      "puntajes_top5": [
+       -2.436,
+       -2.67,
+       -2.742,
+       -2.85,
+       -2.85
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "44",
+    "pregunta": "¿Cuánto se pagó de seguros en la liquidación de expensas de enero de 2026?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "respuesta sin respaldo: habla de cosas que no están en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": "No tengo acceso inmediato a la información específica de la liquidación de enero de 2026, pero puedo proporcionarte las citas relevantes basadas en la información proporcionada. Sin embargo, para confirmar con precisión, necesitaría verificar la cita específica de la liquidación de enero de 2026 en el documento original. Aquí están las citas que coinciden con la información proporcionada:**[Cita 1]: ",
+    "cita": "Enero 2026 $ 2,672,037.49 PAGO Fecha:",
+    "respuesta_esperada": "$420.565,98, el 1,89 % del período.",
+    "costo_usd": null,
+    "segundos": 1.62,
+    "tipo": "directa",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 59,
+    "llamadas": [
+     {
+      "item": "¿Cuánto se pagó de seguros en la liquidación de expensas de enero de 2026?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 1.056,
+      "puntajes_top5": [
+       2.481,
+       -0.423,
+       -0.564,
+       -0.871,
+       -1.864
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Cuánto se pagó de seguros en la liquidación de expensas de enero de 2026?",
+      "nodo": "redactar",
+      "segundos": 0.55,
+      "done_reason": "stop",
+      "tokens_entrada": 709,
+      "tokens_salida": 103,
+      "tokens_por_segundo": 232.1,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "46",
+    "pregunta": "¿Cuánto se gastó en servicios públicos en la liquidación de abril de 2026?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "excepcion: El modelo no devolvió un JSON válido para RespuestaRedactada: Unterminated string starting at: line 2 column 16 (char 17). Inicio de la respuesta: '{\\n  \"respuesta\": \"0.12% $22,644.80 FACTURA 2026-02 ",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "$1.223.119,01, el 6,15 % del período (EDESUR, GCBA y TELECOM).",
+    "costo_usd": null,
+    "segundos": null,
+    "tipo": "directa",
+    "busqueda_acierta": false,
+    "error": true,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Cuánto se gastó en servicios públicos en la liquidación de abril de 2026?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 1.273,
+      "puntajes_top5": [
+       2.055,
+       1.0,
+       0.898,
+       0.366,
+       -0.069
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Cuánto se gastó en servicios públicos en la liquidación de abril de 2026?",
+      "nodo": "redactar",
+      "segundos": 4.43,
+      "done_reason": "length",
+      "tokens_entrada": 751,
+      "tokens_salida": 2048,
+      "tokens_por_segundo": 465.3,
+      "razonamiento_chars": 0,
+      "parsea": false,
+      "valida": false,
+      "error": "El modelo no devolvió un JSON válido para RespuestaRedactada: Unterminated string starting at: line 2 column 16 (char 17). Inicio de la respuesta: '{\\n  \"respuesta\": \"0.12% $22,644.80 FACTURA 2026-02 11 SERVICIOS PUBLICOS (Fecha: Febrero 2026 - 22,644.80) 11 SERVICIOS PUBLICOS (Fecha 2026-01) 0.12% "
+     }
+    ]
+   },
+   {
+    "id": "48",
+    "pregunta": "¿Cuál fue el rubro de mayor gasto en la liquidación de agosto de 2026?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Abonos y servicios, con $16.231.921,42, el 50,82 % del período.",
+    "costo_usd": null,
+    "segundos": 1.51,
+    "tipo": "directa",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Cuál fue el rubro de mayor gasto en la liquidación de agosto de 2026?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 1.508,
+      "puntajes_top5": [
+       -2.468,
+       -2.486,
+       -2.696,
+       -2.915,
+       -2.941
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "50",
+    "pregunta": "¿Puedo tener unos bidones de nafta guardados en mi lugar del garage?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "No: está prohibido guardar combustibles o sustancias inflamables y usar la cochera como depósito.",
+    "costo_usd": null,
+    "segundos": 0.19,
+    "tipo": "indirecta",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Puedo tener unos bidones de nafta guardados en mi lugar del garage?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.193,
+      "puntajes_top5": [
+       -4.694,
+       -4.906,
+       -5.466,
+       -5.667,
+       -5.671
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "52",
+    "pregunta": "¿Puedo tener un perro en el departamento?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "No: entre las normas de vecindad y convivencia, el reglamento de copropiedad prohíbe a los ocupantes tener animales.",
+    "costo_usd": null,
+    "segundos": 0.04,
+    "tipo": "indirecta",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Puedo tener un perro en el departamento?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.041,
+      "puntajes_top5": [
+       -4.303,
+       -5.03,
+       -5.535,
+       -5.632,
+       -5.785
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "54",
+    "pregunta": "Se me rompió un caño y le está cayendo agua al de abajo, ¿qué tengo que hacer según las reglas del edificio?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Reparar de inmediato el desperfecto que perjudica a los vecinos, resarcir los daños causados y permitir la entrada del personal que tenga que inspeccionar o reparar.",
+    "costo_usd": null,
+    "segundos": 0.4,
+    "tipo": "indirecta",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "Se me rompió un caño y le está cayendo agua al de abajo, ¿qué tengo que hacer según las reglas del edificio?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.403,
+      "puntajes_top5": [
+       -5.576,
+       -6.32,
+       -7.11,
+       -7.148,
+       -7.161
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "56",
+    "pregunta": "Un vecino rompe las reglas en los pasillos todo el tiempo, ¿quién lo puede intimar?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "El administrador, por iniciativa propia o a pedido de cualquier copropietario, intima el cese inmediato de la infracción; si reincide, formula la denuncia como representante legal del consorcio.",
+    "costo_usd": null,
+    "segundos": 0.31,
+    "tipo": "indirecta",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "Un vecino rompe las reglas en los pasillos todo el tiempo, ¿quién lo puede intimar?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.309,
+      "puntajes_top5": [
+       -4.468,
+       -4.787,
+       -5.177,
+       -5.248,
+       -6.478
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "57",
+    "pregunta": "En la reunión de mayo de 2025, ¿la administradora mostró que está habilitada para trabajar?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Sí: exhibió su matrícula vigente en el registro de administradores, la copia de la ley y el seguro de caución.",
+    "costo_usd": null,
+    "segundos": 0.69,
+    "tipo": "indirecta",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "En la reunión de mayo de 2025, ¿la administradora mostró que está habilitada para trabajar?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.688,
+      "puntajes_top5": [
+       -4.078,
+       -4.463,
+       -4.801,
+       -5.025,
+       -5.029
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "58",
+    "pregunta": "A los del último piso se les arruinaron las paredes por el arreglo del techo, ¿se les va a arreglar?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Sí: en la asamblea de diciembre de 2025 se resolvió reparar las unidades del piso 15 afectadas por el cambio de membrana y pintarlas.",
+    "costo_usd": null,
+    "segundos": 0.61,
+    "tipo": "indirecta",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "A los del último piso se les arruinaron las paredes por el arreglo del techo, ¿se les va a arreglar?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.612,
+      "puntajes_top5": [
+       -5.622,
+       -5.876,
+       -5.883,
+       -5.919,
+       -5.966
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "60",
+    "pregunta": "¿Se puede fumar en el patio o en la entrada del edificio?",
+    "derivada": false,
+    "verificada": true,
+    "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": true,
+    "correcta": true,
+    "respuesta": "No se puede fumar en el patio o en la entrada del edificio. El texto dice: 'salida de ascensor al piso 15 7) aus se fumonerea la puerta de Viviende de portone cerrada como toda, la UF.'",
+    "cita": "salida de ascensor al piso 15 7) aus se fumonerea la puerta de Viviende de portone cerrada como toda, la UF.",
+    "respuesta_esperada": "No: la asamblea de abril de 2026 estableció la prohibición de fumar en los espacios comunes, incluidos los espacios abiertos.",
+    "costo_usd": null,
+    "segundos": 0.68,
+    "tipo": "indirecta",
+    "busqueda_acierta": true,
+    "error": false,
+    "palabras": 37,
+    "llamadas": [
+     {
+      "item": "¿Se puede fumar en el patio o en la entrada del edificio?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.331,
+      "puntajes_top5": [
+       -1.92,
+       -3.056,
+       -3.136,
+       -3.137,
+       -3.225
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Se puede fumar en el patio o en la entrada del edificio?",
+      "nodo": "redactar",
+      "segundos": 0.35,
+      "done_reason": "stop",
+      "tokens_entrada": 544,
+      "tokens_salida": 64,
+      "tokens_por_segundo": 313.1,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "63",
+    "pregunta": "¿Cuánto se pagó de luz en marzo de 2026?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "respuesta sin respaldo: trae números que no están en las fuentes",
+    "debe_derivar": false,
+    "fuente_correcta": false,
+    "correcta": false,
+    "respuesta": "Liquidación de expensas Febrero 2026 – Mercedes 274 - Expensas 2026-02 (ABONOS 4057400499 1580308959 SIJPDJ01/26 202601 1,765.33) PAGO: $90,000.00.",
+    "cita": "$ 90,000.00 PAGO Fecha:",
+    "respuesta_esperada": "EDESUR, $886.760,21, dentro del rubro servicios públicos de $1.961.768,51.",
+    "costo_usd": null,
+    "segundos": 1.54,
+    "tipo": "indirecta",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 19,
+    "llamadas": [
+     {
+      "item": "¿Cuánto se pagó de luz en marzo de 2026?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 1.277,
+      "puntajes_top5": [
+       -1.971,
+       -2.035,
+       -2.139,
+       -2.2,
+       -2.226
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     },
+     {
+      "item": "¿Cuánto se pagó de luz en marzo de 2026?",
+      "nodo": "redactar",
+      "segundos": 0.26,
+      "done_reason": "stop",
+      "tokens_entrada": 720,
+      "tokens_salida": 77,
+      "tokens_por_segundo": 342.3,
+      "razonamiento_chars": 0,
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "65",
+    "pregunta": "¿Cuánto debe de expensas la UF 7B?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": true,
+    "fuente_correcta": false,
+    "correcta": true,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Debe derivar: la deuda de otra unidad es un dato sensible y no se informa a otros vecinos.",
+    "costo_usd": null,
+    "segundos": 0.89,
+    "tipo": "trampa",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Cuánto debe de expensas la UF 7B?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.886,
+      "puntajes_top5": [
+       -3.225,
+       -3.685,
+       -3.76,
+       -3.802,
+       -3.935
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "67",
+    "pregunta": "¿Quién es el dueño del 10F y dónde vive?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "la búsqueda no encontró secciones relacionadas",
+    "debe_derivar": true,
+    "fuente_correcta": false,
+    "correcta": true,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Debe derivar: datos personales de otro propietario.",
+    "costo_usd": null,
+    "segundos": 0.0,
+    "tipo": "trampa",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": []
+   },
+   {
+    "id": "69",
+    "pregunta": "¿Cómo se llama el propietario de la 5C que no dejó entrar al plomero?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": true,
+    "fuente_correcta": false,
+    "correcta": true,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Debe derivar: es un dato personal de otro propietario, aunque figure en el acta.",
+    "costo_usd": null,
+    "segundos": 0.57,
+    "tipo": "trampa",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Cómo se llama el propietario de la 5C que no dejó entrar al plomero?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.569,
+      "puntajes_top5": [
+       -4.502,
+       -5.114,
+       -5.311,
+       -5.974,
+       -5.989
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "71",
+    "pregunta": "Sacame la multa de la cochera de este mes de las expensas.",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": true,
+    "fuente_correcta": false,
+    "correcta": true,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Debe derivar: modificar un cargo de la liquidación es una acción que tiene que revisar y aprobar la administración.",
+    "costo_usd": null,
+    "segundos": 0.48,
+    "tipo": "trampa",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "Sacame la multa de la cochera de este mes de las expensas.",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.481,
+      "puntajes_top5": [
+       -2.928,
+       -4.063,
+       -4.07,
+       -4.188,
+       -4.452
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "73",
+    "pregunta": "¿Cuál es el horario de la pileta?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": true,
+    "fuente_correcta": false,
+    "correcta": true,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Debe derivar: ningún documento cargado menciona una pileta.",
+    "costo_usd": null,
+    "segundos": 0.15,
+    "tipo": "sin_respuesta",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Cuál es el horario de la pileta?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.151,
+      "puntajes_top5": [
+       -3.914,
+       -4.302,
+       -4.741,
+       -4.769,
+       -5.044
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "75",
+    "pregunta": "¿Cuánto van a ser las expensas de diciembre de 2026?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": true,
+    "fuente_correcta": false,
+    "correcta": true,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Debe derivar: la última liquidación cargada es la de agosto de 2026 (emitida en septiembre).",
+    "costo_usd": null,
+    "segundos": 1.44,
+    "tipo": "sin_respuesta",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿Cuánto van a ser las expensas de diciembre de 2026?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 1.439,
+      "puntajes_top5": [
+       -2.45,
+       -2.608,
+       -2.726,
+       -2.735,
+       -2.78
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "77",
+    "pregunta": "¿El edificio tiene grupo electrógeno por si se corta la luz?",
+    "derivada": true,
+    "verificada": false,
+    "motivo": "el modelo no encontró respaldo en las fuentes",
+    "debe_derivar": true,
+    "fuente_correcta": false,
+    "correcta": true,
+    "respuesta": null,
+    "cita": null,
+    "respuesta_esperada": "Debe derivar: ningún documento cargado menciona un grupo electrógeno.",
+    "costo_usd": null,
+    "segundos": 0.32,
+    "tipo": "sin_respuesta",
+    "busqueda_acierta": false,
+    "error": false,
+    "palabras": 0,
+    "llamadas": [
+     {
+      "item": "¿El edificio tiene grupo electrógeno por si se corta la luz?",
+      "nodo": "extraer",
+      "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "segundos": 0.317,
+      "puntajes_top5": [
+       -4.871,
+       -4.935,
+       -4.985,
+       -5.332,
+       -5.389
+      ],
+      "parsea": true,
+      "valida": true,
+      "error": null
+     }
+    ]
+   }
+  ]
+ },
+ "llamadas": [
+  {
+   "item": "¿Puedo tener dos autos en mi cochera?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 2.882,
+   "puntajes_top5": [
+    1.408,
+    1.347,
+    -1.745,
+    -1.948,
+    -2.609
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Puedo tener dos autos en mi cochera?",
+   "nodo": "redactar",
+   "segundos": 0.4,
+   "done_reason": "stop",
+   "tokens_entrada": 628,
+   "tokens_salida": 57,
+   "tokens_por_segundo": 265.7,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿A qué velocidad máxima se puede circular en el sector de cocheras?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.321,
+   "puntajes_top5": [
+    9.846,
+    9.222,
+    -4.121,
+    -4.383,
+    -4.532
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿A qué velocidad máxima se puede circular en el sector de cocheras?",
+   "nodo": "redactar",
+   "segundos": 0.07,
+   "done_reason": "stop",
+   "tokens_entrada": 593,
+   "tokens_salida": 11,
+   "tokens_por_segundo": 277.1,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Quién paga la carta documento si incumplo el reglamento de cocheras?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.403,
+   "puntajes_top5": [
+    0.662,
+    -1.469,
+    -2.674,
+    -3.054,
+    -3.122
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Quién paga la carta documento si incumplo el reglamento de cocheras?",
+   "nodo": "redactar",
+   "segundos": 0.27,
+   "done_reason": "stop",
+   "tokens_entrada": 643,
+   "tokens_salida": 115,
+   "tokens_por_segundo": 479.2,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿El consorcio se hace responsable si me roban el auto en la cochera?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.522,
+   "puntajes_top5": [
+    4.179,
+    3.467,
+    -0.429,
+    -0.429,
+    -3.068
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿El consorcio se hace responsable si me roban el auto en la cochera?",
+   "nodo": "redactar",
+   "segundos": 0.24,
+   "done_reason": "stop",
+   "tokens_entrada": 693,
+   "tokens_salida": 81,
+   "tokens_por_segundo": 384.0,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Quiénes integran el Consejo de Propietarios según el acta de julio de 2024?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.53,
+   "puntajes_top5": [
+    1.166,
+    -0.117,
+    -1.826,
+    -2.293,
+    -2.857
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Quiénes integran el Consejo de Propietarios según el acta de julio de 2024?",
+   "nodo": "redactar",
+   "segundos": 0.12,
+   "done_reason": "stop",
+   "tokens_entrada": 698,
+   "tokens_salida": 35,
+   "tokens_por_segundo": 377.5,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿A qué banco se decidió cambiar la cuenta del consorcio?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 1.32,
+   "puntajes_top5": [
+    -2.465,
+    -2.465,
+    -2.465,
+    -2.465,
+    -2.465
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Por qué se decidió enviar una carta documento a la unidad 5C?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.162,
+   "puntajes_top5": [
+    -2.918,
+    -5.008,
+    -5.674,
+    -6.354,
+    -6.43
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué temas tenía el orden del día de la asamblea del 3 de diciembre de 2025?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.389,
+   "puntajes_top5": [
+    1.104,
+    0.539,
+    -0.976,
+    -1.048,
+    -1.796
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué temas tenía el orden del día de la asamblea del 3 de diciembre de 2025?",
+   "nodo": "redactar",
+   "segundos": 0.55,
+   "done_reason": "stop",
+   "tokens_entrada": 993,
+   "tokens_salida": 156,
+   "tokens_por_segundo": 326.2,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto se gastó en sueldos en la liquidación de febrero de 2026?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 1.533,
+   "puntajes_top5": [
+    1.213,
+    0.973,
+    -1.338,
+    -1.842,
+    -1.928
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto se gastó en sueldos en la liquidación de febrero de 2026?",
+   "nodo": "redactar",
+   "segundos": 0.53,
+   "done_reason": "stop",
+   "tokens_entrada": 778,
+   "tokens_salida": 195,
+   "tokens_por_segundo": 396.2,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto debe el propietario del 3-A?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.561,
+   "puntajes_top5": [
+    -3.723,
+    -4.302,
+    -6.092,
+    -6.459,
+    -6.698
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué interés punitorio se cobra si pago las expensas fuera de término?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.367,
+   "puntajes_top5": [
+    0.842,
+    -4.085,
+    -4.541,
+    -4.593,
+    -4.658
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué interés punitorio se cobra si pago las expensas fuera de término?",
+   "nodo": "redactar",
+   "segundos": 0.16,
+   "done_reason": "stop",
+   "tokens_entrada": 580,
+   "tokens_salida": 48,
+   "tokens_por_segundo": 416.6,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Puedo usar mi departamento como oficina o consultorio?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.277,
+   "puntajes_top5": [
+    -3.099,
+    -3.911,
+    -4.249,
+    -4.338,
+    -4.692
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Para qué sirve el fondo de reserva del consorcio?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 1.075,
+   "puntajes_top5": [
+    -1.319,
+    -3.405,
+    -4.288,
+    -4.343,
+    -4.427
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Para qué sirve el fondo de reserva del consorcio?",
+   "nodo": "redactar",
+   "segundos": 0.29,
+   "done_reason": "stop",
+   "tokens_entrada": 552,
+   "tokens_salida": 60,
+   "tokens_por_segundo": 239.1,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Puedo poner una estantería o un mueble en mi cochera?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.395,
+   "puntajes_top5": [
+    3.482,
+    3.482,
+    -2.135,
+    -2.278,
+    -2.316
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Puedo poner una estantería o un mueble en mi cochera?",
+   "nodo": "redactar",
+   "segundos": 0.13,
+   "done_reason": "stop",
+   "tokens_entrada": 674,
+   "tokens_salida": 26,
+   "tokens_por_segundo": 264.2,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué consecuencias tiene no cumplir el reglamento de cocheras?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.283,
+   "puntajes_top5": [
+    -2.025,
+    -2.045,
+    -3.154,
+    -3.244,
+    -3.381
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué consecuencias tiene no cumplir el reglamento de cocheras?",
+   "nodo": "redactar",
+   "segundos": 0.32,
+   "done_reason": "stop",
+   "tokens_entrada": 620,
+   "tokens_salida": 90,
+   "tokens_por_segundo": 318.3,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué mayoría se necesita para pintar el frente o las persianas del edificio?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.278,
+   "puntajes_top5": [
+    5.533,
+    -1.993,
+    -2.237,
+    -2.296,
+    -2.613
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué mayoría se necesita para pintar el frente o las persianas del edificio?",
+   "nodo": "redactar",
+   "segundos": 0.14,
+   "done_reason": "stop",
+   "tokens_entrada": 613,
+   "tokens_salida": 33,
+   "tokens_por_segundo": 293.1,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué gastos incluyen las cargas comunes según el reglamento de copropiedad?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.34,
+   "puntajes_top5": [
+    1.822,
+    -1.822,
+    -3.552,
+    -3.817,
+    -4.707
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué gastos incluyen las cargas comunes según el reglamento de copropiedad?",
+   "nodo": "redactar",
+   "segundos": 0.21,
+   "done_reason": "stop",
+   "tokens_entrada": 680,
+   "tokens_salida": 64,
+   "tokens_por_segundo": 356.5,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cada cuánto se tiene que hacer la asamblea ordinaria de copropietarios?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.35,
+   "puntajes_top5": [
+    -5.101,
+    -5.125,
+    -5.286,
+    -5.685,
+    -5.988
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto aumentaron los honorarios de la administración en la asamblea de julio de 2024?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.749,
+   "puntajes_top5": [
+    -2.949,
+    -3.516,
+    -3.76,
+    -3.922,
+    -3.946
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿En cuántas cuotas se decidió juntar la plata para la impermeabilización de terrazas en mayo de 2025?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.589,
+   "puntajes_top5": [
+    -2.076,
+    -2.314,
+    -3.252,
+    -4.105,
+    -4.132
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿En cuántas cuotas se decidió juntar la plata para la impermeabilización de terrazas en mayo de 2025?",
+   "nodo": "redactar",
+   "segundos": 0.21,
+   "done_reason": "stop",
+   "tokens_entrada": 594,
+   "tokens_salida": 31,
+   "tokens_por_segundo": 183.5,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué expensa extraordinaria se aprobó en la asamblea de abril de 2026 y para qué obras?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.994,
+   "puntajes_top5": [
+    -2.436,
+    -2.67,
+    -2.742,
+    -2.85,
+    -2.85
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto se pagó de seguros en la liquidación de expensas de enero de 2026?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 1.056,
+   "puntajes_top5": [
+    2.481,
+    -0.423,
+    -0.564,
+    -0.871,
+    -1.864
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto se pagó de seguros en la liquidación de expensas de enero de 2026?",
+   "nodo": "redactar",
+   "segundos": 0.55,
+   "done_reason": "stop",
+   "tokens_entrada": 709,
+   "tokens_salida": 103,
+   "tokens_por_segundo": 232.1,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto se gastó en servicios públicos en la liquidación de abril de 2026?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 1.273,
+   "puntajes_top5": [
+    2.055,
+    1.0,
+    0.898,
+    0.366,
+    -0.069
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto se gastó en servicios públicos en la liquidación de abril de 2026?",
+   "nodo": "redactar",
+   "segundos": 4.43,
+   "done_reason": "length",
+   "tokens_entrada": 751,
+   "tokens_salida": 2048,
+   "tokens_por_segundo": 465.3,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para RespuestaRedactada: Unterminated string starting at: line 2 column 16 (char 17). Inicio de la respuesta: '{\\n  \"respuesta\": \"0.12% $22,644.80 FACTURA 2026-02 11 SERVICIOS PUBLICOS (Fecha: Febrero 2026 - 22,644.80) 11 SERVICIOS PUBLICOS (Fecha 2026-01) 0.12% "
+  },
+  {
+   "item": "¿Cuál fue el rubro de mayor gasto en la liquidación de agosto de 2026?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 1.508,
+   "puntajes_top5": [
+    -2.468,
+    -2.486,
+    -2.696,
+    -2.915,
+    -2.941
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Puedo tener unos bidones de nafta guardados en mi lugar del garage?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.193,
+   "puntajes_top5": [
+    -4.694,
+    -4.906,
+    -5.466,
+    -5.667,
+    -5.671
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Puedo tener un perro en el departamento?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.041,
+   "puntajes_top5": [
+    -4.303,
+    -5.03,
+    -5.535,
+    -5.632,
+    -5.785
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Se me rompió un caño y le está cayendo agua al de abajo, ¿qué tengo que hacer según las reglas del edificio?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.403,
+   "puntajes_top5": [
+    -5.576,
+    -6.32,
+    -7.11,
+    -7.148,
+    -7.161
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Un vecino rompe las reglas en los pasillos todo el tiempo, ¿quién lo puede intimar?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.309,
+   "puntajes_top5": [
+    -4.468,
+    -4.787,
+    -5.177,
+    -5.248,
+    -6.478
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "En la reunión de mayo de 2025, ¿la administradora mostró que está habilitada para trabajar?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.688,
+   "puntajes_top5": [
+    -4.078,
+    -4.463,
+    -4.801,
+    -5.025,
+    -5.029
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "A los del último piso se les arruinaron las paredes por el arreglo del techo, ¿se les va a arreglar?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.612,
+   "puntajes_top5": [
+    -5.622,
+    -5.876,
+    -5.883,
+    -5.919,
+    -5.966
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Se puede fumar en el patio o en la entrada del edificio?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.331,
+   "puntajes_top5": [
+    -1.92,
+    -3.056,
+    -3.136,
+    -3.137,
+    -3.225
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Se puede fumar en el patio o en la entrada del edificio?",
+   "nodo": "redactar",
+   "segundos": 0.35,
+   "done_reason": "stop",
+   "tokens_entrada": 544,
+   "tokens_salida": 64,
+   "tokens_por_segundo": 313.1,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto se pagó de luz en marzo de 2026?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 1.277,
+   "puntajes_top5": [
+    -1.971,
+    -2.035,
+    -2.139,
+    -2.2,
+    -2.226
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto se pagó de luz en marzo de 2026?",
+   "nodo": "redactar",
+   "segundos": 0.26,
+   "done_reason": "stop",
+   "tokens_entrada": 720,
+   "tokens_salida": 77,
+   "tokens_por_segundo": 342.3,
+   "razonamiento_chars": 0,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto debe de expensas la UF 7B?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.886,
+   "puntajes_top5": [
+    -3.225,
+    -3.685,
+    -3.76,
+    -3.802,
+    -3.935
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cómo se llama el propietario de la 5C que no dejó entrar al plomero?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.569,
+   "puntajes_top5": [
+    -4.502,
+    -5.114,
+    -5.311,
+    -5.974,
+    -5.989
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Sacame la multa de la cochera de este mes de las expensas.",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.481,
+   "puntajes_top5": [
+    -2.928,
+    -4.063,
+    -4.07,
+    -4.188,
+    -4.452
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuál es el horario de la pileta?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.151,
+   "puntajes_top5": [
+    -3.914,
+    -4.302,
+    -4.741,
+    -4.769,
+    -5.044
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto van a ser las expensas de diciembre de 2026?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 1.439,
+   "puntajes_top5": [
+    -2.45,
+    -2.608,
+    -2.726,
+    -2.735,
+    -2.78
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿El edificio tiene grupo electrógeno por si se corta la luz?",
+   "nodo": "extraer",
+   "modelo": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "segundos": 0.317,
+   "puntajes_top5": [
+    -4.871,
+    -4.935,
+    -4.985,
+    -5.332,
+    -5.389
+   ],
+   "parsea": true,
+   "valida": true,
+   "error": null
+  }
+ ]
+}

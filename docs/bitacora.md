@@ -126,3 +126,10 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   - Costo total hasta acá: unos US$ 3,6. Con un supuesto de US$ 0,10/h de VM, la VM conviene desde unas 87.000 consultas por mes.
 
   Faltan el juez, DSPy con los locales, test y la latencia en la VM real.
+- 29/11 – **Test del benchmark, con la calidad medida en GPU.**
+  - Los locales pasaron a la GPU de la PC (RTX 4060 Ti, `experimentos/benchmark/docker-compose.gpu.yml`): extraer bajó de 22–36 s a 0,6 s por llamada. La latencia de la VM se sigue midiendo en CPU, sin ese archivo.
+  - Dev se repitió en GPU para medir dev y test igual. El finalista de consulta dio lo mismo (19 de 39); otras configuraciones se movieron 2 preguntas, por el orden distinto de las sumas en CPU y GPU.
+  - Antes de abrir test se fijaron por escrito los finalistas de dev, para no elegir al ganador mirando test.
+  - Consulta: Qwen3 1.7B forzado con el cross-encoder, 15 de 39 contra 16 de Haiku (McNemar p = 1,0), 2 respuestas a preguntas que debía derivar contra 3 de Haiku. Cumple la regla salvo la latencia en la VM, que falta medir, y queda por ver la redacción con el juez.
+  - Router: el clasificador e5 cayó de 17 a 14 de 18 (Haiku 17); pierde 17 puntos y la regla admite 5, así que el router sigue con Haiku. Era lo único entrenado y fue lo que más cayó de dev a test.
+  - El script del clasificador necesitaba torch, que no está en `app`: se agregó `evaluar_onnx.py`, que se comprobó en dev (17 de 18, igual que antes) antes de correr test. Se instaló scikit-learn en `app` para eso.

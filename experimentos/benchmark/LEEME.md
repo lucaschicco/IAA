@@ -12,9 +12,10 @@ experimento.
 |---|---|
 | `correr.py` | Corre una configuración: modelo × variante (`prompt` o `forzada`) × tarea (`consulta` o `router`) × partición, con `--extraer llm` o `--extraer reranker`. Deja un JSON en `docs/evaluaciones/benchmark/` |
 | `cola_base.sh` | La corrida A: todas las configuraciones de a una, salteando las que ya tienen JSON |
+| `cola_gpu.sh` y `docker-compose.gpu.yml` | Dev otra vez y test con Ollama en la GPU. Los locales quedan en `benchmark/gpu/`; Haiku, en `benchmark/` |
 | `reranker.py` | `extraer` sin modelo de chat: un cross-encoder elige frases literales. Con `BENCH_RERANKER_ONNX=1` usa la versión ONNX int8 de `sin_chat/onnx/`, y el umbral sale de `BENCH_UMBRAL` (−2,2, ajustado en dev) |
 | `juez.py` y `juez.md` | Juez Sonnet a ciegas, con rúbrica de 1 a 5. Con `--muestra-manual 25` deja además la planilla para puntuar a mano |
-| `analizar.py` | KPIs, IC por bootstrap, McNemar contra Haiku, costo, punto de equilibrio y gráficos. Corre en el host con matplotlib |
+| `analizar.py` | KPIs, IC por bootstrap, McNemar contra Haiku, costo, punto de equilibrio y gráficos. Corre en el host con matplotlib. `--particion test --hardware gpu` lee los locales de `benchmark/gpu/` |
 | `sin_chat/router/` | Clasificador del router (e5-small + LogisticRegression), con datos sintéticos. Ver su `LEEME.md` |
 | `sin_chat/onnx/` | Exportación y medición en ONNX int8 de los dos encoders. Ver su `LEEME.md` |
 | `dspy/` | La corrida B, optimización con DSPy. Ver su `LEEME.md` |
@@ -34,6 +35,13 @@ MSYS_NO_PATHCONV=1 docker compose -p iaa exec -T -e ANTHROPIC_API_KEY -e BENCH_R
 
 bash experimentos/benchmark/cola_base.sh             # toda la corrida A, en el host
 python experimentos/benchmark/analizar.py --usd-hora 0.10
+
+# Calidad en GPU (dev y test). La latencia se mide sin el archivo gpu, en CPU
+docker compose -f docker-compose.yml -f experimentos/benchmark/docker-compose.gpu.yml --profile benchmark up -d ollama
+bash experimentos/benchmark/cola_gpu.sh
+docker compose -p iaa exec app pip install scikit-learn==1.9.1 joblib   # para el clasificador del router
+MSYS_NO_PATHCONV=1 docker exec consorcio-app python experimentos/benchmark/sin_chat/router/evaluar_onnx.py test --test-final
+python experimentos/benchmark/analizar.py --particion test --hardware gpu
 ```
 
 - `ANTHROPIC_API_KEY` se pasa desde el `.env` con `-e`. Si el `.env` cambió después de levantar `app`, la
@@ -44,3 +52,5 @@ python experimentos/benchmark/analizar.py --usd-hora 0.10
 - **No editar `correr.py` con una cola corriendo:** cada corrida lo vuelve a leer.
 - Con `BENCH_ENTRADAS=<archivo>.jsonl`, cada entrada y su salida se guardan en `datos/procesados/benchmark/`,
   que está ignorada por git. Son los ejemplos para DSPy y tienen texto de documentos reales.
+- Los JSON de resultados citan actas. Antes de commitearlos se tapan los nombres de personas con `[nombre]`; los
+  originales quedan en `datos/procesados/benchmark/originales/`. El juez tiene que leer los originales.

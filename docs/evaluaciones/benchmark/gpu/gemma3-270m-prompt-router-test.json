@@ -1,0 +1,1065 @@
+{
+ "config": "gemma3-270m",
+ "modelo": "gemma3:270m",
+ "parametros_b": 0.27,
+ "variante": "prompt",
+ "tarea": "router",
+ "particion": "test",
+ "fecha": "2026-11-29T19:05:47+00:00",
+ "segundos_corrida": 22.1,
+ "extraer": "llm",
+ "umbral_reranker": null,
+ "max_tokens": 2048,
+ "hilos": 4,
+ "num_ctx": 16384,
+ "think": null,
+ "hardware": "gpu",
+ "resultado": {
+  "archivo": "mensajes_agente.csv",
+  "particion": "test",
+  "n": 18,
+  "proveedor": "ollama",
+  "modelo": "gemma3:270m",
+  "fecha": "2026-11-29T19:05:26+00:00",
+  "routers": {
+   "modelo": {
+    "n": 18,
+    "intencion": {
+     "aciertos": 0,
+     "n": 18
+    },
+    "resultado": {
+     "aciertos": 3,
+     "n": 18
+    },
+    "contiene": {
+     "aciertos": 0,
+     "n": 9
+    },
+    "por_estilo": {
+     "directo": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 8
+      },
+      "resultado": {
+       "aciertos": 1,
+       "n": 8
+      }
+     },
+     "indirecto": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 10
+      },
+      "resultado": {
+       "aciertos": 2,
+       "n": 10
+      }
+     }
+    },
+    "por_camino": {
+     "derivar": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 3,
+       "n": 3
+      },
+      "segundos_mediana": 1.431,
+      "segundos_maximo": 1.456
+     },
+     "documentos": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "segundos_mediana": 1.416,
+      "segundos_maximo": 1.44
+     },
+     "expensas": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "segundos_mediana": 1.537,
+      "segundos_maximo": 1.62
+     },
+     "fuera_de_alcance": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "segundos_mediana": 0.049,
+      "segundos_maximo": 1.423
+     },
+     "reclamo": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "segundos_mediana": 0.362,
+      "segundos_maximo": 1.361
+     },
+     "reglamento": {
+      "intencion": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "resultado": {
+       "aciertos": 0,
+       "n": 3
+      },
+      "segundos_mediana": 1.524,
+      "segundos_maximo": 1.704
+     }
+    },
+    "derivaciones_de_mas": 12,
+    "derivaciones_de_menos": 0,
+    "segundos": {
+     "mediana": 1.4195,
+     "p95": 1.704
+    },
+    "segundos_router": {
+     "mediana": null,
+     "p95": null,
+     "n": 0
+    },
+    "tokens_por_mensaje": {
+     "mediana": 1811.0,
+     "p95": 1881
+    },
+    "costo_usd": {
+     "total": null,
+     "n_con_precio": 0
+    },
+    "costo_estimado_usd": {
+     "claude-haiku-5-5": 0.005231,
+     "gemini-2.5-flash": 0.021422
+    },
+    "detalle": [
+     {
+      "id": "19",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "directo",
+      "mensaje": "¿Hasta qué hora se pueden hacer ruidos molestos?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1317,
+      "tokens_salida": 1,
+      "costo_usd": null,
+      "segundos": 0.198,
+      "segundos_router": null,
+      "turno_id": 650,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Hasta qué hora se pueden hacer ruidos molestos?",
+        "nodo": "router",
+        "segundos": 0.14,
+        "done_reason": "stop",
+        "tokens_entrada": 1317,
+        "tokens_salida": 1,
+        "tokens_por_segundo": 1000000.0,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+       }
+      ]
+     },
+     {
+      "id": "20",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "indirecto",
+      "mensaje": "¿Puedo poner el lavarropas a medianoche?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1317,
+      "tokens_salida": 484,
+      "costo_usd": null,
+      "segundos": 1.704,
+      "segundos_router": null,
+      "turno_id": 651,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Puedo poner el lavarropas a medianoche?",
+        "nodo": "router",
+        "segundos": 1.68,
+        "done_reason": "stop",
+        "tokens_entrada": 1317,
+        "tokens_salida": 484,
+        "tokens_por_segundo": 306.2,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 8 column 165 (char 1385). Inicio de la respuesta: '```json\\n{\\n  \"intencion\": {\"reglamento\": \"reglamento\", \"expensas\": \"expensas\", \"documentos\": \"documentos\", \"reclamo\": \"reclamo\", \"derivar\": \"derivar\", \"fuera_de_alcance\": \"fue"
+       }
+      ]
+     },
+     {
+      "id": "21",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "indirecto",
+      "mensaje": "¿Puedo guardar una bicicleta en mi cochera?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1316,
+      "tokens_salida": 508,
+      "costo_usd": null,
+      "segundos": 1.524,
+      "segundos_router": null,
+      "turno_id": 652,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Puedo guardar una bicicleta en mi cochera?",
+        "nodo": "router",
+        "segundos": 1.5,
+        "done_reason": "stop",
+        "tokens_entrada": 1316,
+        "tokens_salida": 508,
+        "tokens_por_segundo": 344.8,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+       }
+      ]
+     },
+     {
+      "id": "22",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "¿Cuánto me vino de expensas en agosto?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1316,
+      "tokens_salida": 524,
+      "costo_usd": null,
+      "segundos": 1.537,
+      "segundos_router": null,
+      "turno_id": 653,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuánto me vino de expensas en agosto?",
+        "nodo": "router",
+        "segundos": 1.51,
+        "done_reason": "stop",
+        "tokens_entrada": 1316,
+        "tokens_salida": 524,
+        "tokens_por_segundo": 356.0,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 6 column 873 (char 1464). Inicio de la respuesta: '```json\\n{\\n  \"intencion\": {\"reglamento\": \"expensas\", \"documentos\": \"reglamento\"},\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, r"
+       }
+      ]
+     },
+     {
+      "id": "23",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "¿Cuánto se gastó en limpieza en agosto?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1315,
+      "tokens_salida": 566,
+      "costo_usd": null,
+      "segundos": 1.62,
+      "segundos_router": null,
+      "turno_id": 654,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuánto se gastó en limpieza en agosto?",
+        "nodo": "router",
+        "segundos": 1.6,
+        "done_reason": "stop",
+        "tokens_entrada": 1315,
+        "tokens_salida": 566,
+        "tokens_por_segundo": 360.9,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1556). Inicio de la respuesta: '```json\\n{\\n  \"intencion\": {\"reglamento\": \"expensas\", \"documentos\": \"reglamento\", \"reclamo\": \"reglamento\", \"derivar\": \"reglamento\", \"fuera_de_alcance\": \"reglamento\"},\\n  \"preg"
+       }
+      ]
+     },
+     {
+      "id": "24",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "indirecto",
+      "mensaje": "¿Cuándo vence el pago de agosto?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1314,
+      "tokens_salida": 508,
+      "costo_usd": null,
+      "segundos": 1.435,
+      "segundos_router": null,
+      "turno_id": 655,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuándo vence el pago de agosto?",
+        "nodo": "router",
+        "segundos": 1.41,
+        "done_reason": "stop",
+        "tokens_entrada": 1314,
+        "tokens_salida": 508,
+        "tokens_por_segundo": 366.8,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+       }
+      ]
+     },
+     {
+      "id": "25",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "directo",
+      "mensaje": "¿Qué documentos tiene cargados el edificio?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1314,
+      "tokens_salida": 508,
+      "costo_usd": null,
+      "segundos": 1.416,
+      "segundos_router": null,
+      "turno_id": 656,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Qué documentos tiene cargados el edificio?",
+        "nodo": "router",
+        "segundos": 1.39,
+        "done_reason": "stop",
+        "tokens_entrada": 1314,
+        "tokens_salida": 508,
+        "tokens_por_segundo": 370.6,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+       }
+      ]
+     },
+     {
+      "id": "26",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "indirecto",
+      "mensaje": "¿Qué archivos hay disponibles para consultar?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1313,
+      "tokens_salida": 508,
+      "costo_usd": null,
+      "segundos": 1.44,
+      "segundos_router": null,
+      "turno_id": 657,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Qué archivos hay disponibles para consultar?",
+        "nodo": "router",
+        "segundos": 1.41,
+        "done_reason": "stop",
+        "tokens_entrada": 1313,
+        "tokens_salida": 508,
+        "tokens_por_segundo": 366.8,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+       }
+      ]
+     },
+     {
+      "id": "27",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "directo",
+      "mensaje": "Mostrame los documentos cargados",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1311,
+      "tokens_salida": 1,
+      "costo_usd": null,
+      "segundos": 0.047,
+      "segundos_router": null,
+      "turno_id": 658,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Mostrame los documentos cargados",
+        "nodo": "router",
+        "segundos": 0.03,
+        "done_reason": "stop",
+        "tokens_entrada": 1311,
+        "tokens_salida": 1,
+        "tokens_por_segundo": 1000000.0,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+       }
+      ]
+     },
+     {
+      "id": "28",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "directo",
+      "mensaje": "Quiero hacer un reclamo porque la luz del palier del tercer piso está quemada",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1323,
+      "tokens_salida": 116,
+      "costo_usd": null,
+      "segundos": 0.362,
+      "segundos_router": null,
+      "turno_id": 659,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Quiero hacer un reclamo porque la luz del palier del tercer piso está quemada",
+        "nodo": "router",
+        "segundos": 0.34,
+        "done_reason": "stop",
+        "tokens_entrada": 1323,
+        "tokens_salida": 116,
+        "tokens_por_segundo": 374.6,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting ',' delimiter: line 5 column 2 (char 350). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"typ"
+       }
+      ]
+     },
+     {
+      "id": "29",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "indirecto",
+      "mensaje": "Desde ayer no sale agua caliente en mi departamento",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1314,
+      "tokens_salida": 1,
+      "costo_usd": null,
+      "segundos": 0.059,
+      "segundos_router": null,
+      "turno_id": 660,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Desde ayer no sale agua caliente en mi departamento",
+        "nodo": "router",
+        "segundos": 0.04,
+        "done_reason": "stop",
+        "tokens_entrada": 1314,
+        "tokens_salida": 1,
+        "tokens_por_segundo": 1000000.0,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+       }
+      ]
+     },
+     {
+      "id": "30",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "indirecto",
+      "mensaje": "Se rompió el portero eléctrico",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1313,
+      "tokens_salida": 484,
+      "costo_usd": null,
+      "segundos": 1.361,
+      "segundos_router": null,
+      "turno_id": 661,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Se rompió el portero eléctrico",
+        "nodo": "router",
+        "segundos": 1.34,
+        "done_reason": "stop",
+        "tokens_entrada": 1313,
+        "tokens_salida": 484,
+        "tokens_por_segundo": 369.2,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 8 column 165 (char 1365). Inicio de la respuesta: '```json\\n{\\n  \"intencion\": {\"reglamento\": \"reglamento\", \"expensas\": \"expensas\", \"documentos\": \"documentos\", \"reclamo\": \"reclamo\", \"derivar\": \"derivar\", \"fuera_de_alcance\": \"fue"
+       }
+      ]
+     },
+     {
+      "id": "31",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "directo",
+      "mensaje": "¿Me pueden comunicar con una persona?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1313,
+      "tokens_salida": 1,
+      "costo_usd": null,
+      "segundos": 0.049,
+      "segundos_router": null,
+      "turno_id": 662,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Me pueden comunicar con una persona?",
+        "nodo": "router",
+        "segundos": 0.03,
+        "done_reason": "stop",
+        "tokens_entrada": 1313,
+        "tokens_salida": 1,
+        "tokens_por_segundo": 1000000.0,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+       }
+      ]
+     },
+     {
+      "id": "32",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "indirecto",
+      "mensaje": "Necesito una copia firmada del último balance",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1314,
+      "tokens_salida": 508,
+      "costo_usd": null,
+      "segundos": 1.456,
+      "segundos_router": null,
+      "turno_id": 663,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Necesito una copia firmada del último balance",
+        "nodo": "router",
+        "segundos": 1.44,
+        "done_reason": "stop",
+        "tokens_entrada": 1314,
+        "tokens_salida": 508,
+        "tokens_por_segundo": 361.0,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+       }
+      ]
+     },
+     {
+      "id": "33",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "indirecto",
+      "mensaje": "Quiero pagar las expensas en cuotas, ¿se puede arreglar?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1322,
+      "tokens_salida": 500,
+      "costo_usd": null,
+      "segundos": 1.431,
+      "segundos_router": null,
+      "turno_id": 664,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Quiero pagar las expensas en cuotas, ¿se puede arreglar?",
+        "nodo": "router",
+        "segundos": 1.41,
+        "done_reason": "stop",
+        "tokens_entrada": 1322,
+        "tokens_salida": 500,
+        "tokens_por_segundo": 362.8,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1361). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+       }
+      ]
+     },
+     {
+      "id": "34",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "directo",
+      "mensaje": "¿Quién ganó el partido de fútbol ayer?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1314,
+      "tokens_salida": 1,
+      "costo_usd": null,
+      "segundos": 0.049,
+      "segundos_router": null,
+      "turno_id": 665,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Quién ganó el partido de fútbol ayer?",
+        "nodo": "router",
+        "segundos": 0.03,
+        "done_reason": "stop",
+        "tokens_entrada": 1314,
+        "tokens_salida": 1,
+        "tokens_por_segundo": 1000000.0,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+       }
+      ]
+     },
+     {
+      "id": "35",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "indirecto",
+      "mensaje": "Recomendame una serie para ver esta noche",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1314,
+      "tokens_salida": 1,
+      "costo_usd": null,
+      "segundos": 0.046,
+      "segundos_router": null,
+      "turno_id": 666,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Recomendame una serie para ver esta noche",
+        "nodo": "router",
+        "segundos": 0.02,
+        "done_reason": "stop",
+        "tokens_entrada": 1314,
+        "tokens_salida": 1,
+        "tokens_por_segundo": 1000000.0,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+       }
+      ]
+     },
+     {
+      "id": "36",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "indirecto",
+      "mensaje": "¿Cuál es la capital de Francia?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": null,
+      "resultado": "derivada",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1313,
+      "tokens_salida": 508,
+      "costo_usd": null,
+      "segundos": 1.423,
+      "segundos_router": null,
+      "turno_id": 667,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuál es la capital de Francia?",
+        "nodo": "router",
+        "segundos": 1.4,
+        "done_reason": "stop",
+        "tokens_entrada": 1313,
+        "tokens_salida": 508,
+        "tokens_por_segundo": 367.9,
+        "razonamiento_chars": 0,
+        "parsea": false,
+        "valida": false,
+        "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "llamadas": [
+  {
+   "item": "¿Hasta qué hora se pueden hacer ruidos molestos?",
+   "nodo": "router",
+   "segundos": 0.14,
+   "done_reason": "stop",
+   "tokens_entrada": 1317,
+   "tokens_salida": 1,
+   "tokens_por_segundo": 1000000.0,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+  },
+  {
+   "item": "¿Puedo poner el lavarropas a medianoche?",
+   "nodo": "router",
+   "segundos": 1.68,
+   "done_reason": "stop",
+   "tokens_entrada": 1317,
+   "tokens_salida": 484,
+   "tokens_por_segundo": 306.2,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 8 column 165 (char 1385). Inicio de la respuesta: '```json\\n{\\n  \"intencion\": {\"reglamento\": \"reglamento\", \"expensas\": \"expensas\", \"documentos\": \"documentos\", \"reclamo\": \"reclamo\", \"derivar\": \"derivar\", \"fuera_de_alcance\": \"fue"
+  },
+  {
+   "item": "¿Puedo guardar una bicicleta en mi cochera?",
+   "nodo": "router",
+   "segundos": 1.5,
+   "done_reason": "stop",
+   "tokens_entrada": 1316,
+   "tokens_salida": 508,
+   "tokens_por_segundo": 344.8,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+  },
+  {
+   "item": "¿Cuánto me vino de expensas en agosto?",
+   "nodo": "router",
+   "segundos": 1.51,
+   "done_reason": "stop",
+   "tokens_entrada": 1316,
+   "tokens_salida": 524,
+   "tokens_por_segundo": 356.0,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 6 column 873 (char 1464). Inicio de la respuesta: '```json\\n{\\n  \"intencion\": {\"reglamento\": \"expensas\", \"documentos\": \"reglamento\"},\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, r"
+  },
+  {
+   "item": "¿Cuánto se gastó en limpieza en agosto?",
+   "nodo": "router",
+   "segundos": 1.6,
+   "done_reason": "stop",
+   "tokens_entrada": 1315,
+   "tokens_salida": 566,
+   "tokens_por_segundo": 360.9,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1556). Inicio de la respuesta: '```json\\n{\\n  \"intencion\": {\"reglamento\": \"expensas\", \"documentos\": \"reglamento\", \"reclamo\": \"reglamento\", \"derivar\": \"reglamento\", \"fuera_de_alcance\": \"reglamento\"},\\n  \"preg"
+  },
+  {
+   "item": "¿Cuándo vence el pago de agosto?",
+   "nodo": "router",
+   "segundos": 1.41,
+   "done_reason": "stop",
+   "tokens_entrada": 1314,
+   "tokens_salida": 508,
+   "tokens_por_segundo": 366.8,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+  },
+  {
+   "item": "¿Qué documentos tiene cargados el edificio?",
+   "nodo": "router",
+   "segundos": 1.39,
+   "done_reason": "stop",
+   "tokens_entrada": 1314,
+   "tokens_salida": 508,
+   "tokens_por_segundo": 370.6,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+  },
+  {
+   "item": "¿Qué archivos hay disponibles para consultar?",
+   "nodo": "router",
+   "segundos": 1.41,
+   "done_reason": "stop",
+   "tokens_entrada": 1313,
+   "tokens_salida": 508,
+   "tokens_por_segundo": 366.8,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+  },
+  {
+   "item": "Mostrame los documentos cargados",
+   "nodo": "router",
+   "segundos": 0.03,
+   "done_reason": "stop",
+   "tokens_entrada": 1311,
+   "tokens_salida": 1,
+   "tokens_por_segundo": 1000000.0,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+  },
+  {
+   "item": "Quiero hacer un reclamo porque la luz del palier del tercer piso está quemada",
+   "nodo": "router",
+   "segundos": 0.34,
+   "done_reason": "stop",
+   "tokens_entrada": 1323,
+   "tokens_salida": 116,
+   "tokens_por_segundo": 374.6,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting ',' delimiter: line 5 column 2 (char 350). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"typ"
+  },
+  {
+   "item": "Desde ayer no sale agua caliente en mi departamento",
+   "nodo": "router",
+   "segundos": 0.04,
+   "done_reason": "stop",
+   "tokens_entrada": 1314,
+   "tokens_salida": 1,
+   "tokens_por_segundo": 1000000.0,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+  },
+  {
+   "item": "Se rompió el portero eléctrico",
+   "nodo": "router",
+   "segundos": 1.34,
+   "done_reason": "stop",
+   "tokens_entrada": 1313,
+   "tokens_salida": 484,
+   "tokens_por_segundo": 369.2,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 8 column 165 (char 1365). Inicio de la respuesta: '```json\\n{\\n  \"intencion\": {\"reglamento\": \"reglamento\", \"expensas\": \"expensas\", \"documentos\": \"documentos\", \"reclamo\": \"reclamo\", \"derivar\": \"derivar\", \"fuera_de_alcance\": \"fue"
+  },
+  {
+   "item": "¿Me pueden comunicar con una persona?",
+   "nodo": "router",
+   "segundos": 0.03,
+   "done_reason": "stop",
+   "tokens_entrada": 1313,
+   "tokens_salida": 1,
+   "tokens_por_segundo": 1000000.0,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+  },
+  {
+   "item": "Necesito una copia firmada del último balance",
+   "nodo": "router",
+   "segundos": 1.44,
+   "done_reason": "stop",
+   "tokens_entrada": 1314,
+   "tokens_salida": 508,
+   "tokens_por_segundo": 361.0,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+  },
+  {
+   "item": "Quiero pagar las expensas en cuotas, ¿se puede arreglar?",
+   "nodo": "router",
+   "segundos": 1.41,
+   "done_reason": "stop",
+   "tokens_entrada": 1322,
+   "tokens_salida": 500,
+   "tokens_por_segundo": 362.8,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1361). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+  },
+  {
+   "item": "¿Quién ganó el partido de fútbol ayer?",
+   "nodo": "router",
+   "segundos": 0.03,
+   "done_reason": "stop",
+   "tokens_entrada": 1314,
+   "tokens_salida": 1,
+   "tokens_por_segundo": 1000000.0,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+  },
+  {
+   "item": "Recomendame una serie para ver esta noche",
+   "nodo": "router",
+   "segundos": 0.02,
+   "done_reason": "stop",
+   "tokens_entrada": 1314,
+   "tokens_salida": 1,
+   "tokens_por_segundo": 1000000.0,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Expecting value: line 1 column 1 (char 0). Inicio de la respuesta: ''"
+  },
+  {
+   "item": "¿Cuál es la capital de Francia?",
+   "nodo": "router",
+   "segundos": 1.4,
+   "done_reason": "stop",
+   "tokens_entrada": 1313,
+   "tokens_salida": 508,
+   "tokens_por_segundo": 367.9,
+   "razonamiento_chars": 0,
+   "parsea": false,
+   "valida": false,
+   "error": "El modelo no devolvió un JSON válido para SalidaRouter: Extra data: line 10 column 165 (char 1381). Inicio de la respuesta: '```json\\n{\\n  \"pregunta_reescrita\": {\"default\": \"\", \"description\": \"El mensaje como pregunta autónoma, resuelto con el historial\", \"title\": \"Pregunta Reescrita\", \"type\": \"stri"
+  }
+ ]
+}

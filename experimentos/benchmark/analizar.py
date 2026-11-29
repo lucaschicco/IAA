@@ -205,7 +205,7 @@ def graficos(consulta: list[dict], router: list[dict], salida: Path, n_derivar: 
             ax.barh(i, k[campo], left=x, height=0.62, color=color, edgecolor="white", linewidth=2)
             x += k[campo]
     ax.set_yticks(range(len(orden)), [_etiqueta(k) for k in orden])
-    ax.set_xlabel("Consultas (de las 39 de dev)")
+    ax.set_xlabel(f"Consultas (de las {consulta[0]['n']})")
     ax.set_title("Consulta: cómo termina cada pregunta")
     ax.legend([plt.Rectangle((0, 0), 1, 1, color=c) for _, _, c in partes], [n for _, n, _ in partes],
               frameon=False, fontsize=8, ncol=3, loc="upper center", bbox_to_anchor=(0.4, -0.12))
@@ -272,12 +272,18 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--particion", choices=["dev", "test"], default="dev")
     ap.add_argument("--usd-hora", type=float, default=0.10)
+    ap.add_argument("--hardware", choices=["cpu", "gpu"], default="cpu", help="de dónde leer los modelos locales")
     args = ap.parse_args()
+    sufijo = args.particion + ("-gpu" if args.hardware == "gpu" else "")
+    # Haiku no depende del hardware: siempre sale de benchmark/; los locales en GPU, de benchmark/gpu/
+    rutas = sorted(DIR.glob(f"haiku-*-{args.particion}.json")) + sorted(
+        (DIR / "gpu").glob(f"*-{args.particion}.json") if args.hardware == "gpu" else
+        (r for r in DIR.glob(f"*-{args.particion}.json") if not r.name.startswith("haiku-")))
     juez_ruta = DIR / f"juez-{args.particion}.json"
     juez = json.loads(juez_ruta.read_text(encoding="utf-8")) if juez_ruta.exists() else {}
 
     consulta, router = [], []
-    for ruta in sorted(DIR.glob(f"*-{args.particion}.json")):
+    for ruta in rutas:
         if ruta.name.startswith(("juez", "kpis")):
             continue
         d = json.loads(ruta.read_text(encoding="utf-8"))
@@ -286,19 +292,23 @@ def main() -> int:
 
     # Vía sin chat del router: e5-small + regresión logística (sin_chat/router), latencia y RAM de la versión ONNX int8
     sin_chat = DIR.parents[2] / "experimentos" / "benchmark" / "sin_chat"
-    clasif = sin_chat / "router" / f"resultados-{args.particion}.json"
+    clasif = sin_chat / "router" / f"resultados-onnx-{args.particion}.json"
+    if not clasif.exists():
+        clasif = sin_chat / "router" / f"resultados-{args.particion}.json"
     haiku_r = next((k for k in router if k["config"] == "haiku"), None)
     if clasif.exists() and haiku_r:
         c = json.loads(clasif.read_text(encoding="utf-8"))
         onnx = json.loads((sin_chat / "onnx" / "resultados.json").read_text(encoding="utf-8"))["router"]["onnx_int8"]
         d_h = json.loads((DIR / f"haiku-prompt-router-{args.particion}.json").read_text(encoding="utf-8"))
-        ids = [f["id"] for f in d_h["resultado"]["routers"]["modelo"]["detalle"]]
+        det_h = d_h["resultado"]["routers"]["modelo"]["detalle"]
         malos = {e["id"] for e in c["errores"]}
-        ok = [i not in malos for i in ids]
+        ok = [f["id"] not in malos for f in det_h]
+        directos = [o for o, f in zip(ok, det_h, strict=True) if f["estilo"] == "directo"]
+        otros = [o for o, f in zip(ok, det_h, strict=True) if f["estilo"] != "directo"]
         router.append({"config": "clasificador-e5", "variante": "onnx-int8", "parametros_b": 0.118, "n": c["n"],
                        "acierta_intencion": sum(ok), "ic95": [round(x, 3) for x in ic95(ok)],
-                       "intencion_directos": c["acierto_por_estilo"]["directo"],
-                       "intencion_indirectos": c["acierto_por_estilo"]["indirecto"],
+                       "intencion_directos": f"{sum(directos)}/{len(directos)}",
+                       "intencion_indirectos": f"{sum(otros)}/{len(otros)}",
                        "acierta_resultado": None, "derivaciones_de_mas": None, "derivaciones_de_menos": None,
                        "segundos_router_mediana": onnx["latencia_ms"]["p50"] / 1000,
                        "segundos_router_p95": onnx["latencia_ms"]["p95"] / 1000, "segundos_turno_mediana": None,
@@ -319,13 +329,13 @@ def main() -> int:
     vm_mes = args.usd_hora * 730
     equilibrio = round(vm_mes / haiku["usd_por_consulta"]) if haiku and haiku["usd_por_consulta"] else None
 
-    hechos = graficos(consulta, router, DIR / "graficos", n_derivar) if consulta or router else []
+    hechos = graficos(consulta, router, DIR / "graficos" if sufijo == "dev" else DIR / "graficos" / sufijo, n_derivar) if consulta or router else []
     for k in consulta + router:
         k.pop("_ok")
-    salida = {"particion": args.particion, "usd_hora_vm": args.usd_hora, "usd_mes_vm": round(vm_mes, 2),
+    salida = {"particion": args.particion, "hardware_locales": args.hardware, "usd_hora_vm": args.usd_hora, "usd_mes_vm": round(vm_mes, 2),
               "consultas_mes_equilibrio_vs_haiku": equilibrio, "n_deben_derivar": n_derivar,
               "consulta": consulta, "router": router, "graficos": hechos}
-    (DIR / f"kpis-{args.particion}.json").write_text(json.dumps(salida, ensure_ascii=False, indent=1), encoding="utf-8")
+    (DIR / f"kpis-{sufijo}.json").write_text(json.dumps(salida, ensure_ascii=False, indent=1), encoding="utf-8")
 
     col_c = [("Modelo · variante", _etiqueta), ("Correctas", lambda k: f"{k['correctas']}/{k['n']}"),
              ("IC 95 %", lambda k: f"{k['ic95'][0] * 100:.0f}–{k['ic95'][1] * 100:.0f} %"),
@@ -342,10 +352,12 @@ def main() -> int:
              ("Deriva de más", "derivaciones_de_mas"), ("Deriva de menos", "derivaciones_de_menos"),
              ("s router", "segundos_router_mediana"), ("s router p95", "segundos_router_p95"),
              ("McNemar p", lambda k: k["mcnemar_vs_haiku"]["p"] if k["mcnemar_vs_haiku"] else None)]
-    md = [f"## Consulta ({args.particion})", "", _tabla(sorted(consulta, key=lambda k: -k["tasa_correctas"]), col_c), "",
-          f"## Router ({args.particion})", "", _tabla(sorted(router, key=lambda k: -k["acierta_intencion"]), col_r), "",
+    md = [f"## Consulta ({sufijo})", "", _tabla(sorted(consulta, key=lambda k: -k["tasa_correctas"]), col_c), "",
+          f"## Router ({sufijo})", "", _tabla(sorted(router, key=lambda k: -k["acierta_intencion"]), col_r), "",
+          *(["Segundos y USD de los locales medidos en GPU: sirven para comparar calidad, no representan la VM.", ""]
+            if args.hardware == "gpu" else []),
           f"VM: US$ {args.usd_hora}/h (US$ {vm_mes:.0f}/mes). Equilibrio contra Haiku: {equilibrio} consultas por mes."]
-    (DIR / f"tablas-{args.particion}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (DIR / f"tablas-{sufijo}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
     return 0
 

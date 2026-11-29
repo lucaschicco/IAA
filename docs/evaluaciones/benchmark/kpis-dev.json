@@ -1,10 +1,85 @@
 {
  "particion": "dev",
+ "hardware_locales": "cpu",
  "usd_hora_vm": 0.1,
  "usd_mes_vm": 73.0,
  "consultas_mes_equilibrio_vs_haiku": 86799,
  "n_deben_derivar": 8,
  "consulta": [
+  {
+   "config": "haiku",
+   "variante": "prompt",
+   "extraer": "llm",
+   "parametros_b": null,
+   "n": 39,
+   "correctas": 23,
+   "tasa_correctas": 0.59,
+   "ic95": [
+    0.436,
+    0.744
+   ],
+   "correctas_con_busqueda": 23,
+   "n_con_busqueda": 29,
+   "responde_bien": 17,
+   "deriva_bien": 6,
+   "derivaciones_de_mas": 9,
+   "derivaciones_de_menos": 2,
+   "responde_mal": 5,
+   "errores": 0,
+   "segundos_mediana": 2.17,
+   "segundos_p95": 3.68,
+   "palabras_mediana": 54.0,
+   "usd_por_consulta": 0.0008410256410256411,
+   "usd_por_1000": 0.841,
+   "formato": {
+    "llamadas": 70,
+    "parsea": 1.0,
+    "valida": 1.0,
+    "cortadas": 0,
+    "caidas_500": 0
+   },
+   "juez": null,
+   "mcnemar_vs_haiku": null
+  },
+  {
+   "config": "haiku",
+   "variante": "prompt-reranker",
+   "extraer": "reranker",
+   "parametros_b": null,
+   "n": 39,
+   "correctas": 16,
+   "tasa_correctas": 0.41,
+   "ic95": [
+    0.256,
+    0.564
+   ],
+   "correctas_con_busqueda": 16,
+   "n_con_busqueda": 29,
+   "responde_bien": 8,
+   "deriva_bien": 8,
+   "derivaciones_de_mas": 17,
+   "derivaciones_de_menos": 0,
+   "responde_mal": 6,
+   "errores": 0,
+   "segundos_mediana": 1.62,
+   "segundos_p95": 3.86,
+   "palabras_mediana": 57.5,
+   "usd_por_consulta": 0.0001,
+   "usd_por_1000": 0.1,
+   "formato": {
+    "llamadas": 18,
+    "parsea": 1.0,
+    "valida": 1.0,
+    "cortadas": 0,
+    "caidas_500": 0
+   },
+   "juez": null,
+   "mcnemar_vs_haiku": {
+    "solo_haiku": 9,
+    "solo_modelo": 2,
+    "p": 0.0654
+   }
+  },
   {
    "config": "gemma3-270m",
    "variante": "forzada",
@@ -159,80 +234,6 @@
     "solo_haiku": 17,
     "solo_modelo": 2,
     "p": 0.0007
-   }
-  },
-  {
-   "config": "haiku",
-   "variante": "prompt",
-   "extraer": "llm",
-   "parametros_b": null,
-   "n": 39,
-   "correctas": 23,
-   "tasa_correctas": 0.59,
-   "ic95": [
-    0.436,
-    0.744
-   ],
-   "correctas_con_busqueda": 23,
-   "n_con_busqueda": 29,
-   "responde_bien": 17,
-   "deriva_bien": 6,
-   "derivaciones_de_mas": 9,
-   "derivaciones_de_menos": 2,
-   "responde_mal": 5,
-   "errores": 0,
-   "segundos_mediana": 2.17,
-   "segundos_p95": 3.68,
-   "palabras_mediana": 54.0,
-   "usd_por_consulta": 0.0008410256410256411,
-   "usd_por_1000": 0.841,
-   "formato": {
-    "llamadas": 70,
-    "parsea": 1.0,
-    "valida": 1.0,
-    "cortadas": 0,
-    "caidas_500": 0
-   },
-   "juez": null,
-   "mcnemar_vs_haiku": null
-  },
-  {
-   "config": "haiku",
-   "variante": "prompt-reranker",
-   "extraer": "reranker",
-   "parametros_b": null,
-   "n": 39,
-   "correctas": 16,
-   "tasa_correctas": 0.41,
-   "ic95": [
-    0.256,
-    0.564
-   ],
-   "correctas_con_busqueda": 16,
-   "n_con_busqueda": 29,
-   "responde_bien": 8,
-   "deriva_bien": 8,
-   "derivaciones_de_mas": 17,
-   "derivaciones_de_menos": 0,
-   "responde_mal": 6,
-   "errores": 0,
-   "segundos_mediana": 1.62,
-   "segundos_p95": 3.86,
-   "palabras_mediana": 57.5,
-   "usd_por_consulta": 0.0001,
-   "usd_por_1000": 0.1,
-   "formato": {
-    "llamadas": 18,
-    "parsea": 1.0,
-    "valida": 1.0,
-    "cortadas": 0,
-    "caidas_500": 0
-   },
-   "juez": null,
-   "mcnemar_vs_haiku": {
-    "solo_haiku": 9,
-    "solo_modelo": 2,
-    "p": 0.0654
    }
   },
   {
@@ -862,6 +863,34 @@
  ],
  "router": [
   {
+   "config": "haiku",
+   "variante": "prompt",
+   "parametros_b": null,
+   "n": 18,
+   "acierta_intencion": 17,
+   "ic95": [
+    0.833,
+    1.0
+   ],
+   "intencion_directos": "9/9",
+   "intencion_indirectos": "8/9",
+   "acierta_resultado": 17,
+   "derivaciones_de_mas": 1,
+   "derivaciones_de_menos": 0,
+   "segundos_router_mediana": 0.85,
+   "segundos_router_p95": 1.175,
+   "segundos_turno_mediana": 0.99,
+   "usd_por_mensaje": 0.00035150555555555556,
+   "formato": {
+    "llamadas": 24,
+    "parsea": 1.0,
+    "valida": 1.0,
+    "cortadas": 0,
+    "caidas_500": 0
+   },
+   "mcnemar_vs_haiku": null
+  },
+  {
    "config": "gemma3-270m",
    "variante": "forzada",
    "parametros_b": 0.27,
@@ -924,34 +953,6 @@
     "solo_modelo": 0,
     "p": 0.0
    }
-  },
-  {
-   "config": "haiku",
-   "variante": "prompt",
-   "parametros_b": null,
-   "n": 18,
-   "acierta_intencion": 17,
-   "ic95": [
-    0.833,
-    1.0
-   ],
-   "intencion_directos": "9/9",
-   "intencion_indirectos": "8/9",
-   "acierta_resultado": 17,
-   "derivaciones_de_mas": 1,
-   "derivaciones_de_menos": 0,
-   "segundos_router_mediana": 0.85,
-   "segundos_router_p95": 1.175,
-   "segundos_turno_mediana": 0.99,
-   "usd_por_mensaje": 0.00035150555555555556,
-   "formato": {
-    "llamadas": 24,
-    "parsea": 1.0,
-    "valida": 1.0,
-    "cortadas": 0,
-    "caidas_500": 0
-   },
-   "mcnemar_vs_haiku": null
   },
   {
    "config": "lfm2-350m",

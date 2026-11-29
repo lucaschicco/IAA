@@ -1,27 +1,37 @@
-# Benchmark de modelos: Haiku contra modelos chicos locales (resultados en dev, 29/11/2026)
+# Benchmark de modelos: Haiku contra modelos chicos locales (dev y test, 29/11/2026)
 
 Plan, hipótesis y regla de decisión: `2026-11-28-plan-benchmark-modelos.md`, fijado antes de correr.
 
 **Estado:**
-- Están completas la corrida A (base, en la partición dev) y la etapa de Haiku de la corrida B (DSPy).
+- Están completas la corrida A (base, en dev), la etapa de Haiku de la corrida B (DSPy) y la corrida C (test,
+  una vez por configuración). La sección "Test" tiene el resultado y la aplicación de la regla.
 - Faltan:
+  - el juez, que mide la redacción (la métrica "correcta" mide la fuente citada);
   - DSPy con los modelos locales;
-  - el juez;
-  - la corrida C (test, una vez por configuración);
   - la corrida D (latencia en la VM).
-
-  Todo lo que sigue es **dev**, y el umbral del reranker se ajustó en dev. Ninguna cifra de este archivo es la
-  final: la conclusión sale de test.
+- Salvo la sección "Test", lo que sigue es **dev**, en CPU, y el umbral del reranker se ajustó en dev.
 
 Datos de cada corrida:
 - en `benchmark/*.json`, uno por configuración;
 - los KPIs, en `benchmark/kpis-dev.json`;
 - las tablas, en `benchmark/tablas-dev.md`;
-- los gráficos, en `benchmark/graficos/`.
+- los gráficos, en `benchmark/graficos/`;
+- test y dev repetidos en GPU: los locales en `benchmark/gpu/`, Haiku en `benchmark/haiku-*-test.json`, y
+  `kpis-`, `tablas-` y `graficos/` con el sufijo `dev-gpu` o `test-gpu`.
 
 Se reproduce con `experimentos/benchmark/` (ver su `LEEME.md`).
 
 ## Resumen
+
+**Resultado en test**, con la regla del plan sobre los finalistas fijados en dev:
+
+- **Consulta: el finalista local pasa.** Qwen3 1.7B forzado con el cross-encoder acierta 15 de 39 contra 16 de 39
+  de Haiku (McNemar p = 1,0) y contesta 2 preguntas que debía derivar, contra 3 de Haiku. Falta confirmar la
+  latencia en la VM y la redacción con el juez.
+- **Router: sigue con Haiku.** El clasificador e5 baja de 17 a 14 de 18 en test, contra 17 de 18 de Haiku: pierde
+  17 puntos y la regla admite 5. Falla sobre todo en los mensajes indirectos (7 de 10, Haiku 10 de 10).
+
+Lo que sigue es lo que se vio en dev.
 
 1. **En CPU, ningún modelo de chat chico reemplaza a Haiku leyendo los documentos.**
    - Cuando el modelo tiene que leer las tres secciones (unos 3.400 tokens) y copiar citas literales, los de
@@ -216,17 +226,64 @@ quedaría inflado por la elección, igual que en dev.
 - Queda para una iteración siguiente: probar más citas en el cross-encoder (k de 2 a 5) y mejorar la búsqueda, que
   encuentra la sección correcta en 37 de las 62 preguntas con respuesta. Las dos cosas se ajustan en dev.
 
+## Test (corrida C, 29/11)
+
+- Corrió una vez por configuración, después de fijar los finalistas. Los modelos locales corrieron en la GPU de la
+  PC (RTX 4060 Ti, `docker-compose.gpu.yml`); Haiku, por la API. El clasificador del router, en CPU con ONNX
+  (`sin_chat/router/evaluar_onnx.py`, que reproduce el 17 de 18 de dev antes de correr test).
+- Antes, dev se repitió en GPU para que dev y test se midan igual. El finalista de consulta dio lo mismo que en
+  CPU (19 de 39). Otros se movieron 2 preguntas (LFM2 700M con reranker, de 17 a 15; LFM2 350M con reranker, de
+  16 a 18): CPU y GPU suman en distinto orden y a veces cambia un token. Con 39 preguntas eso es ruido.
+- En GPU solo vale la calidad. Los segundos y el costo de los locales de esas tablas no representan la VM.
+
+### Consulta (39 preguntas: 31 con respuesta y 8 que deben derivar)
+
+| Configuración | Dev | Test | IC 95 % test | Deriva de más | Deriva de menos | JSON válido | McNemar p |
+|---|---|---|---|---|---|---|---|
+| Haiku 5.5 | 23/39 | 16/39 | 26–56 % | 13 | 3 | 100 % | — |
+| Haiku 5.5 + reranker | 16/39 | 17/39 | 28–59 % | 17 | 1 | 100 % | 1,00 |
+| **Qwen3 1.7B forzada + reranker (finalista)** | 19/39 | **15/39** | 23–54 % | 14 | **2** | 100 % | **1,00** |
+| LFM2 700M forzada + reranker | 15/39 | 14/39 | 20–51 % | 19 | 2 | 100 % | 0,73 |
+| LFM2 350M forzada + reranker | 18/39 | 17/39 | 28–59 % | 18 | 1 | 96 % | 1,00 |
+
+Dev de los locales en GPU. Tabla completa en `benchmark/tablas-test-gpu.md`.
+
+| Regla del plan | Haiku | Finalista | Cumple |
+|---|---|---|---|
+| Correctas ≥ Haiku − 5 puntos, McNemar no en contra | 41 % | 38 % (−2,6), p = 1,0 | Sí |
+| Derivaciones de menos ≤ Haiku | 3 | 2 | Sí |
+| Fallas de formato ≤ 2 % | — | 0 % | Sí |
+| p95 ≤ 20 s en la VM | — | 9 s en la CPU simulada (dev) | Falta la VM |
+
+### Router (18 mensajes)
+
+| Configuración | Dev | Test | Directos | Indirectos | McNemar p |
+|---|---|---|---|---|---|
+| Haiku 5.5 | 17/18 | 17/18 | 7/8 | 10/10 | — |
+| **Clasificador e5 ONNX (finalista)** | 17/18 | **14/18** | 7/8 | 7/10 | 0,38 |
+| Qwen3 1.7B forzada | 12/18 | 13/18 | 7/8 | 6/10 | 0,22 |
+
+- El finalista no cumple el primer criterio: 78 % contra 94 % de Haiku, 17 puntos abajo. La tarea sigue con
+  Haiku. No se toma al segundo de test: la sección de finalistas lo descarta.
+- Es lo único que se entrenó, y es lo que más cayó de dev a test. En dev empataba con Haiku: sin test se habría
+  recomendado reemplazarlo.
+
+### Lecturas
+
+- **Todo bajó de dev a test, Haiku incluido** (de 23 a 16). Test tiene menos preguntas donde la búsqueda encuentra
+  la sección (24 contra 29), y las diferencias caen dentro de intervalos de unos 30 puntos de ancho.
+- **Haiku con el cross-encoder** saca 17 de 39 y contesta 1 pregunta que debía derivar, contra 16 y 3 de Haiku
+  solo, por US$ 0,12 cada 1.000 consultas en vez de 0,87. No era una pregunta del plan: queda como hipótesis para
+  la iteración siguiente.
+- **Lo que no dice:** 39 y 18 casos solo detectan diferencias grandes. "Sin diferencia significativa" no es
+  "iguales".
+
 ## Pendiente
 
 1. El juez (Sonnet a ciegas) sobre las respuestas de dev, y la planilla de 25 respuestas para puntuar a mano y
    medir cuánto coincide con el juez.
 2. DSPy con Qwen3 1.7B y LFM2 700M (+ reranker) en redactar y en el router.
-3. La corrida C en test, una vez:
-   - Haiku;
-   - Haiku con reranker;
-   - Qwen3 1.7B, LFM2 700M y LFM2 350M forzados con reranker;
-   - el clasificador del router;
-   - las variantes de DSPy que mejoren en dev.
+3. Las variantes de DSPy que mejoren en dev, una vez en test.
 4. La corrida D: latencia y RAM en la VM, o en esta PC con todo lo demás quieto si no hay acceso a la VM.
 5. El costo real de la VM por hora, para reemplazar el supuesto de US$ 0,10.
 6. La recomendación por tarea con la regla del plan, y el resumen en `docs/informe.md`.
