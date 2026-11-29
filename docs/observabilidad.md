@@ -24,6 +24,13 @@ cambia sola. Con MLflow prendido, cada corrida deja dos cosas en el experimento 
 | Consulta de reglamento (`consulta`, anidada en el turno) | método de búsqueda, k, origen, consorcio; secciones encontradas, si se verificó la cita o se derivó, tokens, costo y segundos | La pregunta; **el texto de las páginas recuperadas de los documentos**; la respuesta y la cita |
 | Ingesta de un PDF (`ingesta`) | método (texto, Tesseract o visión), tipo de documento, páginas, tokens, costo, segundos, cuántas entidades se extrajeron | **El texto de cada página** y lo que extrajo el modelo. Además el run sube como archivos `texto.md` y `extraccion.json`, con las personas, DNI, CUIT y teléfonos que tenga el documento |
 
+**Desde el 28/11, todo ese texto se guarda tapado** (opción B, ver "Decisión del grupo"): mails, CUIT,
+teléfonos, DNI, direcciones y nombres quedan como `[MAIL]`, `[CUIT]`, `[TELEFONO]`, `[DNI]`, `[DIRECCION]`
+y `[NOMBRE]`, y la identidad del turno como `[identidad]`. Lo hace `_tapar_span` (`observabilidad.py`)
+antes de que cada span salga hacia MLflow, así que el dato original nunca llega al servidor. Los archivos
+`texto.md` y `extraccion.json` del run de ingesta siguen completos, como decidió el grupo. Las trazas
+guardadas antes de ese cambio quedan como estaban hasta borrarlas (ver "Borrar las trazas viejas").
+
 Desde el 18/11, la traza de cada turno guarda también de qué conversación es (la "sesión" de MLflow) y
 el número interno del usuario, nunca su nombre ni su mail. Con eso MLflow junta todos los mensajes de una
 charla.
@@ -100,15 +107,38 @@ decisión y ya está hecho (20/11).
 3. Ingesta: `texto.md` y `extraccion.json` se siguen subiendo completos al run.
 4. Las trazas viejas con datos reales se borran, con un comando que corre cada integrante en su máquina.
 
-El cómo está en `docs/2026-11-27-spec-privacidad-trazas.md`, aprobada antes del código. Al 28/11 está
-hecha la parte 1: `tapar` reemplaza por patrón mails, CUIT, teléfonos, DNI, direcciones y nombres
-(`src/consorcio/datos_personales.py`). **Todavía no se aplica a las trazas**: falta la lista de nombres
-y direcciones conocidos (parte 2), conectarlo a MLflow (parte 3) y el comando para borrar (parte 4).
+El cómo está en `docs/2026-11-27-spec-privacidad-trazas.md`, aprobada antes del código, y quedó hecho
+el 28/11:
+
+- `src/consorcio/datos_personales.py` tapa por patrón y con los nombres y direcciones que ya están en
+  Postgres (`cargar_conocidos`: personas y domicilios de los documentos, direcciones, la dirección de
+  cada consorcio, propietarios de las liquidaciones y usuarios). La lista se relee cada 5 minutos.
+- `_tapar_span`, en `observabilidad.py`, lo aplica a la entrada y la salida de cada span: chat,
+  consulta, ingesta y evaluación. Si algo falla, el span se guarda con `[no se pudo tapar]`, nunca con
+  el texto original.
+- `make borrar-trazas` borra las trazas guardadas antes (ver abajo).
+
+La revisión que la administración cuelga de la traza (`registrar_revision`) no pasa por esa función,
+pero solo manda el veredicto y un motivo de una lista cerrada, sin texto libre.
+
+## Borrar las trazas viejas
+
+Cada integrante tiene su propio MLflow, así que cada uno lo corre en su máquina, una vez, después de
+actualizar el código:
+
+```bash
+make borrar-trazas HASTA=2026-11-30              # cuenta las trazas anteriores a esa fecha, sin borrar
+make borrar-trazas HASTA=2026-11-30 CONFIRMAR=1  # las borra y dice cuántas
+```
+
+La fecha se cuenta a las 00:00 UTC, que son las 21:00 del día anterior en Argentina. Para borrar todo
+lo que hay hasta ahora, conviene poner la fecha de pasado mañana. Solo borra trazas: los runs, sus
+métricas y sus archivos quedan.
 
 ## Lo que no se tapa
 
 Una regla automática no detecta todo. Los casos de esta sección se comprobaron el 28/11 corriendo
-`tapar` sobre cada ejemplo (parte 1, solo patrones).
+`tapar` sobre cada ejemplo, con los patrones; los nombres y direcciones conocidos se suman a eso.
 
 **Nadie avisa.** Lo que no se detecta queda en la traza como texto común, sin ninguna marca: no se
 entera quien escribió el mensaje, que no ve MLflow, ni quien mira la traza. Quien abra MLflow tiene que
@@ -118,17 +148,23 @@ suponer que puede haber algún nombre o dirección suelto.
 
 | Caso | Ejemplo | En la traza |
 |---|---|---|
-| Nombre sin una palabra como "Sra." o "vecino" delante | `le pregunté a Gómez`, `Juan Pérez llamó` | Igual. La parte 2 lo va a tapar si el nombre está en la base |
+| Nombre sin una palabra como "Sra." o "vecino" delante | `le pregunté a Gómez`, `Juan Pérez llamó` | Igual, salvo que el nombre esté en la base |
+| Nombre conocido escrito en otro orden | `Juana Pérez` cuando la liquidación dice `PEREZ JUANA` | Igual: se busca en el orden en que está guardado |
 | Nombre en minúscula | `la sra. ana pérez` | Igual |
 | Nombre de cinco palabras con mayúscula o más | `la Sra. María del Carmen Pérez López García` | `la Sra. [NOMBRE] García`: se tapan hasta cuatro y la quinta queda a la vista |
-| Dirección sin "calle", "av." o "domicilio en" delante | `Vivo en Mercedes 274` | Igual. La parte 2 la va a tapar si está en la base |
+| Dirección sin "calle", "av." o "domicilio en" delante | `Vivo en Mercedes 274` | Igual, salvo que la dirección esté en la base |
 | Mail escrito con palabras | `ana arroba gmail punto com` | Igual |
 | DNI con espacios | `DNI 12 345 678` | Igual |
 | Fecha de nacimiento | `nací el 12/03/1980` | Igual, a propósito: una regla para fechas taparía también vencimientos y fechas de actas |
 
-La spec suma dos más, que dependen de la parte 2: el apellido solo de un nombre conocido ("Pérez" si
-se conoce "Juan Pérez") y, en la ingesta, los nombres del documento que se está cargando, que todavía no
-están en la base. Además, `texto.md` y `extraccion.json` suben completos, como decidió el grupo.
+Tampoco se tapan, por cómo está hecho:
+
+- el apellido solo de un nombre conocido ("Pérez" si se conoce "Juan Pérez");
+- un nombre conocido de menos de 5 letras ("Ana"): taparía cada "Ana" del texto;
+- en la ingesta, los nombres del documento que se está cargando, que todavía no están en la base; un
+  documento nuevo tarda hasta 5 minutos en sumar sus nombres a la lista;
+- la identidad, si no va bajo la clave `identidad`;
+- `texto.md` y `extraccion.json`, que suben completos al run de ingesta, como decidió el grupo.
 
 **Tapa de más** (se pierde un dato que no era personal):
 
@@ -148,7 +184,7 @@ documento escrito solo, como `12345678`, pasaría sin tapar.
 
 ## Pendiente
 
-- Partes 2 a 4 de la spec, con tests contra MLflow real como los de `tests/test_observabilidad.py`. Que
-  `span_processors` también tapa las salidas y el resumen de la traza (la columna Input de la lista) se
-  verificó leyendo el código de la 3.18; falta el test que lo muestre (parte 3).
+- Correr en el Codespace los tests nuevos contra MLflow real (`tests/test_observabilidad.py`) y ver
+  en la web que la traza de un mensaje con un mail y un nombre inventados muestra `[MAIL]` y `[NOMBRE]`.
+- Que cada integrante borre sus trazas viejas (`make borrar-trazas`).
 - Usar MLflow como fuente de costo y latencia por tarea en el informe.

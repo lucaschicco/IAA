@@ -104,8 +104,8 @@ La lista detallada de tareas, con lo que encontró el QA y su prioridad, está e
 - [x] Carga de hasta 10 PDFs en segundo plano y consultas de la administración en `/consultar` (24/11)
 - [x] Prueba de punta a punta con un consorcio nuevo y Claude Haiku 5.5: 31 de 47 correctas y 0 incorrectas (25/11)
 - [ ] Juez automático y casos de prueba a partir de las revisiones
-- [ ] Tapar los datos personales en las trazas de MLflow (`docs/2026-11-27-spec-privacidad-trazas.md`): la función
-  que tapa por patrón está hecha (27/11); falta aplicarla a las trazas
+- [x] Datos personales tapados en las trazas de MLflow y comando para borrar las viejas
+  (`docs/2026-11-27-spec-privacidad-trazas.md`, 28/11). Falta que cada integrante borre las suyas
 
 **Cierre**
 - [ ] Correr la evaluación sobre el set de test
@@ -233,6 +233,7 @@ Los precios por millón de tokens, usados para el costo y el tope, están en `co
 | `make api` | API JSON del login en http://127.0.0.1:8002/docs |
 | `make bot` / `bot-logs` / `bot-down` | Telegram |
 | `make gasto` | Gasto del mes contra el tope |
+| `make borrar-trazas HASTA=AAAA-MM-DD [CONFIRMAR=1]` | Trazas de MLflow anteriores a esa fecha: sin `CONFIRMAR` solo las cuenta |
 | `make consultas [ORIGEN=...] [CONSORCIO=...] [N=20]` | Últimas consultas registradas |
 | `make consorcios` / `make asignar CHAT=... A=...` | Bases y chats de Telegram |
 | `make respaldar` / `make restaurar [DUMP=...]` | Volcado de Postgres en `datos/respaldo/` (ignorado por git) |
@@ -243,7 +244,8 @@ Los precios por millón de tokens, usados para el costo y el tope, están en `co
 ### CLI (`consorcio ...`, dentro de `app`)
 
 `ingestar`, `clasificar`, `evaluar-ocr`, `preguntar`, `expensas`, `evaluar-consultas`, `evaluar-agente`, `documentos`, `consorcios`,
-`administraciones`, `migrar`, `actualizar-base`, `consultas`, `gasto`, `sembrar-demo`, `dibujar-grafo` y `bot`.
+`administraciones`, `migrar`, `actualizar-base`, `consultas`, `gasto`, `borrar-trazas`, `sembrar-demo`, `dibujar-grafo`
+y `bot`.
 `consorcio <cmd> --help` muestra las opciones. Ejemplos:
 
 ```bash
@@ -529,10 +531,11 @@ aceptan en `http://127.0.0.1`, pero fuera de la máquina local hace falta HTTPS.
 
 ### Ver las trazas en MLflow
 
-MLflow guarda una traza por cada mensaje del chat, cada consulta y cada ingesta, con el texto de cada paso. Qué
-guarda, quién lo puede ver, la decisión de privacidad del grupo y lo que no se tapa están en
-[`docs/observabilidad.md`](docs/observabilidad.md). Lo levanta `docker compose up -d`, y se publica solo en la
-máquina local porque no pide usuario ni contraseña.
+MLflow guarda una traza por cada mensaje del chat, cada consulta y cada ingesta, con el texto de cada paso. Desde
+el 28/11 ese texto se guarda con los datos personales tapados (`[MAIL]`, `[DNI]`, `[NOMBRE]`…); las trazas
+anteriores se borran con `make borrar-trazas`. Qué guarda, quién lo puede ver, la decisión de privacidad del
+grupo y lo que no se tapa están en [`docs/observabilidad.md`](docs/observabilidad.md). Lo levanta
+`docker compose up -d`, y se publica solo en la máquina local porque no pide usuario ni contraseña.
 
 1. Abrir http://127.0.0.1:5000 y entrar a **Experiments → consorcio-ingesta → Traces**. Cada mensaje del chat es
    una traza; la columna **Session** dice de qué conversación es, y filtrar por esa sesión muestra la charla
