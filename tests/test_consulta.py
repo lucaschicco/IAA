@@ -221,3 +221,13 @@ def test_la_respuesta_puede_retomar_la_pregunta_y_hablar_de_las_citas():
     assert verificar_respuesta(respuesta, fuente, fuente, "¿A qué hora empezó la asamblea? ¿estaba convocada?")[0]
     # los números siguen teniendo que estar en las fuentes, aunque los diga la pregunta
     assert not verificar_respuesta("Empezó a las 20:15 en el hall.", fuente, fuente, "¿Empezó a las 20:15?")[0]
+
+
+def test_redactar_no_comenta_las_citas_ni_agrega_aclaraciones():
+    """Haiku agregaba frases sobre el estado de las citas ("son fragmentos", "no puedo confirmar") y aclaraciones
+    no pedidas; esas palabras no están en las fuentes y la cuota de palabras ajenas derivaba respuestas correctas
+    (test del agente y consultas en dev, 29/11). La regla 0.3.0 ("decí qué sí muestran") tiene que seguir."""
+    prompt = " ".join(cargar_skill("redactar", "consulta").split()).lower()
+    assert "decí qué sí muestran" in prompt
+    assert "no comentes cómo son las citas" in prompt
+    assert "aclaraciones o recomendaciones que el vecino no pidió" in prompt
