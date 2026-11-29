@@ -98,6 +98,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--sin-detalle", action="store_true")
     _args_modelo(p)
 
+    p = sub.add_parser("diagnosticar-agente", help="la causa de cada falla de una corrida de evaluar-agente en dev, sin modelo")
+    p.add_argument("archivo", nargs="?", help="JSON de la corrida; por defecto la última de dev en docs/evaluaciones")
+    p.add_argument("--router", choices=["modelo", "palabras"], default="modelo")
+    p.add_argument("--comparar", metavar="ANTERIOR", help="compara la corrida con ANTERIOR fila por fila (umbral del ciclo)")
+
     p = sub.add_parser("documentos", help="lista los documentos guardados en Postgres")
     p.add_argument("--desactivar", metavar="ID_O_NOMBRE", help="el buscador deja de usar ese documento (no se borra)")
     p.add_argument("--activar", metavar="ID_O_NOMBRE", help="vuelve a incluirlo en el buscador")
@@ -216,6 +221,31 @@ def main(argv: list[str] | None = None) -> int:
             for resumen in res["routers"].values():
                 resumen.pop("detalle", None)
         print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "diagnosticar-agente":
+        from .agente.diagnostico import (
+            DiagnosticoNoPermitido,
+            comparar,
+            corrida_mas_reciente,
+            diagnosticar,
+            guardar_informe,
+            leer_corrida,
+        )
+
+        try:
+            if args.comparar:
+                res = comparar(leer_corrida(args.comparar), leer_corrida(args.archivo or corrida_mas_reciente()), args.router)
+                print(json.dumps(res, ensure_ascii=False, indent=2))
+                return 0 if res["pasa"] else 1
+            diag = diagnosticar(leer_corrida(args.archivo or corrida_mas_reciente()), args.router)
+        except DiagnosticoNoPermitido as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        print(f"informe: {guardar_informe(diag)}", file=sys.stderr)  # stdout queda como JSON puro
+        print(json.dumps({k: v for k, v in diag.items() if k != "filas"}
+                         | {"filas": [{"id": f["id"], "categoria": f["categoria"]} for f in diag["filas"]]},
+                         ensure_ascii=False, indent=2))
         return 0
 
     if args.cmd == "documentos":
