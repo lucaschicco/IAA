@@ -219,3 +219,41 @@ def test_la_respuesta_puede_retomar_la_pregunta_y_hablar_de_las_citas():
     assert verificar_respuesta(respuesta, fuente, fuente, "¿A qué hora empezó la asamblea? ¿estaba convocada?")[0]
     # los números siguen teniendo que estar en las fuentes, aunque los diga la pregunta
     assert not verificar_respuesta("Empezó a las 20:15 en el hall.", fuente, fuente, "¿Empezó a las 20:15?")[0]
+
+
+def test_es_acierto_busca_la_clave_tambien_en_el_texto_de_la_seccion(monkeypatch):
+    """Pregunta 13 de dev: la sección correcta del acta del 3/12/2025 resume "12 D" y no "5C", pero su
+    página sí dice "5C". La clave se busca en título, resumen y texto; el archivo se sigue exigiendo."""
+    from consorcio.consulta import evaluar
+
+    pedidas = []
+
+    def paginas(documento_id, desde, hasta, consorcio_id):
+        pedidas.append((documento_id, desde, hasta, consorcio_id))
+        return [{"numero": 1, "texto": "196\n12\"D\" 5C Reparo Balcón.\nEnvío de carta documento"}]
+
+    monkeypatch.setattr(evaluar, "paginas_de", paginas)
+    esperado = {"documento": "ACTA MERCEDES 3-12-2025", "seccion_clave": "5c"}
+    seccion = {"nombre_archivo": "ACTA MERCEDES 3-12-2025_251204_181602.pdf", "documento_id": "c:acta",
+               "titulo": "Seguimiento de reparaciones y reclamos", "resumen": "Reparación de balcón en la unidad 12 D.",
+               "pagina_inicio": 1, "pagina_fin": 1}
+
+    assert evaluar.es_acierto(seccion, esperado, "c")
+    assert pedidas == [("c:acta", 1, 1, "c")]
+
+    # otro archivo con la clave en el texto: no es acierto, y ni siquiera se leen sus páginas
+    pedidas.clear()
+    otro = {**seccion, "nombre_archivo": "REGLAMENTO COCHERAS.pdf"}
+    assert not evaluar.es_acierto(otro, esperado, "c")
+    assert pedidas == []
+
+    # el archivo correcto sin la clave en ningún lado tampoco es acierto
+    monkeypatch.setattr(evaluar, "paginas_de", lambda *a: [{"numero": 1, "texto": "Convocatoria a asamblea"}])
+    assert not evaluar.es_acierto(seccion, esperado, "c")
+
+    # si la clave está en el título o el resumen no hace falta leer las páginas
+    def no_llamar(*a):
+        raise AssertionError("no debía leer páginas")
+
+    monkeypatch.setattr(evaluar, "paginas_de", no_llamar)
+    assert evaluar.es_acierto({**seccion, "resumen": "Carta documento a la 5C."}, esperado, "c")

@@ -24,7 +24,7 @@ from pathlib import Path
 
 from ..config import RAIZ_REPO, config
 from ..texto import normalizar
-from .buscador import buscar_secciones
+from .buscador import buscar_secciones, paginas_de
 
 log = logging.getLogger("consorcio.evaluar")
 
@@ -40,14 +40,28 @@ def leer_preguntas(ruta_csv: str, particion: str = "dev") -> list[dict]:
     return filas
 
 
-def es_acierto(resultado: dict, esperado: dict) -> bool:
+def es_acierto(resultado: dict, esperado: dict, consorcio_id: str | None = None) -> bool:
+    """Acierto = archivo esperado y `seccion_clave` en el título, el resumen o el texto de la sección
+    (sus páginas, las mismas que recibe el modelo para citar). Desde el 28/11 también se mira el
+    texto: el resumen de "Seguimiento de reparaciones y reclamos" del acta del 3/12/2025 dice "12 D"
+    y no "5C", aunque la página sí lo dice. Es un cambio de la medición, no del buscador."""
     # `documento` admite alternativas separadas por "|": el acta del 30/04/2026 transcribe los
     # artículos del reglamento de cocheras, así que cualquiera de los dos es una fuente válida
     archivo = normalizar(resultado["nombre_archivo"])
-    doc_ok = any(normalizar(d) in archivo for d in esperado["documento"].split("|") if d.strip())
+    if not any(normalizar(d) in archivo for d in esperado["documento"].split("|") if d.strip()):
+        return False
     clave = normalizar(esperado["seccion_clave"])
-    sec_ok = not clave or clave in normalizar(f"{resultado['titulo']} {resultado['resumen']}")
-    return doc_ok and sec_ok
+    if not clave or clave in normalizar(f"{resultado['titulo']} {resultado['resumen']}"):
+        return True
+    return clave in normalizar(texto_de_seccion(resultado, consorcio_id))
+
+
+def texto_de_seccion(resultado: dict, consorcio_id: str | None) -> str:
+    if not resultado.get("documento_id"):
+        return ""
+    paginas = paginas_de(resultado["documento_id"], resultado.get("pagina_inicio"), resultado.get("pagina_fin"),
+                         consorcio_id)
+    return " ".join(p["texto"] for p in paginas)
 
 
 def debe_derivar(q: dict) -> bool:
@@ -63,7 +77,7 @@ def evaluar_retrieval(preguntas: list[dict], k: int = 3, consorcio_id: str | Non
         mrr = 0.0
         for q in preguntas:
             res = buscar_secciones(q["pregunta"], k, m, consorcio_id)
-            rango = next((i for i, r in enumerate(res, start=1) if es_acierto(r, q)), None)
+            rango = next((i for i, r in enumerate(res, start=1) if es_acierto(r, q, consorcio_id)), None)
             if rango:
                 aciertos += 1
                 mrr += 1 / rango
@@ -89,8 +103,9 @@ def evaluar_generacion(
                 "id": q["id"], "pregunta": q["pregunta"], "derivada": final.get("derivada"),
                 "verificada": final.get("verificada"), "motivo": final.get("motivo"),
                 "debe_derivar": debe_derivar(q),
-                "fuente_correcta": es_acierto(fuente, q) if fuente else False,
-                "correcta": bool(final.get("derivada")) if debe_derivar(q) else (es_acierto(fuente, q) if fuente else False),
+                "fuente_correcta": es_acierto(fuente, q, consorcio_id) if fuente else False,
+                "correcta": bool(final.get("derivada")) if debe_derivar(q) else (
+                    es_acierto(fuente, q, consorcio_id) if fuente else False),
                 "respuesta": (final.get("respuesta") or {}).get("respuesta"),
                 "cita": (final.get("respuesta") or {}).get("cita"),
                 "respuesta_esperada": q.get("respuesta_esperada"),
