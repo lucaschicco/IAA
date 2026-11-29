@@ -5,7 +5,11 @@ de quien lo quiera (no se commitea), así no se les impone a los demás integran
 
 Siempre:
 - `git push`, y `git merge` o `git rebase` sobre `main`.
-- Tocar `.claude/sin-bloqueos`: lo crea o lo borra una persona, desde su terminal.
+- Tocar `.claude/sin-bloqueos` o `.claude/presupuesto.json`: los crea, cambia o borra una persona.
+- Presupuesto: si existe `.claude/presupuesto.json` (`{"tope_usd": 0.5, "desde": "2026-11-29 22:40+00",
+  "reserva_usd": 0.05}`), un comando que puede llamar a un modelo pasa solo si el gasto de `gastos_modelo`
+  desde `desde`, más la reserva de una corrida, no supera el tope. Si no se puede medir el gasto, frena. No
+  lo apaga `.claude/sin-bloqueos`. Mide antes de correr: una corrida que se pasa en el medio no se corta.
 
 Bloqueos del ciclo, prendidos salvo que exista `.claude/sin-bloqueos`:
 - correr test (`--test-final`, `TEST_FINAL`, `--particion test`, `PARTICION=test`);
@@ -21,11 +25,13 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent.parent
 SIN_BLOQUEOS = ".claude/sin-bloqueos"
+PRESUPUESTO = ".claude/presupuesto.json"
 MODO = ".claude/ciclo-dev.modo"
 SET_AGENTE = "datos/evaluacion/mensajes_agente.csv"
 PROTEGIDOS = ("datos/evaluacion/", "src/consorcio/agente/evaluar.py", ".env")
@@ -43,6 +49,15 @@ ESCRIBE_PROTEGIDO = re.compile("|".join(
     for e in _ESCRITURAS))
 TOCA_SIN_BLOQUEOS = re.compile(r"(?:\btouch\s+|\brm\s+(?:-\w+\s+)*|>>?\s*|\btee\s+(?:-a\s+)?|\b(?:mv|cp|ln)\s+(?:-\w+\s+)*(?:\S+\s+)?)"
                                r"\S*sin-bloqueos\b")
+TOCA_PRESUPUESTO = re.compile(r"(?:\btouch\s+|\brm\s+(?:-\w+\s+)*|>>?\s*|\btee\s+(?:-a\s+)?|\bsed\s+-i\b[^|;&]*?\s"
+                              r"|\b(?:mv|cp|ln)\s+(?:-\w+\s+)*(?:\S+\s+)?)\S*presupuesto\.json\b")
+# Comandos que pueden llamar a un modelo. `diagnosticar-agente`, `expensas` y `evaluar-consultas` sin modelo no.
+LLAMA_A_UN_MODELO = re.compile(
+    r"\bconsorcio\s+(?:evaluar-agente|ingestar|preguntar|bot)\b"
+    r"|\bconsorcio\s+evaluar-consultas\b.*--con-modelo"
+    r"|\bmake\s+(?:evaluar-agente|ingestar|preguntar|bot|web)\b"
+    r"|\bmake\s+evaluar-consultas\b.*\bCON_MODELO="
+    r"|\buvicorn\b.*consorcio\.web")
 EDITAN = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 
 
@@ -75,6 +90,38 @@ def _segmentos(comando: str) -> list[str]:
     return [s.strip() for s in re.split(r"&&|\|\||;|\||\n", comando) if s.strip()]
 
 
+def gasto_desde(desde: str, raiz: Path) -> float:
+    """USD de `gastos_modelo` desde `desde`, leídos de Postgres por Compose. Si falla, lanza la excepción."""
+    consulta = f"select coalesce(sum(costo_usd), 0) from gastos_modelo where creado_en >= {_literal(desde)}"
+    salida = subprocess.run(
+        ["docker", "compose", "-p", "iaa", "exec", "-T", "postgres", "psql", "-U", "consorcio", "-d", "consorcio",
+         "-tAc", consulta], cwd=raiz, capture_output=True, text=True, timeout=30, check=True).stdout
+    return float(salida.strip())
+
+
+def _literal(texto: str) -> str:
+    if not re.fullmatch(r"[0-9: +\-T.]+", texto):
+        raise ValueError(f"fecha inválida en {PRESUPUESTO}: {texto!r}")
+    return f"'{texto}'"
+
+
+def _excede_presupuesto(raiz: Path) -> str | None:
+    archivo = raiz / PRESUPUESTO
+    if not archivo.exists():
+        return None
+    try:
+        conf = json.loads(archivo.read_text(encoding="utf-8"))
+        tope, desde = float(conf["tope_usd"]), str(conf["desde"])
+        reserva = float(conf.get("reserva_usd", 0.05))
+        gasto = gasto_desde(desde, raiz)
+    except Exception as e:  # sin medir no se gasta
+        return f"No pude medir el gasto contra {PRESUPUESTO} ({type(e).__name__}: {e}). Frena hasta que se pueda."
+    if gasto + reserva > tope:
+        return (f"Presupuesto: van {gasto:.4f} USD desde {desde}; con la reserva de {reserva:.2f} se pasaría del "
+                f"tope de {tope:.2f}. Lo sube o lo cierra una persona en {PRESUPUESTO}.")
+    return None
+
+
 def decidir(entrada: dict, raiz: Path = RAIZ) -> str | None:
     """El motivo para frenar la herramienta, o None si puede seguir."""
     herramienta = entrada.get("tool_name", "")
@@ -92,6 +139,12 @@ def decidir(entrada: dict, raiz: Path = RAIZ) -> str | None:
                 return "Nada de merge ni rebase sobre main desde el ciclo."
             if TOCA_SIN_BLOQUEOS.search(seg):
                 return f"{SIN_BLOQUEOS} lo crea o lo borra una persona, desde su terminal."
+            if TOCA_PRESUPUESTO.search(seg):
+                return f"{PRESUPUESTO} lo crea o lo cambia una persona, desde su terminal."
+            if LLAMA_A_UN_MODELO.search(seg):
+                motivo = _excede_presupuesto(raiz)
+                if motivo:
+                    return motivo
             if libre:
                 continue
             if CORRER_TEST.search(seg):
@@ -108,6 +161,8 @@ def decidir(entrada: dict, raiz: Path = RAIZ) -> str | None:
     rel = _relativa(ruta, cwd, raiz) if ruta else ""
     if herramienta in EDITAN and rel == SIN_BLOQUEOS:
         return f"{SIN_BLOQUEOS} lo crea o lo borra una persona, desde su terminal."
+    if herramienta in EDITAN and rel == PRESUPUESTO:
+        return f"{PRESUPUESTO} lo crea o lo cambia una persona, desde su terminal."
     if libre:
         return None
     if herramienta in ("Read", "Grep") and (rel == SET_AGENTE or CORRIDA_TEST.search(rel)):
