@@ -711,6 +711,7 @@ def _mlflow_de_mentira() -> tuple[SimpleNamespace, list[bool]]:
         end_run=lambda status=None: activos.pop(), get_active_trace_id=lambda: "traza-1",
         get_last_active_trace_id=lambda thread_local=False: "traza-anterior",
         update_current_trace=lambda **k: actualizaciones.append(k), actualizaciones=actualizaciones,
+        tracing=SimpleNamespace(configure=nada),  # donde `_configurar` registra el tapado de datos personales
     ), anidados
 
 
