@@ -184,7 +184,5 @@ documento escrito solo, como `12345678`, pasaría sin tapar.
 
 ## Pendiente
 
-- Correr en el Codespace los tests nuevos contra MLflow real (`tests/test_observabilidad.py`) y ver
-  en la web que la traza de un mensaje con un mail y un nombre inventados muestra `[MAIL]` y `[NOMBRE]`.
-- Que cada integrante borre sus trazas viejas (`make borrar-trazas`).
+- Que cada integrante borre sus trazas viejas (`make borrar-trazas`). Jess borró las suyas el 28/11.
 - Usar MLflow como fuente de costo y latencia por tarea en el informe.
