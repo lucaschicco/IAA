@@ -39,6 +39,12 @@ escribe y se aprueba antes del código; los tests de la sección "Casos" son la 
 enteras, y solo los de 5 letras o más. Se leen de Postgres y se guardan 5 minutos en memoria; si
 Postgres no contesta, se sigue con la última lista leída y con los patrones.
 
+Sumado al implementar (28/11): también la calle con el número de cada fila de `direcciones` y
+`consorcios.direccion`, porque una dirección como "Mercedes 274" suele aparecer sola, sin el resto del
+texto guardado. Lo que va entre paréntesis no cuenta: "Ana Administradora (demo)" tapa "Ana
+Administradora". Si Postgres no contesta, no se vuelve a intentar hasta 5 minutos después, para que una
+base caída no demore cada span.
+
 ## Qué cambia
 
 1. **`src/consorcio/datos_personales.py`** (nuevo):
