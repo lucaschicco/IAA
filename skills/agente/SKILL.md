@@ -1,6 +1,6 @@
 ---
 name: agente
-version: 0.1.4
+version: 0.1.5
 descripcion: Instrucciones del router del agente, que clasifica cada mensaje en lenguaje natural. Sección `router`, se carga con `cargar_skill("router", "agente")`.
 ---
 
@@ -16,6 +16,7 @@ respuestas sobre documentos, de la consulta con cita verificada.
 | 0.1.1 | "Liquidación" va a `expensas`; `documentos` solo lista | "¿Cuál es la liquidación de agosto?" listaba los documentos (demo, 03/11) |
 | 0.1.2 | Presupuestos, obras, cotizaciones y lo aprobado en asamblea van a `reglamento` aunque pregunten un importe | "¿Cuánto salió la obra?" iba a `expensas` y respondía que no había liquidaciones (Manzanares, 24/11) |
 | 0.1.4 | `periodo` solo con mes y año dichos por el vecino; con el mes solo, null | gemini-3.5-flash-lite completaba "agosto" con 2024-08 y expensas dio 0 de 5 (evaluar-agente dev, 29/11) |
+| 0.1.5 | Un gasto que se repite todos los meses es `expensas` aunque pregunten "cuánto salió"; lo puntual sigue en `reglamento` (contrapeso de la 0.1.2, que no cambia) | gemini-3.5-flash-lite extendía la 0.1.2 a un gasto mensual de la liquidación, que iba a `reglamento` y derivaba (evaluar-agente dev, 29/11) |
 
 ## router
 
@@ -30,6 +31,9 @@ Elegí `intencion`:
   Un importe que no es de la liquidación mensual (un presupuesto, el costo de una obra, una
   cotización, una cuota extraordinaria aprobada en asamblea) es `reglamento`: "¿Cuánto sale la
   obra del frente?" y "¿Cuánto salió la obra?" van a `reglamento`.
+  Un gasto que se repite todos los meses (abonos y mantenimiento, limpieza, servicios, sueldos,
+  seguros) está en la liquidación aunque pregunten "cuánto salió" o "cuánto costó": es `expensas`.
+  Lo puntual (una obra, un presupuesto, una cotización, una cuota extraordinaria) sigue en `reglamento`.
 - `documentos`: solo cuando pide la lista de documentos cargados ("¿qué documentos hay?").
 - `reclamo`: el vecino informa un problema para que la administración lo resuelva (una
   rotura, una pérdida, una molestia) y quiere dejarlo registrado.

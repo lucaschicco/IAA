@@ -988,3 +988,16 @@ def test_expensas_sin_datos_ni_documentos_no_crea_solicitud(monkeypatch):
                         lambda *a, **k: CitasExtraidas(puede_responder=False, falta="no está"))
     r = atender("¿cuánto salió la obra en enero de 2031?", yo(), None, "web")
     assert r["resultado"] == "sin_datos" and r["solicitud_id"] is None and contar(Solicitud) == 0
+
+
+def test_el_router_separa_gasto_recurrente_de_obra():
+    """La regla 0.1.2 manda a reglamento "cuánto salió la obra"; sin un contrapeso, el modelo la extendía a gastos
+    mensuales de la liquidación, que derivaban (evaluar-agente dev, 29/11). Las dos reglas tienen que estar juntas."""
+    from consorcio.ingesta.skill import cargar_skill
+
+    prompt = " ".join(cargar_skill("router", "agente").split()).lower()
+    assert '"¿cuánto salió la obra?" van a `reglamento`' in prompt  # la 0.1.2 sigue
+    recurrente = prompt.split("se repite todos los meses", 1)
+    assert len(recurrente) == 2, "falta la regla de los gastos que se repiten todos los meses"
+    regla = recurrente[1][:400]
+    assert "es `expensas`" in regla and "cuánto salió" in regla and "sigue en `reglamento`" in regla
