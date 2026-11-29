@@ -105,7 +105,7 @@ La lista detallada de tareas, con lo que encontró el QA y su prioridad, está e
 - [x] Prueba de punta a punta con un consorcio nuevo y Claude Haiku 5.5: 31 de 47 correctas y 0 incorrectas (25/11)
 - [ ] Juez automático y casos de prueba a partir de las revisiones
 - [x] Datos personales tapados en las trazas de MLflow y comando para borrar las viejas
-  (`docs/2026-11-27-spec-privacidad-trazas.md`, 28/11). Falta que cada integrante borre las suyas
+  (`docs/2026-11-27-spec-privacidad-trazas.md`, 28/11). Cada integrante borra sus trazas viejas cuando lo decida
 
 **Cierre**
 - [ ] Correr la evaluación sobre el set de test
