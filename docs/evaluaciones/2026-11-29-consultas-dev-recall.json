@@ -1,0 +1,265 @@
+{
+  "archivo": "preguntas.csv",
+  "particion": "dev",
+  "n": 13,
+  "consorcio": "mercedes-274",
+  "retrieval": {
+    "k": 3,
+    "por_metodo": {
+      "tsvector": {
+        "recall_at_k": 0.75,
+        "mrr": 0.708,
+        "aciertos": 9,
+        "n": 12
+      },
+      "palabras": {
+        "recall_at_k": 0.75,
+        "mrr": 0.653,
+        "aciertos": 9,
+        "n": 12
+      }
+    },
+    "detalle": [
+      {
+        "id": "1",
+        "metodo": "tsvector",
+        "rango": null,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Convalidación Reglamento de cochera",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO QUINTO: DESTINO DE LAS UNIDADES UNO y CIE",
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Objeto, Destino y"
+        ]
+      },
+      {
+        "id": "3",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Uso, Circulación ",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 5 – Circulación",
+          "ACTA MERCEDES 30-04-26_260430_ · Convalidación Reglamento de cochera"
+        ]
+      },
+      {
+        "id": "5",
+        "metodo": "tsvector",
+        "rango": null,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Convalidación Reglamento de cochera",
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Objeto, Destino y",
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Uso, Circulación "
+        ]
+      },
+      {
+        "id": "7",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Artículo 8 – Responsabilidad",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 8 – Responsabilidad",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 1 SUELDOS"
+        ]
+      },
+      {
+        "id": "9",
+        "metodo": "tsvector",
+        "rango": 2,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Altas y Bajas Consejo de Propietarios",
+          "ACTA_MERCEDES_25-7-2024.pdf · 6.) Altas y bajas Consejo de Propietarios",
+          "CONVOCATORIA_ASAMBLEA MERCEDES · DESIGNACIÓN DE DOS PROPIETARIOS PARA REFRENDAR EL "
+        ]
+      },
+      {
+        "id": "11",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "ACTA mercedes 05-05-25.pdf · Cambio de Entidad Bancaria",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 1 SUELDOS",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · CAPITULO I - ARTICULO PRIMERO - CONSORCIO DE PROPI"
+        ]
+      },
+      {
+        "id": "13",
+        "metodo": "tsvector",
+        "rango": null,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Artículo 12 – Sanciones",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 12 – Sanciones",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO TERCERO - SECTORES DE PROPIEDAD EXCLUSIVA"
+        ]
+      },
+      {
+        "id": "15",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "CONVOCATORIA_ASAMBLEA MERCEDES · DESIGNACIÓN DE PRESIDENTE Y SECRETARIO DE ACTAS DE",
+          "CONVOCATORIA_ASAMBLEA MERCEDES · CONVOCATORIA ASAMBLEA ORDINARIA",
+          "ACTA MERCEDES 3-12-2025_251204 · ORDEN DEL DÍA"
+        ]
+      },
+      {
+        "id": "17",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 1 SUELDOS",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 6 GASTOS BANCARIOS",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 7 GASTOS DE LIMPIEZA"
+        ]
+      },
+      {
+        "id": "21",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO VIGESIMO",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO VIGESIMO SEXTO",
+          "ACTA MERCEDES 30-04-26_260430_ · Agenda de trabajo y Expensas Extraordinarias"
+        ]
+      },
+      {
+        "id": "23",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO SEXTO",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 4 – Uso del espacio",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 5 – Circulación"
+        ]
+      },
+      {
+        "id": "25",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO DE COPROPIEDAD_10-0 · Fondo de reserva",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 1 SUELDOS",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · CAPITULO I - ARTICULO PRIMERO - CONSORCIO DE PROPI"
+        ]
+      },
+      {
+        "id": "1",
+        "metodo": "palabras",
+        "rango": null,
+        "recuperadas": [
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 10 – Seguridad",
+          "ACTA MERCEDES 30-04-26_260430_ · Convalidación Reglamento de cochera",
+          "ACTA MERCEDES 30-04-26_260430_ · Punto sobre los encargados y sus obligaciones"
+        ]
+      },
+      {
+        "id": "3",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Uso, Circulación ",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 5 – Circulación",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 4 – Uso del espacio"
+        ]
+      },
+      {
+        "id": "5",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 12 – Sanciones",
+          "ACTA MERCEDES 30-04-26_260430_ · Convalidación Reglamento de cochera",
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Objeto, Destino y"
+        ]
+      },
+      {
+        "id": "7",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 8 – Responsabilidad",
+          "ACTA MERCEDES 30-04-26_260430_ · Artículo 8 – Responsabilidad",
+          "ACTA MERCEDES 30-04-26_260430_ · Artículo 9 – Uso por terceros"
+        ]
+      },
+      {
+        "id": "9",
+        "metodo": "palabras",
+        "rango": 3,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Altas y Bajas Consejo de Propietarios",
+          "ACTA mercedes 05-05-25.pdf · Validación y Designación de Autoridades",
+          "ACTA_MERCEDES_25-7-2024.pdf · 6.) Altas y bajas Consejo de Propietarios"
+        ]
+      },
+      {
+        "id": "11",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "ACTA mercedes 05-05-25.pdf · Cambio de Entidad Bancaria",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO UNDECIMO",
+          "ACTA MERCEDES 30-04-26_260430_ · Orden del Día: Validez, Autoridades y Rendición de"
+        ]
+      },
+      {
+        "id": "13",
+        "metodo": "palabras",
+        "rango": null,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Artículo 12 – Sanciones",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 12 – Sanciones",
+          "ACTA_MERCEDES_25-7-2024.pdf · 3.) Rendición de cuentas - Informe de gestión - Re"
+        ]
+      },
+      {
+        "id": "15",
+        "metodo": "palabras",
+        "rango": null,
+        "recuperadas": [
+          "CONVOCATORIA_ASAMBLEA MERCEDES · CONVOCATORIA ASAMBLEA ORDINARIA",
+          "ACTA MERCEDES 3-12-2025_251204 · ORDEN DEL DÍA",
+          "ACTA MERCEDES 30-04-26_260430_ · Orden del Día: Validez, Autoridades y Rendición de"
+        ]
+      },
+      {
+        "id": "17",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 1 SUELDOS",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 4 MANTENIMIENTO DE PARTES",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 6 GASTOS BANCARIOS"
+        ]
+      },
+      {
+        "id": "21",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO VIGESIMO",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO VIGESIMO SEXTO",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO DECIMO NOVENO"
+        ]
+      },
+      {
+        "id": "23",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO SEXTO",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 4 – Uso del espacio",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 5 – Circulación"
+        ]
+      },
+      {
+        "id": "25",
+        "metodo": "palabras",
+        "rango": 2,
+        "recuperadas": [
+          "ACTA mercedes 05-05-25.pdf · Cambio de Entidad Bancaria",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · CAPITULO V.-CARGAS COMUNES Y CONTRIBUCION A LAS MI",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · Fondo de reserva"
+        ]
+      }
+    ]
+  }
+}
