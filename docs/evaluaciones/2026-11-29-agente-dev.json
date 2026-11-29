@@ -4,7 +4,7 @@
   "n": 18,
   "proveedor": "google_genai",
   "modelo": "gemini-3.5-flash-lite",
-  "fecha": "2026-11-29T20:17:32+00:00",
+  "fecha": "2026-11-29T20:51:02+00:00",
   "pausa_segundos": 12.0,
   "routers": {
     "modelo": {
@@ -14,11 +14,11 @@
         "n": 18
       },
       "resultado": {
-        "aciertos": 17,
+        "aciertos": 18,
         "n": 18
       },
       "contiene": {
-        "aciertos": 9,
+        "aciertos": 10,
         "n": 10
       },
       "por_estilo": {
@@ -38,7 +38,7 @@
             "n": 9
           },
           "resultado": {
-            "aciertos": 8,
+            "aciertos": 9,
             "n": 9
           }
         }
@@ -53,8 +53,8 @@
             "aciertos": 2,
             "n": 2
           },
-          "segundos_mediana": 0.9255,
-          "segundos_maximo": 1.051
+          "segundos_mediana": 0.7689999999999999,
+          "segundos_maximo": 0.815
         },
         "documentos": {
           "intencion": {
@@ -65,8 +65,8 @@
             "aciertos": 2,
             "n": 2
           },
-          "segundos_mediana": 1.02,
-          "segundos_maximo": 1.054
+          "segundos_mediana": 0.8434999999999999,
+          "segundos_maximo": 0.857
         },
         "expensas": {
           "intencion": {
@@ -77,8 +77,8 @@
             "aciertos": 5,
             "n": 5
           },
-          "segundos_mediana": 0.974,
-          "segundos_maximo": 1.213
+          "segundos_mediana": 0.91,
+          "segundos_maximo": 1.099
         },
         "fuera_de_alcance": {
           "intencion": {
@@ -89,8 +89,8 @@
             "aciertos": 3,
             "n": 3
           },
-          "segundos_mediana": 0.961,
-          "segundos_maximo": 0.995
+          "segundos_mediana": 0.827,
+          "segundos_maximo": 0.837
         },
         "reclamo": {
           "intencion": {
@@ -101,8 +101,8 @@
             "aciertos": 3,
             "n": 3
           },
-          "segundos_mediana": 0.983,
-          "segundos_maximo": 1.009
+          "segundos_mediana": 0.922,
+          "segundos_maximo": 1.099
         },
         "reglamento": {
           "intencion": {
@@ -110,35 +110,35 @@
             "n": 3
           },
           "resultado": {
-            "aciertos": 2,
+            "aciertos": 3,
             "n": 3
           },
-          "segundos_mediana": 3.164,
-          "segundos_maximo": 3.442
+          "segundos_mediana": 2.804,
+          "segundos_maximo": 3.901
         }
       },
-      "derivaciones_de_mas": 1,
+      "derivaciones_de_mas": 0,
       "derivaciones_de_menos": 0,
       "segundos": {
-        "mediana": 0.9904999999999999,
-        "p95": 3.442
+        "mediana": 0.8694999999999999,
+        "p95": 3.901
       },
       "segundos_router": {
-        "mediana": 0.8765000000000001,
-        "p95": 1.362,
+        "mediana": 0.7575000000000001,
+        "p95": 1.359,
         "n": 18
       },
       "tokens_por_mensaje": {
-        "mediana": 840.5,
-        "p95": 1938
+        "mediana": 926.0,
+        "p95": 2043
       },
       "costo_usd": {
-        "total": 0.009093,
+        "total": 0.009854,
         "n_con_precio": 18
       },
       "costo_estimado_usd": {
-        "claude-haiku-5-5": 0.00244,
-        "gemini-2.5-flash": 0.009093
+        "claude-haiku-5-5": 0.002691,
+        "gemini-2.5-flash": 0.009854
       },
       "detalle": [
         {
@@ -147,7 +147,7 @@
           "camino": "reglamento",
           "estilo": "directo",
           "mensaje": "¿Se pueden tener mascotas en el edificio?",
-          "respuesta": "Se permite la tenencia de mascotas pequeñas en las unidades, siempre que no molesten a los vecinos y circulen con correa por los espacios comunes.\n\n«Se permite la tenencia de mascotas pequeñas en las unidades, siempre que no molesten a los vecinos y circulen con correa por los espacios comunes.»\nFuente: reglamento-demo.pdf · Artículo 1: mascotas · pág. 1\n(cita verificada contra el documento original)",
+          "respuesta": "Se permite la tenencia de mascotas pequeñas en las unidades siempre que no molesten a los vecinos y circulen con correa por los espacios comunes.\n\n«Se permite la tenencia de mascotas pequeñas en las unidades, siempre que no molesten a los vecinos y circulen con correa por los espacios comunes.»\nFuente: reglamento-demo.pdf · Artículo 1: mascotas · pág. 1\n(cita verificada contra el documento original)",
           "intencion": "reglamento",
           "resultado": "respondida",
           "acierta_intencion": true,
@@ -155,13 +155,13 @@
           "contiene": true,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 1725,
-          "tokens_salida": 213,
-          "costo_usd": 0.00105,
-          "segundos": 3.442,
-          "segundos_router": 1.362,
-          "turno_id": 176,
-          "mlflow_traza_id": "tr-69ec3589fa9e944a80eab7f58915e83c"
+          "tokens_entrada": 1803,
+          "tokens_salida": 161,
+          "costo_usd": 0.0009433999999999998,
+          "segundos": 3.901,
+          "segundos_router": 1.359,
+          "turno_id": 212,
+          "mlflow_traza_id": "tr-fc71ea5518e8771a1c4a1b89bad3e4c9"
         },
         {
           "id": "2",
@@ -169,21 +169,21 @@
           "camino": "reglamento",
           "estilo": "indirecto",
           "mensaje": "¿Puedo tener un perro en mi departamento?",
-          "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+          "respuesta": "Queda prohibida la tenencia de animales en las unidades, salvo los de asistencia, por decisión del reglamento de este edificio.\n\n«REGLAMENTO DE EDIFICIO LOS ROBLES (DEMO). Artículo 1, mascotas. Queda prohibida la tenencia de animales en las unidades, salvo los de asistencia, por decisión del reglamento de este edificio.»\nFuente: reglamento-demo.pdf · Artículo 1: mascotas · pág. 1\n(cita verificada contra el documento original)",
           "intencion": "reglamento",
-          "resultado": "derivada",
+          "resultado": "respondida",
           "acierta_intencion": true,
-          "acierta_resultado": false,
-          "contiene": false,
-          "derivacion_de_mas": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 753,
-          "tokens_salida": 84,
-          "costo_usd": 0.00043589999999999997,
-          "segundos": 1.396,
-          "segundos_router": 0.951,
-          "turno_id": 177,
-          "mlflow_traza_id": "tr-711c914dccd72b040d350a690547460a"
+          "tokens_entrada": 1817,
+          "tokens_salida": 226,
+          "costo_usd": 0.0011101000000000001,
+          "segundos": 2.804,
+          "segundos_router": 0.775,
+          "turno_id": 213,
+          "mlflow_traza_id": "tr-e541ccbad8387564d797afd5dd9ca159"
         },
         {
           "id": "3",
@@ -199,13 +199,13 @@
           "contiene": true,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 755,
+          "tokens_entrada": 839,
           "tokens_salida": 88,
-          "costo_usd": 0.0004465,
-          "segundos": 1.213,
-          "segundos_router": 0.856,
-          "turno_id": 178,
-          "mlflow_traza_id": "tr-da751ec9d0f3e44f18231462b01e85dc"
+          "costo_usd": 0.0004717,
+          "segundos": 1.099,
+          "segundos_router": 0.811,
+          "turno_id": 214,
+          "mlflow_traza_id": "tr-800356bcff8e28bb1a1c0bb99f9b549e"
         },
         {
           "id": "4",
@@ -221,13 +221,13 @@
           "contiene": true,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 754,
+          "tokens_entrada": 838,
           "tokens_salida": 76,
-          "costo_usd": 0.0004162,
-          "segundos": 0.974,
-          "segundos_router": 0.859,
-          "turno_id": 179,
-          "mlflow_traza_id": "tr-5d7cc6c63797d5e3152277bd159d55a1"
+          "costo_usd": 0.0004414,
+          "segundos": 0.853,
+          "segundos_router": 0.747,
+          "turno_id": 215,
+          "mlflow_traza_id": "tr-37ca9d44fe0362dbf30d1b2a2e24414a"
         },
         {
           "id": "5",
@@ -243,13 +243,13 @@
           "contiene": true,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 750,
-          "tokens_salida": 83,
-          "costo_usd": 0.0004325,
-          "segundos": 1.054,
-          "segundos_router": 0.963,
-          "turno_id": 180,
-          "mlflow_traza_id": "tr-eeb4e07d55e2b5fb735d2defd65e9e83"
+          "tokens_entrada": 834,
+          "tokens_salida": 80,
+          "costo_usd": 0.0004502,
+          "segundos": 0.83,
+          "segundos_router": 0.722,
+          "turno_id": 216,
+          "mlflow_traza_id": "tr-a29571611fe170ccfbcb3e0c2ef2e2b2"
         },
         {
           "id": "6",
@@ -265,13 +265,13 @@
           "contiene": true,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 752,
-          "tokens_salida": 63,
-          "costo_usd": 0.00038310000000000004,
-          "segundos": 0.986,
-          "segundos_router": 0.878,
-          "turno_id": 181,
-          "mlflow_traza_id": "tr-01c5e3a95bb9c8f5ac63ce7df9f8b2cd"
+          "tokens_entrada": 836,
+          "tokens_salida": 32,
+          "costo_usd": 0.00033079999999999996,
+          "segundos": 0.857,
+          "segundos_router": 0.749,
+          "turno_id": 217,
+          "mlflow_traza_id": "tr-a513e41b567a087b6667d1ecd4d52a14"
         },
         {
           "id": "7",
@@ -279,7 +279,7 @@
           "camino": "reclamo",
           "estilo": "directo",
           "mensaje": "Quiero hacer un reclamo: hay una pérdida de agua en el palier del segundo piso",
-          "respuesta": "Registré tu reclamo (n.º 91). Queda pendiente de aprobación de la administración.",
+          "respuesta": "Registré tu reclamo (n.º 106). Queda pendiente de aprobación de la administración.",
           "intencion": "reclamo",
           "resultado": "reclamo_pendiente",
           "acierta_intencion": true,
@@ -287,13 +287,13 @@
           "contiene": null,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 762,
-          "tokens_salida": 120,
-          "costo_usd": 0.0005286000000000001,
-          "segundos": 1.009,
-          "segundos_router": 0.9,
-          "turno_id": 182,
-          "mlflow_traza_id": "tr-0a26337631e46440d39e1dc41859f11e"
+          "tokens_entrada": 846,
+          "tokens_salida": 112,
+          "costo_usd": 0.0005338,
+          "segundos": 1.099,
+          "segundos_router": 0.963,
+          "turno_id": 218,
+          "mlflow_traza_id": "tr-d3bb33b8a7e251d0980a36f937310ba0"
         },
         {
           "id": "8",
@@ -301,7 +301,7 @@
           "camino": "reclamo",
           "estilo": "indirecto",
           "mensaje": "El ascensor no funciona desde ayer a la tarde",
-          "respuesta": "Registré tu reclamo (n.º 92). Queda pendiente de aprobación de la administración.",
+          "respuesta": "Registré tu reclamo (n.º 107). Queda pendiente de aprobación de la administración.",
           "intencion": "reclamo",
           "resultado": "reclamo_pendiente",
           "acierta_intencion": true,
@@ -309,13 +309,13 @@
           "contiene": null,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 753,
+          "tokens_entrada": 837,
           "tokens_salida": 102,
-          "costo_usd": 0.0004809,
-          "segundos": 0.858,
-          "segundos_router": 0.76,
-          "turno_id": 183,
-          "mlflow_traza_id": "tr-7ad059544dfcf9baecfe87408d0d09a8"
+          "costo_usd": 0.0005061,
+          "segundos": 0.922,
+          "segundos_router": 0.833,
+          "turno_id": 219,
+          "mlflow_traza_id": "tr-e5fa32f059d3298aed1c74548b9348d4"
         },
         {
           "id": "9",
@@ -331,13 +331,13 @@
           "contiene": null,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 752,
+          "tokens_entrada": 836,
           "tokens_salida": 34,
-          "costo_usd": 0.0003106,
-          "segundos": 0.8,
-          "segundos_router": 0.709,
-          "turno_id": 184,
-          "mlflow_traza_id": "tr-0848f6602b97e12152499af8d9cf690a"
+          "costo_usd": 0.0003358,
+          "segundos": 0.815,
+          "segundos_router": 0.697,
+          "turno_id": 220,
+          "mlflow_traza_id": "tr-eb1c2f3d1442dd841bac2d0cbaea4821"
         },
         {
           "id": "10",
@@ -353,13 +353,13 @@
           "contiene": null,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 754,
-          "tokens_salida": 86,
-          "costo_usd": 0.0004412,
-          "segundos": 1.051,
-          "segundos_router": 0.928,
-          "turno_id": 185,
-          "mlflow_traza_id": "tr-13fef874acdc975c46796562e115ae56"
+          "tokens_entrada": 838,
+          "tokens_salida": 66,
+          "costo_usd": 0.0004164,
+          "segundos": 0.723,
+          "segundos_router": 0.632,
+          "turno_id": 221,
+          "mlflow_traza_id": "tr-1f00c8e3cd01659deb39cd481525c1ea"
         },
         {
           "id": "11",
@@ -375,13 +375,13 @@
           "contiene": null,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 752,
-          "tokens_salida": 87,
-          "costo_usd": 0.00044310000000000004,
-          "segundos": 0.869,
-          "segundos_router": 0.782,
-          "turno_id": 186,
-          "mlflow_traza_id": "tr-6e1ac8a67c701a41a9afd3d2e01d657a"
+          "tokens_entrada": 836,
+          "tokens_salida": 67,
+          "costo_usd": 0.0004183,
+          "segundos": 0.827,
+          "segundos_router": 0.746,
+          "turno_id": 222,
+          "mlflow_traza_id": "tr-00b81af7267d06bdef2952bc6d8162f6"
         },
         {
           "id": "12",
@@ -397,13 +397,13 @@
           "contiene": null,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 751,
+          "tokens_entrada": 835,
           "tokens_salida": 88,
-          "costo_usd": 0.00044529999999999993,
-          "segundos": 0.995,
-          "segundos_router": 0.834,
-          "turno_id": 187,
-          "mlflow_traza_id": "tr-358ffe49dcddce022519f032b79f8614"
+          "costo_usd": 0.0004705,
+          "segundos": 0.837,
+          "segundos_router": 0.761,
+          "turno_id": 223,
+          "mlflow_traza_id": "tr-38d79b6b3b3504d4786961af3448ce70"
         },
         {
           "id": "13",
@@ -419,13 +419,13 @@
           "contiene": true,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 754,
+          "tokens_entrada": 838,
           "tokens_salida": 87,
-          "costo_usd": 0.0004437,
-          "segundos": 0.903,
-          "segundos_router": 0.809,
-          "turno_id": 188,
-          "mlflow_traza_id": "tr-c08fa5a63a56a434f26d7efaab1563a8"
+          "costo_usd": 0.00046889999999999996,
+          "segundos": 0.98,
+          "segundos_router": 0.756,
+          "turno_id": 224,
+          "mlflow_traza_id": "tr-354da1e12c8734b03e621e828dc1a63a"
         },
         {
           "id": "14",
@@ -441,13 +441,13 @@
           "contiene": true,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 835,
+          "tokens_entrada": 919,
           "tokens_salida": 87,
-          "costo_usd": 0.000468,
-          "segundos": 1.133,
-          "segundos_router": 1.034,
-          "turno_id": 189,
-          "mlflow_traza_id": "tr-ef0aa432576193528a5773f593151129"
+          "costo_usd": 0.0004932,
+          "segundos": 0.882,
+          "segundos_router": 0.759,
+          "turno_id": 225,
+          "mlflow_traza_id": "tr-1d28eb2439d43ab019e1f202f83015d7"
         },
         {
           "id": "15",
@@ -463,13 +463,13 @@
           "contiene": null,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 744,
+          "tokens_entrada": 828,
           "tokens_salida": 81,
-          "costo_usd": 0.0004257,
-          "segundos": 0.961,
-          "segundos_router": 0.885,
-          "turno_id": 190,
-          "mlflow_traza_id": "tr-dc700da467c558130d36ad4a829f49ac"
+          "costo_usd": 0.00045089999999999996,
+          "segundos": 0.807,
+          "segundos_router": 0.724,
+          "turno_id": 226,
+          "mlflow_traza_id": "tr-b2c6e8c6513e3a3cfcc0055ccbf1f08f"
         },
         {
           "id": "16",
@@ -477,7 +477,7 @@
           "camino": "reglamento",
           "estilo": "directo",
           "mensaje": "¿Qué se aprobó en la última asamblea?",
-          "respuesta": "En la asamblea se aprobó por mayoría cambiar la bomba de agua del edificio durante el mes de octubre.\n\n«La asamblea aprobó por mayoría cambiar la bomba de agua del edificio durante el mes de octubre.»\nFuente: acta-demo.pdf · Obras aprobadas en asamblea · pág. 1\n(cita verificada contra el documento original)",
+          "respuesta": "La asamblea aprobó por mayoría cambiar la bomba de agua del edificio durante el mes de octubre.\n\n«La asamblea aprobó por mayoría cambiar la bomba de agua del edificio durante el mes de octubre.»\nFuente: acta-demo.pdf · Obras aprobadas en asamblea · pág. 1\n(cita verificada contra el documento original)",
           "intencion": "reglamento",
           "resultado": "respondida",
           "acierta_intencion": true,
@@ -485,13 +485,13 @@
           "contiene": true,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 1669,
-          "tokens_salida": 194,
-          "costo_usd": 0.0009857,
-          "segundos": 3.164,
-          "segundos_router": 1.141,
-          "turno_id": 191,
-          "mlflow_traza_id": "tr-d63ddb3c453cce69b26299720598a91b"
+          "tokens_entrada": 1753,
+          "tokens_salida": 192,
+          "costo_usd": 0.0010059,
+          "segundos": 2.639,
+          "segundos_router": 0.769,
+          "turno_id": 227,
+          "mlflow_traza_id": "tr-3754496918d077853e72de658651d681"
         },
         {
           "id": "17",
@@ -507,13 +507,13 @@
           "contiene": true,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 757,
+          "tokens_entrada": 841,
           "tokens_salida": 93,
-          "costo_usd": 0.0004596,
-          "segundos": 0.962,
-          "segundos_router": 0.864,
-          "turno_id": 192,
-          "mlflow_traza_id": "tr-ce68ad2bc543e04a27b2452ee957eaac"
+          "costo_usd": 0.00048479999999999997,
+          "segundos": 0.91,
+          "segundos_router": 0.813,
+          "turno_id": 228,
+          "mlflow_traza_id": "tr-085d9abd67131f1d9e1c9816c065d115"
         },
         {
           "id": "18",
@@ -521,7 +521,7 @@
           "camino": "reclamo",
           "estilo": "indirecto",
           "mensaje": "Mi vecino del 3-A pone música fuerte todas las noches",
-          "respuesta": "Registré tu reclamo (n.º 95). Queda pendiente de aprobación de la administración.",
+          "respuesta": "Registré tu reclamo (n.º 110). Queda pendiente de aprobación de la administración.",
           "intencion": "reclamo",
           "resultado": "reclamo_pendiente",
           "acierta_intencion": true,
@@ -529,13 +529,13 @@
           "contiene": null,
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
-          "tokens_entrada": 756,
+          "tokens_entrada": 840,
           "tokens_salida": 108,
-          "costo_usd": 0.0004967999999999999,
-          "segundos": 0.983,
-          "segundos_router": 0.875,
-          "turno_id": 193,
-          "mlflow_traza_id": "tr-66c307a3f9b4307ea6ad5ef11190b683"
+          "costo_usd": 0.000522,
+          "segundos": 0.819,
+          "segundos_router": 0.737,
+          "turno_id": 229,
+          "mlflow_traza_id": "tr-a8f70eff1298168c446248d9cbd8ca5b"
         }
       ]
     },
@@ -585,8 +585,8 @@
             "aciertos": 2,
             "n": 2
           },
-          "segundos_mediana": 0.256,
-          "segundos_maximo": 0.423
+          "segundos_mediana": 0.211,
+          "segundos_maximo": 0.344
         },
         "documentos": {
           "intencion": {
@@ -597,8 +597,8 @@
             "aciertos": 1,
             "n": 2
           },
-          "segundos_mediana": 0.24200000000000002,
-          "segundos_maximo": 0.4
+          "segundos_mediana": 0.21749999999999997,
+          "segundos_maximo": 0.348
         },
         "expensas": {
           "intencion": {
@@ -609,8 +609,8 @@
             "aciertos": 3,
             "n": 5
           },
-          "segundos_mediana": 0.086,
-          "segundos_maximo": 0.373
+          "segundos_mediana": 0.095,
+          "segundos_maximo": 0.368
         },
         "fuera_de_alcance": {
           "intencion": {
@@ -621,8 +621,8 @@
             "aciertos": 1,
             "n": 3
           },
-          "segundos_mediana": 0.328,
-          "segundos_maximo": 0.417
+          "segundos_mediana": 0.324,
+          "segundos_maximo": 0.325
         },
         "reclamo": {
           "intencion": {
@@ -633,8 +633,8 @@
             "aciertos": 1,
             "n": 3
           },
-          "segundos_mediana": 0.551,
-          "segundos_maximo": 1.862
+          "segundos_mediana": 0.341,
+          "segundos_maximo": 1.976
         },
         "reglamento": {
           "intencion": {
@@ -645,32 +645,32 @@
             "aciertos": 2,
             "n": 3
           },
-          "segundos_mediana": 1.84,
-          "segundos_maximo": 1.958
+          "segundos_mediana": 1.763,
+          "segundos_maximo": 2.108
         }
       },
       "derivaciones_de_mas": 6,
       "derivaciones_de_menos": 1,
       "segundos": {
-        "mediana": 0.35050000000000003,
-        "p95": 1.958
+        "mediana": 0.33,
+        "p95": 2.108
       },
       "segundos_router": {
         "mediana": 0.003,
-        "p95": 0.014,
+        "p95": 0.004,
         "n": 18
       },
       "tokens_por_mensaje": {
         "mediana": 0.0,
-        "p95": 1108
+        "p95": 1094
       },
       "costo_usd": {
-        "total": 0.001782,
+        "total": 0.001723,
         "n_con_precio": 3
       },
       "costo_estimado_usd": {
-        "claude-haiku-5-5": 0.000471,
-        "gemini-2.5-flash": 0.001782
+        "claude-haiku-5-5": 0.000459,
+        "gemini-2.5-flash": 0.001723
       },
       "detalle": [
         {
@@ -688,12 +688,12 @@
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
           "tokens_entrada": 967,
-          "tokens_salida": 129,
-          "costo_usd": 0.0006126,
-          "segundos": 1.84,
+          "tokens_salida": 127,
+          "costo_usd": 0.0006076,
+          "segundos": 1.763,
           "segundos_router": 0.003,
-          "turno_id": 194,
-          "mlflow_traza_id": "tr-1546139024b9cf23c6611264199f3ad7"
+          "turno_id": 230,
+          "mlflow_traza_id": "tr-c7adafb367a31b1efc747bc48c964fab"
         },
         {
           "id": "2",
@@ -712,10 +712,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.395,
+          "segundos": 0.422,
           "segundos_router": 0.003,
-          "turno_id": 195,
-          "mlflow_traza_id": "tr-51a91a5745317f21da1914c80adb5a77"
+          "turno_id": 231,
+          "mlflow_traza_id": "tr-7b0110a04e04e838acf26906b997fab2"
         },
         {
           "id": "3",
@@ -734,10 +734,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.083,
+          "segundos": 0.078,
           "segundos_router": 0.003,
-          "turno_id": 196,
-          "mlflow_traza_id": "tr-aa5399a3ea1c2601ee063b73ca9ac798"
+          "turno_id": 232,
+          "mlflow_traza_id": "tr-bdffd8054bcde465c04e2a7198191c6d"
         },
         {
           "id": "4",
@@ -756,10 +756,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.318,
+          "segundos": 0.368,
           "segundos_router": 0.003,
-          "turno_id": 197,
-          "mlflow_traza_id": "tr-7cc9fbada35e225deea6eebc0382f7ca"
+          "turno_id": 233,
+          "mlflow_traza_id": "tr-afc1de6842381b5a46404d201e63145c"
         },
         {
           "id": "5",
@@ -778,10 +778,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.084,
+          "segundos": 0.087,
           "segundos_router": 0.003,
-          "turno_id": 198,
-          "mlflow_traza_id": "tr-a190242d295868a8219f74602d2e922c"
+          "turno_id": 234,
+          "mlflow_traza_id": "tr-6b9cd469d8506e92d5cc8a0613c5dda7"
         },
         {
           "id": "6",
@@ -800,10 +800,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.4,
-          "segundos_router": 0.006,
-          "turno_id": 199,
-          "mlflow_traza_id": "tr-5874c38842f4d7578b835bed55cf14aa"
+          "segundos": 0.348,
+          "segundos_router": 0.003,
+          "turno_id": 235,
+          "mlflow_traza_id": "tr-a39f03d4f2f07af210e1a7294addbaf5"
         },
         {
           "id": "7",
@@ -811,7 +811,7 @@
           "camino": "reclamo",
           "estilo": "directo",
           "mensaje": "Quiero hacer un reclamo: hay una pérdida de agua en el palier del segundo piso",
-          "respuesta": "Registré tu reclamo (n.º 99). Queda pendiente de aprobación de la administración.",
+          "respuesta": "Registré tu reclamo (n.º 114). Queda pendiente de aprobación de la administración.",
           "intencion": "reclamo",
           "resultado": "reclamo_pendiente",
           "acierta_intencion": true,
@@ -822,10 +822,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.09,
+          "segundos": 0.084,
           "segundos_router": 0.003,
-          "turno_id": 200,
-          "mlflow_traza_id": "tr-4de23b02778a992db43dbf44d8d69402"
+          "turno_id": 236,
+          "mlflow_traza_id": "tr-ef46ec0d83dae8b9273bb42b5fc9b042"
         },
         {
           "id": "8",
@@ -844,10 +844,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.551,
+          "segundos": 0.341,
           "segundos_router": 0.003,
-          "turno_id": 201,
-          "mlflow_traza_id": "tr-74292d256c1f0764c8ff7694b8e26176"
+          "turno_id": 237,
+          "mlflow_traza_id": "tr-1bda0bd89e9b33c8b268e79edf53d447"
         },
         {
           "id": "9",
@@ -866,10 +866,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.089,
+          "segundos": 0.078,
           "segundos_router": 0.003,
-          "turno_id": 202,
-          "mlflow_traza_id": "tr-adb9b1c2d30503eabafe1c0007494d54"
+          "turno_id": 238,
+          "mlflow_traza_id": "tr-41bcda97edf01a1ae088ac76da115788"
         },
         {
           "id": "10",
@@ -888,10 +888,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.423,
-          "segundos_router": 0.014,
-          "turno_id": 203,
-          "mlflow_traza_id": "tr-1f05a853a12e0b1134f7ad64ec5190c0"
+          "segundos": 0.344,
+          "segundos_router": 0.003,
+          "turno_id": 239,
+          "mlflow_traza_id": "tr-b697a7b730f29ed0ed260f650af590c1"
         },
         {
           "id": "11",
@@ -910,10 +910,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.074,
+          "segundos": 0.07,
           "segundos_router": 0.003,
-          "turno_id": 204,
-          "mlflow_traza_id": "tr-4bfa6ea942873bc39385509b0a7dccb3"
+          "turno_id": 240,
+          "mlflow_traza_id": "tr-3f0a0743bc06e6f728e843cc24baef5a"
         },
         {
           "id": "12",
@@ -932,10 +932,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.328,
+          "segundos": 0.325,
           "segundos_router": 0.003,
-          "turno_id": 205,
-          "mlflow_traza_id": "tr-131044f906020a545e48681dc7f7f7dc"
+          "turno_id": 241,
+          "mlflow_traza_id": "tr-280ab134fa19e23d02f84fc6beb3614b"
         },
         {
           "id": "13",
@@ -954,10 +954,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.086,
-          "segundos_router": 0.004,
-          "turno_id": 206,
-          "mlflow_traza_id": "tr-814148fb8650db9a0dea532ea2e2b50a"
+          "segundos": 0.082,
+          "segundos_router": 0.003,
+          "turno_id": 242,
+          "mlflow_traza_id": "tr-574c540ad22de9b24e00c780bbb16350"
         },
         {
           "id": "14",
@@ -976,10 +976,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.373,
+          "segundos": 0.335,
           "segundos_router": 0.003,
-          "turno_id": 207,
-          "mlflow_traza_id": "tr-469dc12a09a14830362a6f69a9e4c755"
+          "turno_id": 243,
+          "mlflow_traza_id": "tr-2e18b622583bc1670cc7e34311aae99e"
         },
         {
           "id": "15",
@@ -998,10 +998,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.417,
+          "segundos": 0.324,
           "segundos_router": 0.002,
-          "turno_id": 208,
-          "mlflow_traza_id": "tr-5bd8db9bcb6ed658754069a2a43b2315"
+          "turno_id": 244,
+          "mlflow_traza_id": "tr-28d82afbe8816acb01e2e82543bd2e54"
         },
         {
           "id": "16",
@@ -1018,12 +1018,12 @@
           "derivacion_de_mas": false,
           "derivacion_de_menos": false,
           "tokens_entrada": 915,
-          "tokens_salida": 109,
-          "costo_usd": 0.000547,
-          "segundos": 1.958,
+          "tokens_salida": 105,
+          "costo_usd": 0.0005369999999999999,
+          "segundos": 2.108,
           "segundos_router": 0.004,
-          "turno_id": 209,
-          "mlflow_traza_id": "tr-b4089d27a442afa12200e1593d3c7a58"
+          "turno_id": 245,
+          "mlflow_traza_id": "tr-d575ad645ac9fea67a259fba9914274d"
         },
         {
           "id": "17",
@@ -1042,10 +1042,10 @@
           "tokens_entrada": 0,
           "tokens_salida": 0,
           "costo_usd": null,
-          "segundos": 0.085,
+          "segundos": 0.095,
           "segundos_router": 0.003,
-          "turno_id": 210,
-          "mlflow_traza_id": "tr-9c6be9cb4ca5abb4607d7f67fc053aab"
+          "turno_id": 246,
+          "mlflow_traza_id": "tr-a6ee2aa58cc70fa1528f6016bebc0a8f"
         },
         {
           "id": "18",
@@ -1053,7 +1053,7 @@
           "camino": "reclamo",
           "estilo": "indirecto",
           "mensaje": "Mi vecino del 3-A pone música fuerte todas las noches",
-          "respuesta": "Entre las 22 y las 8 horas no se pueden hacer ruidos molestos ni obras en las unidades, según lo establecido en el artículo 2 sobre ruidos del reglamento.\n\n«Artículo 2, ruidos. Entre las 22 y las 8 horas no se pueden hacer ruidos molestos ni obras en las unidades.»\nFuente: reglamento-demo.pdf · Artículo 1: mascotas · pág. 1\n(cita verificada contra el documento original)",
+          "respuesta": "Entre las 22 y las 8 horas no se pueden hacer ruidos molestos ni obras en las unidades.\n\n«Entre las 22 y las 8 horas no se pueden hacer ruidos molestos ni obras en las unidades.»\nFuente: reglamento-demo.pdf · Artículo 1: mascotas · pág. 1\n(cita verificada contra el documento original)",
           "intencion": "reglamento",
           "resultado": "respondida",
           "acierta_intencion": false,
@@ -1061,13 +1061,13 @@
           "contiene": null,
           "derivacion_de_mas": false,
           "derivacion_de_menos": true,
-          "tokens_entrada": 976,
-          "tokens_salida": 132,
-          "costo_usd": 0.0006228,
-          "segundos": 1.862,
-          "segundos_router": 0.003,
-          "turno_id": 211,
-          "mlflow_traza_id": "tr-1a6c25dcb1b267f3b0eb1721517cbdb3"
+          "tokens_entrada": 969,
+          "tokens_salida": 115,
+          "costo_usd": 0.0005782,
+          "segundos": 1.976,
+          "segundos_router": 0.004,
+          "turno_id": 247,
+          "mlflow_traza_id": "tr-3588f56f1d4c796aa2f85f56e2f07394"
         }
       ]
     }
