@@ -141,6 +141,9 @@ descripción de cada caso va acá.
 - [ ] **P2. Probar Haiku con el cross-encoder en la consulta.** En test sacó 17 de 39 contra 16 de Haiku solo, con
   menos respuestas a preguntas que debía derivar y unas 7 veces menos costo. Ajustar en dev (k de citas, umbral) y
   medir en un test nuevo.
+- [ ] **P1. Experimento LoRA del router** (`docs/evaluaciones/2026-11-29-lora-router.md`):
+  - el grupo revisa el set v2 (`2026-11-29-revision-router-v2.md`) y recién ahí se corre test con los finalistas;
+  - P3: exportar el Qwen base con el mismo Q4_K_M y probar Q8 o penalización de repetición contra el bucle en `unidad`.
 - [ ] **P1. Costo por hora de la VM**, para el costo por consulta de los modelos locales. Hoy se usa un supuesto
   de US$ 0,10/h.
 

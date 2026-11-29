@@ -1,0 +1,13 @@
+# Qwen3-1.7B + LoRA del router. exportar.sh copia el GGUF Q4_K_M a /tmp del contenedor y crea el modelo.
+# Sin TEMPLATE a propósito: Ollama 0.40 arma el prompt con el tokenizer.chat_template (el Jinja de Hugging Face)
+# que convert_hf_to_gguf.py deja en el GGUF (`ollama show` dice "template source: gguf_chat_template"), y con
+# think: false le pasa enable_thinking=false. Es el mismo template que usa entrenar.py. Un TEMPLATE acá se ignora.
+# Los parámetros son los del GGUF de unsloth del benchmark; correr.py fija temperature 0 en cada pedido.
+FROM /tmp/lora-router.gguf
+PARAMETER min_p 0
+PARAMETER repeat_penalty 1
+PARAMETER top_k 20
+PARAMETER top_p 0.95
+PARAMETER stop <|im_start|>
+PARAMETER stop <|im_end|>
+PARAMETER temperature 0.6

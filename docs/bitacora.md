@@ -133,3 +133,13 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   - Consulta: Qwen3 1.7B forzado con el cross-encoder, 15 de 39 contra 16 de Haiku (McNemar p = 1,0), 2 respuestas a preguntas que debía derivar contra 3 de Haiku. Cumple la regla salvo la latencia en la VM, que falta medir, y queda por ver la redacción con el juez.
   - Router: el clasificador e5 cayó de 17 a 14 de 18 (Haiku 17); pierde 17 puntos y la regla admite 5, así que el router sigue con Haiku. Era lo único entrenado y fue lo que más cayó de dev a test.
   - El script del clasificador necesitaba torch, que no está en `app`: se agregó `evaluar_onnx.py`, que se comprobó en dev (17 de 18, igual que antes) antes de correr test. Se instaló scikit-learn en `app` para eso.
+- 29/11 – **LoRA de Qwen3 1.7B y router híbrido, en dev** (`docs/evaluaciones/2026-11-29-lora-router.md`).
+  - Datos: Sonnet 5.5 generó 1.999 mensajes y los etiquetó con el skill del router (US$ 3 en total, API de lotes).
+    El filtro contra la evaluación dejó 1.263. QLoRA en la RTX 4060 Ti: 43 min, 3,3 GB.
+  - El system del entrenamiento no tenía el bloque "FORMATO DE SALIDA" que agrega `llm` con Ollama; se detectó en la
+    prueba de humo y se reentrenó con el de producción.
+  - Dev v2 (40): Haiku 39 de intención y 35 de resultado. LoRA forzado 35/29 (el Qwen sin ajustar, 29/25). e5 → Haiku
+    con τ 0,55: 39/34, con e5 decidiendo 15 de 40 y un 34 % menos de gasto en el router.
+  - El LoRA da 3 routers inválidos de 40: entra en bucle dentro de `unidad` hasta el tope de tokens. No viene de las
+    etiquetas; se sospecha de la cuantización propia sin calibrar.
+  - Finalistas fijados antes de test. Test espera la revisión del set v2 por el grupo.

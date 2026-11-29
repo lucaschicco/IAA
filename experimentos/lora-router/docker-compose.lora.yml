@@ -1,0 +1,22 @@
+# Contenedor de entrenamiento del LoRA del router, con la GPU. No toca la app ni el Ollama del benchmark.
+#   docker compose -p iaa -f experimentos/lora-router/docker-compose.lora.yml --profile lora build
+#   docker compose -p iaa -f experimentos/lora-router/docker-compose.lora.yml --profile lora run --rm lora python ...
+services:
+  lora:
+    build: ./entrenar
+    image: iaa-lora:0.1
+    container_name: consorcio-lora
+    profiles: ["lora"]
+    volumes:
+      - ../..:/repo
+      - hf:/hf          # modelo base de Hugging Face, una sola descarga
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  hf:

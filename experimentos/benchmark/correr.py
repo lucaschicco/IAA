@@ -236,10 +236,37 @@ def correr_router(particion: str) -> dict:
     from consorcio.agente import grafo as grafo_agente
 
     _marcar_item(grafo_agente, "atender", lambda mensaje, *a, **kw: mensaje)
+    if TAU_HIBRIDO is not None:
+        grafo_agente.nodo_router = _router_hibrido(grafo_agente.nodo_router, TAU_HIBRIDO)
     res = evaluar.evaluar_agente(MENSAJES, particion, "modelo", test_final=particion == "test")
     for fila in res["routers"]["modelo"]["detalle"]:
         fila["llamadas"] = [c for c in LLAMADAS if c["item"] == fila.get("mensaje")]
     return res
+
+
+TAU_HIBRIDO = float(os.environ["BENCH_TAU"]) if "BENCH_TAU" in os.environ else None
+DECIDE_E5: list[str] = []  # mensajes que resolvió el clasificador sin llamar al modelo
+
+
+def _router_hibrido(original, tau: float):
+    """Router híbrido del experimento LoRA: decide e5 si está seguro, la intención no necesita campos y no hay
+    historial; si no, el router de la configuración. `atender` toma `grafo.nodo_router` en cada turno."""
+    sys.path[:0] = [str(RAIZ / "experimentos" / "lora-router"), str(RAIZ / "experimentos" / "benchmark" / "sin_chat" / "onnx")]
+    import joblib
+    from clasificador import DATOS, SOLAS
+    from router_onnx import embeber
+
+    clf = joblib.load(DATOS / "clasificador-v2.joblib")["clf"]
+
+    def nodo(estado: dict) -> dict:
+        if not estado.get("_historial"):
+            prob = clf.predict_proba(embeber([estado["entrada"]]))[0]
+            intencion = str(clf.classes_[prob.argmax()])
+            if prob.max() >= tau and intencion in SOLAS:
+                DECIDE_E5.append(estado["entrada"])
+                return {"intencion": intencion, "_destino": intencion, "salida_router": {"intencion": intencion}}
+        return original(estado)
+    return nodo
 
 
 def _hardware(cfg: dict) -> str:
@@ -248,7 +275,7 @@ def _hardware(cfg: dict) -> str:
         return "api"
     with urllib.request.urlopen(f"{OLLAMA}/api/ps", timeout=10) as r:
         cargados = json.load(r).get("models", [])
-    return "gpu" if any(m["name"] == cfg["modelo"] and m.get("size_vram", 0) > 0 for m in cargados) else "cpu"
+    return "gpu" if any(m["name"] in (cfg["modelo"], cfg["modelo"] + ":latest") and m.get("size_vram", 0) > 0 for m in cargados) else "cpu"
 
 
 def main() -> int:
@@ -281,13 +308,14 @@ def main() -> int:
 
     t0 = time.perf_counter()
     res = correr_consulta(args.particion, args.limite) if args.tarea == "consulta" else correr_router(args.particion)
-    variante = args.variante + ("-reranker" if args.extraer == "reranker" else "")
+    variante = args.variante + ("-reranker" if args.extraer == "reranker" else "") + ("-hibrido" if TAU_HIBRIDO is not None else "")
     salida = {
         "config": args.config, "modelo": cfg["modelo"], "parametros_b": cfg["parametros_b"],
         "variante": variante, "tarea": args.tarea, "particion": args.particion,
         "fecha": datetime.now(UTC).isoformat(timespec="seconds"), "segundos_corrida": round(time.perf_counter() - t0, 1),
         "extraer": args.extraer, "umbral_reranker": float(os.environ.get("BENCH_UMBRAL", "0")) if args.extraer == "reranker" else None,
         "max_tokens": MAX_TOKENS, "hilos": HILOS, "num_ctx": NUM_CTX, "think": cfg.get("think"),
+        "tau_hibrido": TAU_HIBRIDO, "decide_e5": len(DECIDE_E5) if TAU_HIBRIDO is not None else None,
         "hardware": (hardware := _hardware(cfg)), "resultado": res, "llamadas": LLAMADAS,
     }
     # Lo medido en GPU va aparte: sirve para la calidad, no para la latencia de la VM

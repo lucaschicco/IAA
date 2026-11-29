@@ -4,7 +4,7 @@ Dentro de `app` (onnxruntime, tokenizers y scikit-learn; el encoder ONNX de expe
     python experimentos/lora-router/clasificador.py filtrar        # saca del entrenamiento los casi iguales a la evaluación
     python experimentos/lora-router/clasificador.py entrenar       # regresión logística sobre e5, C por validación cruzada
     python experimentos/lora-router/clasificador.py predecir dev   # test: predecir test --test-final
-    python experimentos/lora-router/clasificador.py hibrido dev haiku   # barrido de τ contra la corrida del respaldo
+    python experimentos/lora-router/clasificador.py hibrido dev haiku-prompt   # barrido de τ contra la corrida del respaldo
     python experimentos/lora-router/clasificador.py prueba
 """
 from __future__ import annotations
@@ -86,8 +86,9 @@ def combinar(e5: list[dict], respaldo: dict[str, str], tau: float) -> list[tuple
 
 def hibrido(particion: str, respaldo: str) -> None:
     e5 = json.loads((RESULTADOS / f"e5-v2-{particion}.json").read_text(encoding="utf-8"))
-    corrida = next((RESULTADOS / "gpu").glob(f"{respaldo}-*-router-{particion}.json"), None) or next(
-        RESULTADOS.glob(f"{respaldo}-*-router-{particion}.json"))
+    # respaldo = configuración y variante, como en el nombre del archivo: "haiku-prompt", "qwen3-1.7b-lora-forzada"
+    nombre = f"{respaldo}-router-{particion}.json"
+    corrida = RESULTADOS / "gpu" / nombre if (RESULTADOS / "gpu" / nombre).exists() else RESULTADOS / nombre
     det = json.loads(corrida.read_text(encoding="utf-8"))["resultado"]["routers"]["modelo"]["detalle"]
     resp = {f["id"]: f.get("intencion") for f in det}
     base = sum(resp[x["id"]] == x["esperada"] for x in e5)
