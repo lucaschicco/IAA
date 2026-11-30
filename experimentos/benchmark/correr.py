@@ -54,6 +54,9 @@ CONFIGS: dict[str, dict] = {
     "qwen3-1.7b-lora": {"proveedor": "ollama", "modelo": "qwen3-1.7b-lora-router", "parametros_b": 1.7, "think": False},
     # Cuantizaciones del mismo adaptador y el base por el mismo camino (experimentos/lora-router/papers/cuantizar.sh)
     "qwen3-1.7b-lora-imat": {"proveedor": "ollama", "modelo": "qwen3-1.7b-lora-router-imat", "parametros_b": 1.7, "think": False},
+    # Control de la imatrix (papers/cuantizar_calibracion.sh): otras muestras del dominio y texto genérico
+    **{f"qwen3-1.7b-lora-imat-{v}": {"proveedor": "ollama", "modelo": f"qwen3-1.7b-lora-router-imat-{v}", "parametros_b": 1.7,
+                                     "think": False} for v in ("dominio-1", "dominio-2", "generico")},
     "qwen3-1.7b-lora-q8": {"proveedor": "ollama", "modelo": "qwen3-1.7b-lora-router-q8", "parametros_b": 1.7, "think": False},
     "qwen3-1.7b-propio": {"proveedor": "ollama", "modelo": "qwen3-1.7b-base-propio", "parametros_b": 1.7, "think": False},
     "qwen3-0.6b": {"proveedor": "ollama", "modelo": "hf.co/unsloth/Qwen3-0.6B-GGUF:Q4_K_M", "parametros_b": 0.6, "think": False},

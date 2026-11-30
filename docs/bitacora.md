@@ -182,3 +182,7 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   38/35 con un 26 % menos de gasto, pero 1 derivación de menos (r49: "pasame con una persona real", que e5 manda a fuera
   de alcance): no cumple el criterio 3. El 100 % local cae a 35/31 con 2 derivaciones de menos; cumple formato y
   latencia en CPU (p95 4,5 s). Ninguno reemplaza a Haiku: el router sigue igual.
+- 30/11 – **Control de la imatrix (sexta mirada a dev).** Mismo adaptador en Q4_K_M con otras dos muestras del dominio
+  y con una imatrix genérica (Wikipedia en español). Bucles en `unidad` en dev v2: sin imatrix 3, genérica 1, dominio
+  0 en las tres muestras. Calibrar es lo que importa; el dominio suma poco (1 mensaje de 40). Se corrigió la frase del
+  informe que decía que importaba el dominio.

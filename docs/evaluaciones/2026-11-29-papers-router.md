@@ -69,7 +69,8 @@ La imatrix se calibró con 64 ejemplos de **entrenamiento** en ChatML, 191 bloqu
 | real | Qwen3 1.7B base | Q4_K_M propio | 15 | 0 | 10 | 9 | 5 / 2 | 1,1 s |
 
 - **La imatrix arregla el bucle en dev:** 0 de 40 y 0 de 18, contra 3 y 1 sin ella. Q8_0, con más bits pero sin
-  calibrar, sigue con 2. Así que no alcanza con la precisión: importa la calibración.
+  calibrar, sigue con 2. Así que no alcanza con la precisión: importa la calibración. Si importa que sea del
+  dominio se verificó después (1b'): ayuda, pero con un efecto chico.
 - **El mismo adaptador en Hugging Face (nf4, sin GGUF) da 40/40 JSON válidos** (paso 2b). El bucle viene de la
   cuantización GGUF sin calibrar, no del entrenamiento.
 - **El efecto del LoRA, separado del de la cuantización:** el base con el mismo camino propio da 28 en v2 (el de
@@ -102,6 +103,40 @@ escribió "5-D-1234…".
   no pasa el `pattern` de pydantic. Intención 34, resultado 28: lo mismo que sin acotar.
 - Lo que sí resolvería el formato es un `enum` con las unidades del consorcio, armado en cada pedido. No se probó de
   punta a punta: hay que tocar `src/`.
+
+### 1b'. ¿Importa que la imatrix sea del dominio? (30/11, sexta mirada a dev)
+
+Un paper (arXiv 2611.11079) dice que a 4 bits calibrar con texto del dominio casi no cambia nada en Qwen3-1.7B. Para
+verificar lo que afirma 1b se armaron tres imatrix más para el mismo adaptador y el mismo camino
+(`papers/cuantizar_calibracion.sh`):
+
+- **Dominio, semillas 1 y 2:** otras dos muestras de 64 sintéticos de entrenamiento (`calibracion.py <salida>
+  <semilla>`). Comparten 4 y 7 ejemplos con la de la semilla 0.
+- **Genérica:** artículos de Wikipedia en español sin relación con consorcios (fotosíntesis, el sistema solar,
+  ajedrez, etc.; `papers/generico.py`), con el mismo largo en caracteres. Son 170 bloques de 512 tokens contra
+  191–194 del dominio. Se usó Wikipedia porque Project Gutenberg estaba en mantenimiento.
+
+**Origen de la calibración:** las tres muestras del dominio salen de `entrenamiento-produccion.jsonl`, que se filtró
+contra los dos sets de evaluación (coseno e5 ≥ 0,9), y ninguno de sus 64 mensajes coincide con uno de dev ni de test.
+
+LoRA solo, forzado, en GPU, sobre dev v2. Todas las filas están puntuadas con las etiquetas de b6601e8.
+
+| Q4_K_M del mismo adaptador | JSON válidos | Bucles en `unidad` | Intención | Resultado |
+|---|---|---|---|---|
+| Sin imatrix | 37/40 | 3 (r1, r2, r37) | 34 | 28 |
+| Imatrix genérica (Wikipedia) | 39/40 | **1 (r1)** | 36 | 31 |
+| Imatrix del dominio, semilla 0 | 40/40 | 0 | 37 | 32 |
+| Imatrix del dominio, semilla 1 | 40/40 | 0 | 38 | 32 |
+| Imatrix del dominio, semilla 2 | 40/40 | 0 | 37 | 32 |
+| Q8_0, sin calibrar (referencia) | 38/40 | 2 (r1, r2) | 36 | 30 |
+
+- **Calibrar es lo que más importa:** con texto genérico los bucles bajan de 3 a 1, e intención y resultado suben
+  casi lo mismo que con el dominio.
+- **El dominio agrega algo, pero la evidencia es débil:** las tres muestras del dominio llegan a 0 bucles, y la
+  genérica deja uno (r1, el mismo que falla sin imatrix y con Q8_0). Son 1 a 2 mensajes de 40, dentro del ruido de
+  este set. No contradice al paper: el efecto del dominio existe pero es chico.
+- Lo que se afirma desde ahora: "calibrar la imatrix elimina casi todos los bucles; con texto del dominio, en tres
+  muestras distintas, no quedó ninguno". Ya no se afirma que el dominio sea necesario.
 
 ### 1d. Clopper-Pearson del error de e5 entre los que decide (τ 0,55)
 
