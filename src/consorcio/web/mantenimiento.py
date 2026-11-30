@@ -38,6 +38,14 @@ def _activo(datos: FormData) -> bool:
     return valor == "si"
 
 
+def _id_o_404(valor: str) -> int:
+    """Para los GET de edición: un id que no es un número da 404, como uno que no existe o es de otro consorcio."""
+    numero = configuracion._id_de(valor)
+    if numero is None:
+        raise HTTPException(status_code=404)
+    return numero
+
+
 # ------------------------------------------------------------------ proveedores
 
 
@@ -84,7 +92,7 @@ def proveedores_copiar(request: Request, sesion: SesionActual, identidad: Admini
 
 @router.get("/mantenimiento/proveedores/{proveedor_id}")
 def proveedor_editar(request: Request, proveedor_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
-    valores = configuracion.proveedor(identidad, _id(proveedor_id))
+    valores = configuracion.proveedor(identidad, _id_o_404(proveedor_id))
     if valores is None:
         raise HTTPException(status_code=404)
     return _pantalla_proveedores(request, sesion, identidad, editando=valores["id"], valores=valores)
@@ -161,10 +169,10 @@ def plan_alta(request: Request, sesion: SesionActual, identidad: Administrador, 
 
 @router.get("/mantenimiento/planes/{plan_id}")
 def plan_editar(request: Request, plan_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
-    valores = configuracion.plan(identidad, _id(plan_id))
+    valores = configuracion.plan(identidad, _id_o_404(plan_id))
     if valores is None:
         raise HTTPException(status_code=404)
-    return _pantalla_plan(request, sesion, identidad, valores, _id(plan_id))
+    return _pantalla_plan(request, sesion, identidad, valores, _id_o_404(plan_id))
 
 
 @router.post("/mantenimiento/planes/{plan_id}", dependencies=POST_ADMINISTRADOR)

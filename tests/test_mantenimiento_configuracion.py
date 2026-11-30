@@ -231,3 +231,9 @@ def test_no_se_activa_un_plan_cuyo_proveedor_esta_dado_de_baja():
     r = admin.post(f"/mantenimiento/planes/{plan}/activo", data={"activo": "si", "csrf": admin.csrf})
     assert r.status_code == 422 and "está dado de baja" in r.text and 'class="alerta"' in r.text
     assert _uno("SELECT activo FROM planes_mantenimiento WHERE id = :p", p=plan) is False
+
+
+def test_un_id_que_no_es_un_numero_da_404():
+    admin = cliente_como(ADMIN, PALMERAS)
+    assert admin.get("/mantenimiento/planes/abc").status_code == 404
+    assert admin.get("/mantenimiento/proveedores/abc").status_code == 404
