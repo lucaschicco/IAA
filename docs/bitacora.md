@@ -143,3 +143,17 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   - El LoRA da 3 routers inválidos de 40: entra en bucle dentro de `unidad` hasta el tope de tokens. No viene de las
     etiquetas; se sospecha de la cuantización propia sin calibrar.
   - Finalistas fijados antes de test. Test espera la revisión del set v2 por el grupo.
+- 29/11 – **Router: tres pasos basados en papers, solo en dev** (`docs/evaluaciones/2026-11-29-papers-router.md`).
+  Con las etiquetas de v2 revisadas (b6601e8); test no se corrió.
+  - El bucle del LoRA en `unidad` era de la cuantización: el mismo adaptador en Q4_K_M con imatrix calibrada con
+    ejemplos de entrenamiento da 40/40 JSON válidos y 37/32 en v2 dev (antes 37 válidos y 34/28). Q8_0 sin calibrar
+    sigue con 2 bucles, y en Hugging Face (nf4) no hay ninguno. `repeat_penalty` ya estaba en 1.
+  - Ollama 0.40.18 no aplica `pattern` en el schema, ni `maxLength` dentro de `anyOf`; `enum` sí. Acotar el largo
+    corta el bucle, pero el valor truncado igual no valida.
+  - Clopper-Pearson del error de e5 en lo que decide (τ 0,55): 1/14 → 0,2–33,9 %; 0/15 → 0–21,8 %. Hacen falta unos
+    100 mensajes de dev para demostrar una cota del 10 %.
+  - DDAIR: los datos v3 sacan 217 de 1.263 ejemplos, más cerca del centroide e5 de otra intención. Reentrenado con v3,
+    el 0.6B generativo baja de 37 a 34 en v2, con más errores reglamento → fuera de alcance. Se queda la v2.
+  - La capa de clasificación (0.6B y 1.7B) no le gana a e5 (35 contra 37 en v2). El generativo de 0.6B empata a e5
+    con el `SalidaRouter` completo; falta llevarlo a GGUF y medirlo de punta a punta.
+  - Rescates y daños LoRA → Haiku: entre 4 y 8 desacuerdos en 40 mensajes. Con menos de 15 no se entrenó el selector.

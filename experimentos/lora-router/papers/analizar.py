@@ -236,6 +236,16 @@ def hf() -> None:
                           "segundos": pred["segundos"]})
     filas.append({"modelo": "e5-v2", "tipo": "e5", "set": "v2", "n": len(e5),
                   "intencion": sum(e5[i] == x for i, x in _esperadas("v2").items())})
+    import joblib  # e5 v2 en el set real: no hay corrida guardada, se predice acá (solo el mensaje, como en producción)
+
+    sys.path.insert(0, str(RAIZ / "experimentos" / "benchmark" / "sin_chat" / "onnx"))
+    from router_onnx import embeber
+
+    clf = joblib.load(RAIZ / "datos" / "procesados" / "lora-router" / "clasificador-v2.joblib")["clf"]
+    real = _filas_csv("real")
+    pred = clf.classes_[clf.predict_proba(embeber([f["mensaje"] for f in real.values()])).argmax(axis=1)]
+    filas.append({"modelo": "e5-v2", "tipo": "e5", "set": "real", "n": len(real),
+                  "intencion": int(sum(p == f["intencion_esperada"] for p, f in zip(pred, real.values(), strict=True)))})
     (SALIDA / "hf-dev.json").write_text(json.dumps(filas, ensure_ascii=False, indent=1), encoding="utf-8")
     print("| Modelo | Set | n | JSON válido | Intención | Intención (contenido) |")
     print("|---|---|---|---|---|---|")

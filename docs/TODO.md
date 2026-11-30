@@ -143,7 +143,13 @@ descripción de cada caso va acá.
   medir en un test nuevo.
 - [ ] **P1. Experimento LoRA del router** (`docs/evaluaciones/2026-11-29-lora-router.md`):
   - el grupo revisa el set v2 (`2026-11-29-revision-router-v2.md`) y recién ahí se corre test con los finalistas;
-  - P3: exportar el Qwen base con el mismo Q4_K_M y probar Q8 o penalización de repetición contra el bucle en `unidad`.
+  - [x] P3: exportar el Qwen base con el mismo Q4_K_M y probar Q8 o penalización de repetición contra el bucle en
+    `unidad`. Lo arregla el Q4_K_M con imatrix del dominio (`2026-11-29-papers-router.md`);
+  - test lo decide el owner; la candidata nueva es el LoRA Q4_K_M con imatrix, solo y como respaldo de e5;
+  - P2: correr de verdad en dev el híbrido e5 → LoRA con imatrix (hoy está simulado);
+  - P2: `enum` con las unidades del consorcio en el schema del router: Ollama no aplica `pattern` ni `maxLength` dentro
+    de `anyOf`;
+  - P3: dev de 100 a 200 mensajes para el IC del error de e5 y para entrenar un selector de rescates.
 - [ ] **P1. Costo por hora de la VM**, para el costo por consulta de los modelos locales. Hoy se usa un supuesto
   de US$ 0,10/h.
 

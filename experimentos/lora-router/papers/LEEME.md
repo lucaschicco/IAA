@@ -13,7 +13,7 @@ espera la revisión del grupo. Nada cambia `src/`.
 | `prompts_eval.py` | 2b | Entradas de dev con el system y la entrada de producción, para evaluar fuera de `atender` | `consorcio-papers` |
 | `entrenar_cls.py` | 2b | Qwen3 + capa de clasificación (6 intenciones) con QLoRA, mismos hiperparámetros que el generativo | `lora` |
 | `evaluar_hf.py` | 2b | Predice dev con un adaptador, generativo o clasificador | `lora` |
-| `cola_gpu.sh` | 2b | Los cuatro entrenamientos y sus evaluaciones | host (Docker) |
+| `cola_gpu.sh` | 2b | Los entrenamientos nuevos sobre v2 y sus evaluaciones; con `v3 <tipo> <base>`, el mejor de dev v2 sobre v3 | host (Docker) |
 | `analizar.py hf` | 2b | Resume las predicciones de `evaluar_hf.py` | `consorcio-papers` |
 | `analizar.py rescate` | 3 | Rescates y daños LoRA → Haiku y una regla ilustrativa | `consorcio-papers` |
 
