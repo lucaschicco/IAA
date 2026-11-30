@@ -9,7 +9,10 @@ docker compose exec -T -e LLM_PROVIDER=anthropic -e LLM_MODEL=claude-haiku-5-5 a
   consorcio evaluar-consultas datos/evaluacion/preguntas.csv --particion test --con-modelo
 ```
 
-Datos: `2026-11-29-consultas-test.json`, sin el detalle por pregunta: es el archivo que lee el CRM.
+Datos: `2026-11-29-consultas-test-set-anterior.json`, sin el detalle por pregunta. Se renombró para no pisar la
+corrida que hizo Lucas el mismo día en `main`, con el set ampliado (21 preguntas de test escritas sin mirar el
+sistema) y sobre el sistema congelado. Esa es la corrida que lee el CRM y la oficial del grupo. Esta usa el set
+anterior (13 preguntas de test) y queda como referencia.
 
 ## Resultados
 
