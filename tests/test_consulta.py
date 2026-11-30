@@ -221,3 +221,15 @@ def test_la_respuesta_puede_retomar_la_pregunta_y_hablar_de_las_citas():
     assert verificar_respuesta(respuesta, fuente, fuente, "¿A qué hora empezó la asamblea? ¿estaba convocada?")[0]
     # los números siguen teniendo que estar en las fuentes, aunque los diga la pregunta
     assert not verificar_respuesta("Empezó a las 20:15 en el hall.", fuente, fuente, "¿Empezó a las 20:15?")[0]
+
+
+def test_la_cuota_tolera_un_tercio_de_palabras_de_redaccion():
+    """Calibración con Haiku 5.5 (`docs/evaluaciones/2026-11-30-calibracion-cuota.md`): con 0,25 se frenaban 9 de 40
+    respuestas fieles, casi todas por una frase de redacción. Una respuesta fiel con un tercio de palabras ajenas
+    pasa; una inventada se sigue frenando."""
+    fuente = "El reglamento prohíbe la tenencia de animales en las unidades, salvo los de asistencia."
+    fiel = ("No: el reglamento prohíbe tener animales en las unidades, salvo los de asistencia; "
+            "conviene consultarlo con la administración.")
+    assert verificar_respuesta(fiel, fuente, fuente)[0]
+    ok, motivo = verificar_respuesta("Podés tener perros y gatos chicos sin pedir permiso a nadie.", fuente, fuente)
+    assert not ok and motivo.startswith("respuesta sin respaldo")

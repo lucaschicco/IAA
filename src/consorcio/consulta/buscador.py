@@ -27,7 +27,9 @@ from ..texto import normalizar, palabras_clave
 
 MAX_CHARS_POR_PAGINA = 6_000
 PAGINAS_SIN_UBICACION = 3  # si la sección no trae página, se usan las primeras N del documento
-MAX_PALABRAS_SIN_RESPALDO = 0.25  # sin calibrar contra un modelo real: no hay clave todavía
+# Calibrado con Claude Haiku 5.5 en dev (docs/evaluaciones/2026-11-30-calibracion-cuota.md): con 0,25 se frenaban
+# 9 de 40 respuestas fieles; con 0,40, 1. Las infieles de cuota alta (0,56 y 0,63) se siguen frenando.
+MAX_PALABRAS_SIN_RESPALDO = 0.40
 _LARGO_RAIZ = 5  # "tenencia" y "tenencias" cuentan igual, sin stemmer
 _NUMERO = re.compile(r"\d+(?:[.,]\d+)*")
 # Un monto se reconoce por su moneda o por su escala: «$ 15», «15 pesos», «USD 15», «15 mil», «15 M», «15k»

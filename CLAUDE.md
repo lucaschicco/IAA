@@ -129,7 +129,7 @@ Grafos de LangGraph (estado tipado, nodos, aristas condicionales). Se dibujan co
   - pasos: `buscar` (Postgres `tsvector` en español, sin modelo) → `extraer` (hasta 3 citas textuales) →
     `verificar` (cada cita tiene que estar en el texto original; si no queda ninguna, deriva) → `redactar`
     (ve solo la pregunta y las citas verificadas);
-  - después, `verificar_respuesta`: ningún número fuera de las fuentes y una cuota de palabras ajenas del 25 %,
+  - después, `verificar_respuesta`: ningún número fuera de las fuentes y una cuota de palabras ajenas del 40 % (calibrada con Haiku el 30/11),
     descontando las de la pregunta.
 - **Agente** (`agente/grafo.py`):
   - entrada única `atender(mensaje, identidad, conversacion_id, canal)`, que nunca propaga excepciones;
