@@ -102,8 +102,8 @@ Haiku y no se toma al segundo de test en su lugar.
 
 | Configuración | Correctas dev | Correctas test | Deriva de más (dev · test) | Deriva de menos (dev · test) | JSON válido | s/consulta, p50 · p95 (CPU simulada, dev) | US$ / 1.000 |
 |---|---|---|---|---|---|---|---|
-| Haiku 5.5 | 23 | 16 | 9 · 13 | 2 · 3 | 100 % | 2,2 · 3,7 | 0,84 |
-| **Qwen3 1.7B forzado + cross-encoder** | 19 | **15** | 15 · 14 | **0 · 2** | 100 % | 1,5 · 9,0 | 0,08* |
+| Haiku 5.5 | 23 (42–74 %) | 16 (26–58 %) | 9 · 13 | 2 · 3 | 100 % | 2,2 · 3,7 | 0,84 |
+| **Qwen3 1.7B forzado + cross-encoder** | 19 (32–65 %) | **15** (23–55 %) | 15 · 14 | **0 · 2** | 100 % | 1,5 · 9,0 | 0,08* |
 
 \* Costo de capacidad, con un supuesto de US$ 0,10 por hora de VM; el marginal es 0. Los locales de test corrieron
 en GPU, donde solo vale la calidad. La latencia en la VM y en CPU es **[PENDIENTE]**.
@@ -112,11 +112,11 @@ en GPU, donde solo vale la calidad. La latencia en la VM y en CPU es **[PENDIENT
 
 | Configuración | Intención | Resultado | Inválidos | Deriva de más | Deriva de menos | p95 | US$ / mensaje |
 |---|---|---|---|---|---|---|---|
-| Haiku 5.5 | 38 | 34 | 0 | 4 | 0 | — | 0,000364 |
-| e5 → Haiku (τ 0,55; e5 decide 15) | 38 | 33 | 0 | 5 | 0 | — | 0,000240 |
-| LoRA imatrix solo | 37 | 32 | 0 | 5 | 0 | 1,4 s (GPU) | 0 |
-| e5 → LoRA imatrix (`extraer` con el LoRA) | 39 | 32 | 0 | 7 | 0 | — | 0 |
-| **e5 → LoRA imatrix + cross-encoder** | **39** | **33** | 0 | 6 | 0 | 0,47 s (GPU) | 0 |
+| Haiku 5.5 | 38 (83–99 %) | 34 (70–94 %) | 0 | 4 | 0 | — | 0,000364 |
+| e5 → Haiku (τ 0,55; e5 decide 15) | 38 (83–99 %) | 33 (67–93 %) | 0 | 5 | 0 | — | 0,000240 |
+| LoRA imatrix solo | 37 (80–98 %) | 32 (64–91 %) | 0 | 5 | 0 | 1,4 s (GPU) | 0 |
+| e5 → LoRA imatrix (`extraer` con el LoRA) | 39 (87–100 %) | 32 (64–91 %) | 0 | 7 | 0 | — | 0 |
+| **e5 → LoRA imatrix + cross-encoder** | **39** (87–100 %) | **33** (67–93 %) | 0 | 6 | 0 | 0,47 s (GPU) | 0 |
 
 - Test del router v2 para todas las configuraciones: **[PENDIENTE]**.
 - p95 en CPU, en la VM: **[PENDIENTE]**.
@@ -167,7 +167,7 @@ en GPU, donde solo vale la calidad. La latencia en la VM y en CPU es **[PENDIENT
   - Dev tiene 40 mensajes en el router y 39 preguntas en la consulta, así que un caso mueve 2,5 puntos.
   - El criterio 2 queda con 1 mensaje de margen en dev.
   - Los intervalos de Clopper-Pearson del error de e5 van de 0 a 21,8 % (0/15) y de 0,2 a 33,9 % (1/14).
-  - Los IC de Clopper-Pearson de cada fila de la tabla 4 están **[PENDIENTE]** de calcular.
+  - Entre paréntesis, en la sección 4, el IC de Clopper-Pearson al 95 % de cada fila (scipy, sobre las cifras de esa tabla). Los intervalos de Haiku y del finalista local se superponen en todas las filas.
   - "Sin diferencia significativa" no quiere decir "iguales".
 - **Preference leakage.**
   - Sonnet 5.5 generó y etiquetó los datos de entrenamiento del LoRA y está previsto como juez de la redacción.
