@@ -173,3 +173,8 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   r32 la búsqueda encuentra la sección y el LoRA del router devolvía 0 citas en `extraer`. Por eso no se reentrenó.
   Cumple en dev los criterios 1 a 4, con 1 mensaje de margen en el resultado. Queda como finalista 100 % local; test
   no se corrió.
+- 30/11 – **Modelos de decisión y latencia en CPU (quinta mirada a dev).** pplx-decider-flash no se corrió (un solo caso
+  dudoso en dev, no ahorra campos y 9 GB no entran en la GPU ni en la VM). Laya multilingüe ajustada: 35/40 sola
+  contra 37 de e5, y en el híbrido decide 12 contra 15: no pasa a test. El finalista 100 % local en CPU (4 CPU, 8 GB):
+  misma calidad, 3,3 GB de RAM, p50 2,8 s y p95 6,6 s del turno, así que no cumple el p95 ≤ 5 s por poco. Finalistas
+  de test fijados en `2026-11-29-papers-router.md` §4d.

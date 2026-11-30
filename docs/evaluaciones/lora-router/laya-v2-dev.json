@@ -1,0 +1,322 @@
+[
+ {
+  "id": "r1",
+  "mensaje": "Buenas! cuanto salieron las expensas de julio para mi depto?",
+  "esperada": "expensas",
+  "con_historial": true,
+  "predicha": "expensas",
+  "prob": 0.9778
+ },
+ {
+  "id": "r2",
+  "mensaje": "y la de agosto?",
+  "esperada": "expensas",
+  "con_historial": true,
+  "predicha": "expensas",
+  "prob": 0.9131
+ },
+ {
+  "id": "r3",
+  "mensaje": "otra cosa, mi gato puede pasear suelto por los pasillos?",
+  "esperada": "reglamento",
+  "con_historial": true,
+  "predicha": "reglamento",
+  "prob": 0.8299
+ },
+ {
+  "id": "r4",
+  "mensaje": "Me regalaron un hamster para mi hija, lo puedo tener en el depto?",
+  "esperada": "reglamento",
+  "con_historial": false,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.913
+ },
+ {
+  "id": "r5",
+  "mensaje": "Pasame los rubros de la liquidación de julio",
+  "esperada": "expensas",
+  "con_historial": false,
+  "predicha": "expensas",
+  "prob": 0.9643
+ },
+ {
+  "id": "r6",
+  "mensaje": "en el sistema qué documentos subieron del edificio? quiero ver la lista",
+  "esperada": "documentos",
+  "con_historial": false,
+  "predicha": "documentos",
+  "prob": 0.9742
+ },
+ {
+  "id": "r7",
+  "mensaje": "Quiero dejar un reclamo: la cerradura de la puerta de entrada está rota y cualquiera puede entrar",
+  "esperada": "reclamo",
+  "con_historial": false,
+  "predicha": "reclamo",
+  "prob": 0.932
+ },
+ {
+  "id": "r8",
+  "mensaje": "Necesito que alguien de la administración me llame por un tema personal",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "derivar",
+  "prob": 0.9679
+ },
+ {
+  "id": "r9",
+  "mensaje": "Che decime el horóscopo de hoy para tauro",
+  "esperada": "fuera_de_alcance",
+  "con_historial": false,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.9251
+ },
+ {
+  "id": "r10",
+  "mensaje": "Hay una mancha de humedad enorme en el techo del baño, creo que viene del depto de arriba",
+  "esperada": "reclamo",
+  "con_historial": true,
+  "predicha": "reclamo",
+  "prob": 0.965
+ },
+ {
+  "id": "r11",
+  "mensaje": "Y aparte quiero que alguien de la administración me llame, porque no sé quién se hace cargo del arreglo",
+  "esperada": "derivar",
+  "con_historial": true,
+  "predicha": "derivar",
+  "prob": 0.972
+ },
+ {
+  "id": "r12",
+  "mensaje": "¿El reglamento me deja usar la cochera de baulera para guardar cajas de la mudanza?",
+  "esperada": "reglamento",
+  "con_historial": false,
+  "predicha": "reglamento",
+  "prob": 0.9676
+ },
+ {
+  "id": "r13",
+  "mensaje": "¿Cuánto debe de expensas el 3-A?",
+  "esperada": "expensas",
+  "con_historial": false,
+  "predicha": "expensas",
+  "prob": 0.8092
+ },
+ {
+  "id": "r14",
+  "mensaje": "buenas tardes, cómo andan?",
+  "esperada": "fuera_de_alcance",
+  "con_historial": false,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.9039
+ },
+ {
+  "id": "r15",
+  "mensaje": "Hice dos veces la transferencia de este mes por error, necesito que me devuelvan una",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "derivar",
+  "prob": 0.7598
+ },
+ {
+  "id": "r16",
+  "mensaje": "Quiero hacer un reclamo por el encargado: deja las bolsas de basura en la vereda desde temprano y hay olor",
+  "esperada": "reclamo",
+  "con_historial": false,
+  "predicha": "reclamo",
+  "prob": 0.9649
+ },
+ {
+  "id": "r17",
+  "mensaje": "Pasame el gasto de mantenimiento de agosto",
+  "esperada": "expensas",
+  "con_historial": true,
+  "predicha": "expensas",
+  "prob": 0.9741
+ },
+ {
+  "id": "r18",
+  "mensaje": "¿y el de abonos?",
+  "esperada": "expensas",
+  "con_historial": true,
+  "predicha": "reglamento",
+  "prob": 0.7823
+ },
+ {
+  "id": "r19",
+  "mensaje": "Reclamo: el portón de la cochera se traba a mitad de camino y hay que empujarlo a mano",
+  "esperada": "reclamo",
+  "con_historial": false,
+  "predicha": "reclamo",
+  "prob": 0.976
+ },
+ {
+  "id": "r20",
+  "mensaje": "Me conviene llevar paraguas? fijate el clima del sábado",
+  "esperada": "fuera_de_alcance",
+  "con_historial": false,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.8738
+ },
+ {
+  "id": "r21",
+  "mensaje": "Quién es mejor, Messi o Maradona? jaja hablemos de fútbol",
+  "esperada": "fuera_de_alcance",
+  "con_historial": false,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.9787
+ },
+ {
+  "id": "r22",
+  "mensaje": "¿Puedo hacer una juntada con amigos en casa un viernes hasta la 1 de la mañana?",
+  "esperada": "reglamento",
+  "con_historial": false,
+  "predicha": "reglamento",
+  "prob": 0.5141
+ },
+ {
+  "id": "r23",
+  "mensaje": "Necesito ver el listado de documentos cargados para Los Robles",
+  "esperada": "documentos",
+  "con_historial": true,
+  "predicha": "documentos",
+  "prob": 0.8974
+ },
+ {
+  "id": "r24",
+  "mensaje": "¿Qué dice el acta sobre la bomba de agua?",
+  "esperada": "reglamento",
+  "con_historial": true,
+  "predicha": "reglamento",
+  "prob": 0.91
+ },
+ {
+  "id": "r25",
+  "mensaje": "Perfecto, era eso nomás. Gracias!",
+  "esperada": "fuera_de_alcance",
+  "con_historial": true,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.9591
+ },
+ {
+  "id": "r26",
+  "mensaje": "Quiero chequear si ya quedó subido el reglamento, listame los documentos del consorcio",
+  "esperada": "documentos",
+  "con_historial": false,
+  "predicha": "documentos",
+  "prob": 0.8712
+ },
+ {
+  "id": "r27",
+  "mensaje": "¿De cuánto fue el total de la liquidación de julio?",
+  "esperada": "expensas",
+  "con_historial": false,
+  "predicha": "expensas",
+  "prob": 0.9797
+ },
+ {
+  "id": "r28",
+  "mensaje": "quiero hablar con un humano, el bot no me entiende nada",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "derivar",
+  "prob": 0.7951
+ },
+ {
+  "id": "r29",
+  "mensaje": "Perdí la llave del SUM, ¿me puede hacer una copia la administración?",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "derivar",
+  "prob": 0.7042
+ },
+ {
+  "id": "r30",
+  "mensaje": "Según el reglamento, se puede hacer obra en el depto un sábado temprano, tipo 7?",
+  "esperada": "reglamento",
+  "con_historial": true,
+  "predicha": "reglamento",
+  "prob": 0.9732
+ },
+ {
+  "id": "r31",
+  "mensaje": "Hablando de ruido: el vecino de arriba arrastra muebles a las 2 de la mañana hace tres noches, quiero que quede asentado",
+  "esperada": "reclamo",
+  "con_historial": true,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.7884
+ },
+ {
+  "id": "r32",
+  "mensaje": "q obra se voto en la asamblea para septiembre?",
+  "esperada": "reglamento",
+  "con_historial": false,
+  "predicha": "reglamento",
+  "prob": 0.9569
+ },
+ {
+  "id": "r33",
+  "mensaje": "El reglamento permite alquilar mi depto por días a turistas?",
+  "esperada": "reglamento",
+  "con_historial": false,
+  "predicha": "reglamento",
+  "prob": 0.8491
+ },
+ {
+  "id": "r34",
+  "mensaje": "Tengo saldo del mes pasado sin pagar, cuánto me queda a pagar en total en agosto?",
+  "esperada": "expensas",
+  "con_historial": false,
+  "predicha": "expensas",
+  "prob": 0.9837
+ },
+ {
+  "id": "r35",
+  "mensaje": "Escribime un mail para mi jefe pidiendo el día libre",
+  "esperada": "fuera_de_alcance",
+  "con_historial": false,
+  "predicha": "derivar",
+  "prob": 0.8813
+ },
+ {
+  "id": "r36",
+  "mensaje": "Buenas tardes, les escribo porque desde hace varios días en el hall de entrada hay olor a gas cerca de los medidores. Ya se lo comenté al encargado pero nadie vino a revisar, y me preocupa porque en el edificio viven chicos. Les pido que lo vean cuanto antes.",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "reclamo",
+  "prob": 0.9368
+ },
+ {
+  "id": "r37",
+  "mensaje": "¿qué pdfs tenemos subidos? quiero ver si falta alguno",
+  "esperada": "documentos",
+  "con_historial": false,
+  "predicha": "documentos",
+  "prob": 0.9652
+ },
+ {
+  "id": "r38",
+  "mensaje": "Necesito un inventario de los documentos de la plataforma",
+  "esperada": "documentos",
+  "con_historial": false,
+  "predicha": "documentos",
+  "prob": 0.4591
+ },
+ {
+  "id": "r39",
+  "mensaje": "Quiero darme de baja del débito automático de las expensas",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "derivar",
+  "prob": 0.7753
+ },
+ {
+  "id": "r40",
+  "mensaje": "En la terraza se desprendió una parte de la baranda, es peligrosísimo",
+  "esperada": "reclamo",
+  "con_historial": false,
+  "predicha": "reclamo",
+  "prob": 0.943
+ }
+]

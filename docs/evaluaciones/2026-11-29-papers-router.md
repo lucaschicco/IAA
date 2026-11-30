@@ -259,6 +259,68 @@ por mensaje en v2.
 
 No se usó juez: todo se puntúa contra las etiquetas del CSV.
 
+## Paso 4: modelos de decisión (30/11, quinta mirada a dev)
+
+**Aviso de método:** dev v2 ya se usó cinco veces para elegir. Los números de dev están sesgados a favor; test es la
+única medida limpia.
+
+### 4a. pplx-decider-flash v1.3: no se corrió
+
+Se verificó que el acceso es público (los archivos se bajan sin token, aunque la tarjeta diga "private"), pero no se
+midió, por tres motivos:
+
+1. **Un solo caso:** en dev v2, con τ 0,50, e5 duda sin historial en un solo mensaje (r39, que e5 ya acierta).
+   Ajustar la temperatura y medir la segunda opinión con un caso no mide nada.
+2. **No ahorra campos:** si decide expensas, reclamo o derivar, igual hay que llamar al respaldo por los campos de
+   `SalidaRouter`. Solo puede decidir reglamento, documentos y fuera de alcance, lo mismo que e5.
+3. **No es desplegable:** pesa 9,08 GB en BF16. No entra en la RTX 4060 Ti de 8 GB ni en la VM objetivo (8 GB, sin
+   GPU).
+
+### 4b. Laya multilingüe ajustada como reemplazo de e5
+
+`experimentos/lora-router/papers/laya_router.py`. `laya.train.finetune` con la configuración por defecto (4 épocas,
+RLCD) sobre los mismos 1.263 sintéticos filtrados que e5 v2; la pregunta lleva las 6 intenciones con la definición del
+skill, y fuera de alcance en lenguaje llano. Entrena en 259 s (GPU); en su porción de calibración interna (126,
+sintéticos) acierta 0,889 (e5: validación cruzada 0,909). Predicción en CPU con 4 hilos.
+
+| Clasificador, dev v2 | Intención sola | Híbrido → LoRA imatrix (simulado), τ por la regla | Decide solo | Error entre lo que decide (CP 95 %) | p50 / p95 en CPU | RAM |
+|---|---|---|---|---|---|---|
+| e5 v2 | **37** | 37 (τ 0,50) | **15** | 2/15 (1,7–40,5 %) | milisegundos (ONNX) | parte de los 1,3 GB de la app |
+| Laya v2 | 35 | 38 (τ 0,50) | 12 | 1/12 (0,2–38,5 %) | 0,18 / 0,22 s | 2,6 GB |
+
+Laya no le gana a e5: acierta menos sola, decide menos mensajes (ahorra menos respaldo), pesa más y es 100 veces más
+lenta. Con 12 a 15 decididos, los intervalos de los dos se pisan casi por completo. **No pasa a test.**
+
+### 4c. Latencia en CPU del finalista 100 % local
+
+Ollama sin `docker-compose.gpu.yml`, limitado a 4 CPU y 8 GB (como la VM), en esta PC. e5 τ 0,50 → LoRA imatrix, con
+`extraer` por cross-encoder, dev v2. Archivo: `lora-router/qwen3-1.7b-lora-imat-forzada-reranker-hibrido-router-dev.json`.
+
+| | Valor |
+|---|---|
+| Calidad | 39/33, igual que en GPU; 0 inválidos, 0 derivaciones de menos |
+| RAM | Ollama 3,3 GB pico de 8; la app (e5, cross-encoder ONNX y agente) 1,3 GB |
+| Turno | p50 2,8 s, **p95 6,6 s**, máximo 18,3 s |
+| Router (25 llamadas) | p50 2,9 s, p95 4,0 s |
+
+- El máximo es el arranque en frío (r1, carga del modelo: 16,4 s). r3 incluye la carga del cross-encoder (3,8 s).
+  Sin esos dos, el p95 queda entre 5,1 y 6,6 s: r32 tarda 5,1 s (5,0 de redactar con el LoRA) y r20 6,6 s, con
+  2,5 s de router y 4 s fuera del modelo, sin explicar.
+- **El criterio 5 (p95 ≤ 5 s) no se cumple, por poco.** El cuello es el prefill del system del router (unos 1.100
+  tokens por llamada) y redactar en CPU. Es esta PC limitada a 4 CPU, no la VM real.
+
+### 4d. Finalistas para test, fijados antes de abrirlo
+
+Una corrida por finalista con `--test-final`; nada se ajusta después.
+
+1. **100 % local:** e5 v2 (τ 0,50) → Qwen3 1.7B + LoRA Q4_K_M con imatrix (`qwen3-1.7b-lora-imat`), `extraer` por
+   cross-encoder (ONNX, umbral −2,2), Ollama en CPU (4 CPU, 8 GB).
+2. **e5 → Haiku:** e5 v2 (τ 0,55) → Haiku 5.5.
+3. **Haiku solo**, la referencia.
+4. e5 v2 solo, solo la intención (lo usan 1 y 2).
+
+Laya y pplx-decider no van a test.
+
 ## Qué queda sin hacer
 
 - Test: lo decide el owner. La candidata nueva es el LoRA Q4_K_M con imatrix, solo y como respaldo de e5.
