@@ -273,12 +273,18 @@ def guardar_plan(identidad: Identidad, datos: dict, plan_id: int | None = None) 
 
 
 def cambiar_activo_plan(identidad: Identidad, plan_id: int, activo: bool) -> bool:
+    """False si el plan no es de este consorcio. No se activa un plan cuyo proveedor está dado de baja."""
     crear_tablas()
     with Session(engine()) as s:
         p = s.scalars(select(PlanMantenimiento).where(PlanMantenimiento.id == plan_id,
                                                       PlanMantenimiento.consorcio_id == identidad.consorcio_id)).first()
         if p is None:
             return False
+        if activo:
+            proveedor = s.get(Proveedor, p.proveedor_id)
+            if not proveedor.activo:
+                raise DatosInvalidos(f"No se puede activar {p.equipo} ({p.tipo}): su proveedor, {proveedor.nombre}, "
+                                     "está dado de baja. Editá el plan y elegí otro proveedor.")
         p.activo = activo
         s.commit()
         return True

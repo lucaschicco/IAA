@@ -220,3 +220,14 @@ def test_cambiar_a_un_consorcio_donde_no_administra_va_a_su_inicio(pantalla):
     r = multi.post("/consorcios", data={"consorcio_id": PALMERAS, "destino": pantalla, "csrf": multi.csrf},
                    follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/chat"
+
+
+def test_no_se_activa_un_plan_cuyo_proveedor_esta_dado_de_baja():
+    admin = cliente_como(ADMIN, PALMERAS)
+    ascensores = _uno("SELECT id FROM proveedores WHERE consorcio_id = :c AND rubro = 'ascensores'", c=PALMERAS)
+    plan = _uno("SELECT id FROM planes_mantenimiento WHERE proveedor_id = :i", i=ascensores)
+    admin.post(f"/mantenimiento/planes/{plan}/activo", data={"activo": "no", "csrf": admin.csrf})
+    admin.post(f"/mantenimiento/proveedores/{ascensores}/activo", data={"activo": "no", "csrf": admin.csrf})
+    r = admin.post(f"/mantenimiento/planes/{plan}/activo", data={"activo": "si", "csrf": admin.csrf})
+    assert r.status_code == 422 and "está dado de baja" in r.text and 'class="alerta"' in r.text
+    assert _uno("SELECT activo FROM planes_mantenimiento WHERE id = :p", p=plan) is False

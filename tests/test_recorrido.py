@@ -37,7 +37,7 @@ from sqlalchemy import text
 from consorcio.agente.semilla import CONTRASENA_DEMO, PALMERAS, ROBLES
 from consorcio.almacen import postgres
 from consorcio.config import config
-from consorcio.web import crm_rutas, rutas
+from consorcio.web import crm_rutas, mantenimiento, rutas
 from consorcio.web.app import crear_app
 from consorcio.web.sesion import NOMBRE_COOKIE
 
@@ -137,7 +137,7 @@ def interna(url: str, base: str) -> str | None:
 
 def rutas_web() -> list[APIRoute]:
     """De los routers y no de `app.routes`: según la versión de FastAPI ahí no están las rutas sueltas."""
-    return [r for r in [*rutas.router.routes, *crm_rutas.router.routes] if isinstance(r, APIRoute)]
+    return [r for r in [*rutas.router.routes, *crm_rutas.router.routes, *mantenimiento.router.routes] if isinstance(r, APIRoute)]
 
 
 def existe_post(camino: str) -> bool:

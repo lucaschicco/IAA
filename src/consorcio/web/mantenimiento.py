@@ -132,9 +132,15 @@ def _datos_plan(datos: FormData) -> dict:
             "unidades": [u for u in datos.getlist("unidades") if isinstance(u, str)]}
 
 
+def _pantalla_planes(request: Request, sesion: Sesion, identidad: Identidad, status_code: int = 200,
+                     aviso: str = "") -> Response:
+    return pagina(request, "mantenimiento_planes.html", sesion, identidad, status_code=status_code,
+                  lista=configuracion.planes(identidad), aviso=aviso)
+
+
 @router.get("/mantenimiento/planes")
 def planes(request: Request, sesion: SesionActual, identidad: Administrador) -> Response:
-    return pagina(request, "mantenimiento_planes.html", sesion, identidad, lista=configuracion.planes(identidad))
+    return _pantalla_planes(request, sesion, identidad)
 
 
 @router.get("/mantenimiento/planes/nuevo")
@@ -175,7 +181,12 @@ def plan_guardar(request: Request, plan_id: str, sesion: SesionActual, identidad
 
 
 @router.post("/mantenimiento/planes/{plan_id}/activo", dependencies=POST_ADMINISTRADOR)
-def plan_activo(plan_id: str, identidad: Administrador, datos: Formulario) -> Response:
-    if not configuracion.cambiar_activo_plan(identidad, _id(plan_id), _activo(datos)):
+def plan_activo(request: Request, plan_id: str, sesion: SesionActual, identidad: Administrador,
+                datos: Formulario) -> Response:
+    try:
+        cambiado = configuracion.cambiar_activo_plan(identidad, _id(plan_id), _activo(datos))
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_planes(request, sesion, identidad, 422, aviso=str(e))
+    if not cambiado:
         raise HTTPException(status_code=404)
     return _ir_a("/mantenimiento/planes")

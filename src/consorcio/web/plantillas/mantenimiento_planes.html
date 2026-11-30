@@ -10,6 +10,7 @@
   </div>
   <a href="/mantenimiento/planes/nuevo" class="volver">{{ i.icono("nuevo") }}Nuevo plan</a>
 </header>
+{% if aviso %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ aviso }}</span></p>{% endif %}
 
 <section class="tabla-marco">
   {% if lista %}
