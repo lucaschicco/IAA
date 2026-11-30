@@ -47,6 +47,7 @@ Acá se dice qué información guarda cada concepto. Las tablas se diseñan en l
   desde y hora hasta, en hora de Buenos Aires), y un día puede tener varias.
 - **Reemplazo:** un nombre y una franja diaria (desde y hasta) que vale para todos los días de la ausencia. Los
   dos son opcionales.
+- **Proveedor de la tarea:** se copia del plan al crearla, y se conserva aunque el plan cambie de proveedor después.
 - **Fechas de la tarea:** la propuesta y la confirmada son el inicio de la visita. El fin es el inicio más la
   duración del plan.
 - **Historial de la tarea:** va en `tareas_eventos`.
@@ -221,12 +222,16 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 |---|---|---|
 | Proveedores | Administración | Alta, edición e historial de cumplimiento de cada proveedor |
 | Planes | Administración | Alta, edición y desactivación de planes, con sus plazos y destinatarios |
+| Tareas | Administración | Las tareas abiertas y las cerradas (las 50 de vencimiento más reciente), y el detalle de cada una con su historial. Solo lectura |
 | Panel de mantenimiento | Administración | Vencimientos próximos, tareas atrasadas y lo que espera aprobación. Escalados, que se ven solo acá. Alertas de proveedor sin respuesta, con un botón para generar un link nuevo que anula el anterior. Tareas cerradas sin comprobante. Unidades afectadas sin usuario, para que la administración les avise por su cuenta. Historial |
 | Agenda del encargado | Administración | Horario semanal, ausencias, reemplazos con su horario y visitas confirmadas |
 | Pantalla del encargado | Encargado | Su agenda, las visitas próximas y un campo para el reporte y el comprobante |
 | Link del proveedor (`/proveedor/<token>`) | Proveedor, sin login | El pedido, los horarios libres como opciones, un cuadro de texto libre y la opción de cancelar |
 | Avisos | Cada usuario, encargado incluido | Sus avisos, leídos y sin leer |
 
+- En la web, los planes se llaman "mantenimientos programados".
+- Solo en la demo (`WEB_SELECTOR_USUARIOS=true`), la pantalla de tareas tiene un botón "Correr revisión": corre la
+  tarea diaria del consorcio elegido en la fecha que se indique, a las 08:00 de Buenos Aires.
 - `/proveedor/<token>` se suma a las excepciones de la redirección a `/entrar`.
   - El token del link es la autorización.
   - El CSRF de esa página se ata al token del link, no a la sesión.

@@ -138,6 +138,7 @@ code { font-family: ui-monospace, Consolas, monospace; }
 }
 .sub-item .icono { width: 16px; height: 16px; }
 .sub-item:hover { color: var(--texto); }
+.sub-mantenimiento .sub-item { white-space: normal; } /* "Mantenimientos programados" no entra en una línea */
 .sub-item[aria-current] { color: var(--enlace); font-weight: 600; }
 
 .menu-pie { flex: none; display: flex; flex-direction: column; gap: 3px; padding-top: 10px; border-top: 1px solid var(--borde); }

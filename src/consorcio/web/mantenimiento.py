@@ -1,17 +1,21 @@
-"""Rutas de la configuración del mantenimiento: proveedores y planes. Solo la administración del consorcio elegido;
-el resto recibe 403, como en las otras pantallas de administración. Un id de otro consorcio da 404.
+"""Rutas del mantenimiento: proveedores, planes (en pantalla, "mantenimientos programados") y tareas. Solo la
+administración del consorcio elegido; el resto recibe 403, como en las otras pantallas de administración. Un id de
+otro consorcio da 404.
 
-La lógica y las validaciones están en `mantenimiento/configuracion.py`: acá solo se lee el formulario y se elige
-la pantalla.
+La lógica y las validaciones están en `mantenimiento/`: acá solo se lee el formulario y se elige la pantalla.
 """
 from __future__ import annotations
+
+from datetime import date, datetime, time
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from starlette.datastructures import FormData
 
+from ..config import config
 from ..identidad import Identidad
-from ..mantenimiento import configuracion
+from ..mantenimiento import configuracion, consulta_tareas
+from ..mantenimiento.revision_diaria import ZONA, revisar_consorcio
 from .rutas import (
     POST_ADMINISTRADOR,
     Administrador,
@@ -39,7 +43,7 @@ def _activo(datos: FormData) -> bool:
 
 
 def _id_o_404(valor: str) -> int:
-    """Para los GET de edición: un id que no es un número da 404, como uno que no existe o es de otro consorcio."""
+    """Para los GET con id: un id que no es un número da 404, como uno que no existe o es de otro consorcio."""
     numero = configuracion._id_de(valor)
     if numero is None:
         raise HTTPException(status_code=404)
@@ -198,3 +202,44 @@ def plan_activo(request: Request, plan_id: str, sesion: SesionActual, identidad:
     if not cambiado:
         raise HTTPException(status_code=404)
     return _ir_a("/mantenimiento/planes")
+
+
+# ------------------------------------------------------------------ tareas
+
+
+def _pantalla_tareas(request: Request, sesion: Sesion, identidad: Identidad, status_code: int = 200,
+                     fecha: str | None = None, error: str = "", resumen: dict | None = None) -> Response:
+    hoy = datetime.now(ZONA).date().isoformat()
+    return pagina(request, "mantenimiento_tareas.html", sesion, identidad, status_code=status_code,
+                  **consulta_tareas.tareas(identidad), estados=consulta_tareas.ROTULOS_ESTADO,
+                  motivos=consulta_tareas.ROTULOS_MOTIVO, revision_a_mano=config.web_selector_usuarios,
+                  fecha=hoy if fecha is None else fecha, error=error, resumen=resumen)
+
+
+@router.get("/mantenimiento/tareas")
+def tareas(request: Request, sesion: SesionActual, identidad: Administrador) -> Response:
+    return _pantalla_tareas(request, sesion, identidad)
+
+
+@router.post("/mantenimiento/tareas/revisar", dependencies=POST_ADMINISTRADOR)
+def tareas_revisar(request: Request, sesion: SesionActual, identidad: Administrador, datos: Formulario) -> Response:
+    """Solo en la demo (con el selector de usuarios): la revisión diaria de este consorcio, en la fecha elegida."""
+    if not config.web_selector_usuarios:
+        raise HTTPException(status_code=404)
+    fecha = _campo(datos, "fecha")
+    try:
+        ahora = datetime.combine(date.fromisoformat(fecha), time(8), ZONA)
+    except ValueError:
+        return _pantalla_tareas(request, sesion, identidad, 422, fecha=fecha, error="Elegí una fecha válida.")
+    resumen = revisar_consorcio(identidad.consorcio_id, ahora)
+    return _pantalla_tareas(request, sesion, identidad, fecha=fecha, resumen=resumen)
+
+
+@router.get("/mantenimiento/tareas/{tarea_id}")
+def tarea(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    datos = consulta_tareas.tarea(identidad, _id_o_404(tarea_id))
+    if datos is None:
+        raise HTTPException(status_code=404)
+    return pagina(request, "mantenimiento_tarea.html", sesion, identidad, tarea=datos,
+                  estados=consulta_tareas.ROTULOS_ESTADO, motivos=consulta_tareas.ROTULOS_MOTIVO,
+                  eventos=consulta_tareas.ROTULOS_EVENTO, actores=consulta_tareas.ROTULOS_ACTOR)

@@ -66,8 +66,8 @@ def test_quien_no_administra_el_consorcio_elegido_no_entra():
                             data={"activo": "no", "csrf": cliente.csrf})
         assert alta.status_code == plan.status_code == baja.status_code == 403
     assert _contar("proveedores", PALMERAS) == 3 and _contar("planes_mantenimiento", PALMERAS) == 4
-    assert 'href="/mantenimiento/planes"' not in cliente_como(PROP, PALMERAS).get("/documentos").text
-    assert 'href="/mantenimiento/planes"' in cliente_como(ADMIN, PALMERAS).get("/bandeja").text
+    assert 'href="/mantenimiento/tareas"' not in cliente_como(PROP, PALMERAS).get("/documentos").text
+    assert 'href="/mantenimiento/tareas"' in cliente_como(ADMIN, PALMERAS).get("/bandeja").text
 
 
 def test_quien_administra_a_no_ve_ni_edita_lo_de_b():

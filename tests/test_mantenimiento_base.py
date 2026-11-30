@@ -13,7 +13,7 @@ from consorcio.almacen import postgres
 from consorcio.config import config
 
 BASES_DESCARTABLES = {"consorcio_test"}
-TAREA = "INSERT INTO tareas (consorcio_id, plan_id, vencimiento, estado) VALUES ('a', 1, '{}', '{}')"
+TAREA = "INSERT INTO tareas (consorcio_id, plan_id, proveedor_id, vencimiento, estado) VALUES ('a', 1, 1, '{}', '{}')"
 MEMBRESIA = "INSERT INTO membresias (usuario_id, consorcio_id, unidad_id, rol) VALUES (1, 'a', {}, 'encargado')"
 
 

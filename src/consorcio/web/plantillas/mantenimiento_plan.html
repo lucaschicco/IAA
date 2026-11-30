@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 {% import "_iconos.html" as i %}
-{% block titulo %}{{ "Editar plan" if plan_id else "Nuevo plan" }}{% endblock %}
+{% block titulo %}{{ "Editar mantenimiento programado" if plan_id else "Nuevo mantenimiento programado" }}{% endblock %}
 {% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
 {% block contenido %}
 <div class="consorcio-nuevo">
-  <a href="/mantenimiento/planes" class="volver">{{ i.icono("flecha") }}Planes</a>
+  <a href="/mantenimiento/planes" class="volver">{{ i.icono("flecha") }}Mantenimientos programados</a>
   <div>
-    <h1>{{ "Editar plan" if plan_id else "Nuevo plan" }}</h1>
+    <h1>{{ "Editar mantenimiento programado" if plan_id else "Nuevo mantenimiento programado" }}</h1>
     <p class="nota">Los plazos ya traen los valores iniciales: 7 días de coordinación, aviso 48 horas antes y escalado 3 días antes del vencimiento.</p>
   </div>
   {% if not proveedores %}
-  <p class="alerta" role="alert">{{ i.icono("alerta") }}<span>Para armar un plan hace falta al menos un proveedor activo. <a href="/mantenimiento/proveedores">Cargar proveedores</a>.</span></p>
+  <p class="alerta" role="alert">{{ i.icono("alerta") }}<span>Para armar un mantenimiento programado hace falta al menos un proveedor activo. <a href="/mantenimiento/proveedores">Cargar proveedores</a>.</span></p>
   {% endif %}
   <form method="post" action="/mantenimiento/planes{% if plan_id %}/{{ plan_id }}{% endif %}" class="pila acceso">
     {% include "_csrf.html" %}
@@ -64,7 +65,7 @@
     </fieldset>
 
     {% if error %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error }}</span></p>{% endif %}
-    <button type="submit">{{ i.icono("listo") }}{{ "Guardar cambios" if plan_id else "Crear plan" }}</button>
+    <button type="submit">{{ i.icono("listo") }}{{ "Guardar cambios" if plan_id else "Crear mantenimiento programado" }}</button>
   </form>
 </div>
 {% endblock %}

@@ -729,6 +729,8 @@ class Tarea(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
     plan_id: Mapped[int] = mapped_column(ForeignKey("planes_mantenimiento.id"))
+    # El del plan al crear la tarea: se conserva aunque el plan cambie de proveedor
+    proveedor_id: Mapped[int] = mapped_column(ForeignKey("proveedores.id"))
     vencimiento: Mapped[date] = mapped_column(Date)
     estado: Mapped[str] = mapped_column(String(30), default="pendiente", server_default="pendiente")
     fecha_propuesta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

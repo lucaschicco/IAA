@@ -340,6 +340,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Planes salteados: {len(resumen['planes_salteados'])}")
         for p in resumen["planes_salteados"]:
             print(f"  {p['consorcio']}: plan {p['plan_id']}, {p['plan']}")
+        print(f"Tareas salteadas: {len(resumen['tareas_salteadas'])}")
+        for t in resumen["tareas_salteadas"]:
+            print(f"  {t['consorcio']}: tarea {t['tarea_id']}, {t['tarea']}")
         print(f"Consorcios con error: {', '.join(resumen['consorcios_con_error']) or 'ninguno'}")
         return 0
 

@@ -45,7 +45,8 @@
       {{ item("/revisar", "Revisar respuestas", "revisar", actual) }}
       {{ item("/consultar", "Consultar documentos", "libro", actual) }}
       {{ item("/invitaciones", "Invitar", "usuarios", actual) }}
-      {{ item("/mantenimiento/planes", "Mantenimiento", "edificio", actual) }}
+      {{ item("/mantenimiento/tareas", "Mantenimiento", "edificio", actual) }}
+      {% block sub_mantenimiento %}{% endblock %}
       {% endif %}
       {% endif %}
       {% if plataforma %}

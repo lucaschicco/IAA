@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% import "_iconos.html" as i %}
-{% block titulo %}Mantenimiento{% endblock %}
+{% block titulo %}Mantenimientos programados{% endblock %}
 {% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
 {% block contenido %}
 <header class="encabezado">
   <div>
-    <h1>Planes de mantenimiento de {{ consorcio }}</h1>
-    <p class="nota">Cada plan es un mantenimiento periódico con su proveedor. Un plan desactivado no se borra. <a href="/mantenimiento/proveedores">Ver los proveedores</a>.</p>
+    <h1>Mantenimientos programados de {{ consorcio }}</h1>
+    <p class="nota">Cada mantenimiento programado se repite con su frecuencia y tiene su proveedor. Si se desactiva, no se borra. <a href="/mantenimiento/proveedores">Ver los proveedores</a>.</p>
   </div>
-  <a href="/mantenimiento/planes/nuevo" class="volver">{{ i.icono("nuevo") }}Nuevo plan</a>
+  <a href="/mantenimiento/planes/nuevo" class="volver">{{ i.icono("nuevo") }}Nuevo mantenimiento programado</a>
 </header>
 {% if aviso %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ aviso }}</span></p>{% endif %}
 
@@ -37,7 +38,7 @@
     </tbody>
   </table>
   {% else %}
-  <p class="nota">Todavía no hay planes en {{ consorcio }}.</p>
+  <p class="nota">Todavía no hay mantenimientos programados en {{ consorcio }}.</p>
   {% endif %}
 </section>
 {% endblock %}

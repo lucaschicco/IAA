@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% block titulo %}Tareas de mantenimiento{% endblock %}
+{% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <div>
+    <h1>Tareas de mantenimiento de {{ consorcio }}</h1>
+    <p class="nota">Cada tarea es un vencimiento de un mantenimiento programado.</p>
+  </div>
+</header>
+
+{% if revision_a_mano %}
+<section class="tarjeta">
+  <h2>Correr revisión</h2>
+  <p class="nota">Solo en la demo: corre la tarea diaria de {{ consorcio }} como si fuera esa fecha, a las 08:00.</p>
+  <form method="post" action="/mantenimiento/tareas/revisar" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Fecha <input type="date" name="fecha" value="{{ fecha }}" required></label>
+    {% if error %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error }}</span></p>{% endif %}
+    <button type="submit">{{ i.icono("listo") }}Correr revisión</button>
+  </form>
+  {% if resumen %}
+  <div role="status">
+    <p>Tareas creadas: {{ resumen.tareas_creadas }}</p>
+    <p>Recordatorios: {{ resumen.recordatorios }}</p>
+    <p>Escaladas: {% for motivo, cantidad in resumen.escalados.items() %}{{ motivos.get(motivo, motivo) }} ({{ cantidad }}){{ ", " if not loop.last }}{% else %}ninguna{% endfor %}</p>
+    <p>Mantenimientos programados salteados: {% for p in resumen.planes_salteados %}{{ p.plan }}{{ ", " if not loop.last }}{% else %}ninguno{% endfor %}</p>
+    <p>Tareas salteadas: {% for t in resumen.tareas_salteadas %}{{ t.tarea }}{{ ", " if not loop.last }}{% else %}ninguna{% endfor %}</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% for titulo, lista, vacio in [("Abiertas", abiertas, "No hay tareas abiertas."), ("Cerradas", cerradas, "Todavía no hay tareas cerradas.")] %}
+<h2>{{ titulo }}</h2>
+<section class="tabla-marco">
+  {% if lista %}
+  <table>
+    <thead><tr><th>Mantenimiento</th><th>Proveedor</th><th>Vencimiento</th><th>Estado</th><th>Fecha confirmada</th></tr></thead>
+    <tbody>
+      {% for t in lista %}
+      <tr>
+        <td><a href="/mantenimiento/tareas/{{ t.id }}">{{ t.equipo }}</a><br>{{ t.tipo }}</td>
+        <td>{{ t.proveedor }}</td>
+        <td>{{ t.vencimiento.strftime("%d/%m/%Y") }}</td>
+        <td><span class="estado">{{ estados.get(t.estado, t.estado) }}</span>
+          {% if t.motivo_escalado %}<br>{{ motivos.get(t.motivo_escalado, t.motivo_escalado) }}{% endif %}
+          {% if t.sin_reporte %}<br>Sin reporte{% endif %}
+          {% if t.sin_comprobante %}<br>Sin comprobante{% endif %}</td>
+        <td>{% if t.fecha_confirmada %}{{ t.fecha_confirmada.strftime("%d/%m/%Y %H:%M") }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">{{ vacio }}</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

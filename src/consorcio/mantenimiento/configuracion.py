@@ -105,7 +105,7 @@ def cambiar_activo_proveedor(identidad: Identidad, proveedor_id: int, activo: bo
                 .order_by(PlanMantenimiento.equipo)).all()
             if usan:
                 planes_activos = ", ".join(f"{equipo} ({tipo})" for equipo, tipo in usan)
-                raise DatosInvalidos(f"No se puede dar de baja a {p.nombre}: lo usan estos planes activos: "
+                raise DatosInvalidos(f"No se puede dar de baja a {p.nombre}: lo usan estos mantenimientos programados activos: "
                                      f"{planes_activos}.")
         p.activo = activo
         s.commit()
@@ -288,7 +288,7 @@ def cambiar_activo_plan(identidad: Identidad, plan_id: int, activo: bool) -> boo
             proveedor = s.get(Proveedor, p.proveedor_id)
             if not proveedor.activo:
                 raise DatosInvalidos(f"No se puede activar {p.equipo} ({p.tipo}): su proveedor, {proveedor.nombre}, "
-                                     "está dado de baja. Editá el plan y elegí otro proveedor.")
+                                     "está dado de baja. Editá el mantenimiento programado y elegí otro proveedor.")
         else:
             tarea_id = s.scalar(select(Tarea.id).where(Tarea.plan_id == p.id, Tarea.estado.in_(ESTADOS_TAREA_ABIERTA)))
             if tarea_id and cambiar_estado(s, tarea_id, ESTADOS_TAREA_ABIERTA, "cancelada", "administracion",

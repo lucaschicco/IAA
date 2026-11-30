@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% block titulo %}Tarea de mantenimiento{% endblock %}
+{% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
+{% block contenido %}
+<a href="/mantenimiento/tareas" class="volver">{{ i.icono("flecha") }}Tareas</a>
+<header class="encabezado">
+  <div>
+    <h1>{{ tarea.equipo }}</h1>
+    <p class="nota">{{ tarea.tipo }}</p>
+  </div>
+</header>
+
+<section class="tarjeta">
+  <p><span class="estado">{{ estados.get(tarea.estado, tarea.estado) }}</span>{% if tarea.motivo_escalado %} {{ motivos.get(tarea.motivo_escalado, tarea.motivo_escalado) }}{% endif %}</p>
+  <p>Proveedor: {{ tarea.proveedor }}</p>
+  <p>Vencimiento: {{ tarea.vencimiento.strftime("%d/%m/%Y") }}</p>
+  <p>Fecha confirmada: {{ tarea.fecha_confirmada.strftime("%d/%m/%Y %H:%M") if tarea.fecha_confirmada else "sin confirmar" }}</p>
+  {% if tarea.sin_reporte %}<p>Sin reporte del encargado.</p>{% endif %}
+  {% if tarea.sin_comprobante %}<p>Sin comprobante.</p>{% endif %}
+</section>
+
+<h2>Historial</h2>
+<section class="tabla-marco">
+  {% if tarea.historial %}
+  <table>
+    <thead><tr><th>Fecha</th><th>Qué pasó</th><th>Estado</th><th>Quién</th><th>Motivo</th><th>Detalle</th></tr></thead>
+    <tbody>
+      {% for e in tarea.historial %}
+      <tr>
+        <td>{{ e.fecha.strftime("%d/%m/%Y %H:%M") }}</td>
+        <td>{{ eventos.get(e.tipo, e.tipo) }}</td>
+        <td>{% if e.estado_origen %}{{ estados.get(e.estado_origen, e.estado_origen) }} → {% endif %}{% if e.estado_destino %}{{ estados.get(e.estado_destino, e.estado_destino) }}{% endif %}</td>
+        <td>{{ actores.get(e.actor, e.actor) }}{% if e.usuario %} ({{ e.usuario }}){% endif %}</td>
+        <td>{% if e.motivo %}{{ motivos.get(e.motivo, e.motivo) }}{% endif %}</td>
+        <td>
+          {% if e.texto %}<p>{{ e.texto }}</p>{% endif %}
+          {% for rotulo, valor in [("Propuesto", e.propuesto), ("Final", e.final)] if valor %}
+          <p>{{ rotulo }}: {% if valor is mapping %}{% for clave, v in valor.items() %}{{ clave }}: {{ v }}{{ ", " if not loop.last }}{% endfor %}{% else %}{{ valor }}{% endif %}</p>
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">Esta tarea todavía no tiene historial.</p>
+  {% endif %}
+</section>
+{% endblock %}

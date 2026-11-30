@@ -2,11 +2,12 @@
 {% import "_iconos.html" as i %}
 {% block titulo %}Proveedores{% endblock %}
 {% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
 {% block contenido %}
 <header class="encabezado">
   <div>
     <h1>Proveedores de {{ consorcio }}</h1>
-    <p class="nota">Los que hacen los mantenimientos periódicos del edificio. Un proveedor dado de baja no se borra: deja de aparecer al armar un plan. <a href="/mantenimiento/planes">Ver los planes</a>.</p>
+    <p class="nota">Los que hacen los mantenimientos periódicos del edificio. Un proveedor dado de baja no se borra: deja de aparecer al armar un mantenimiento programado. <a href="/mantenimiento/planes">Ver los mantenimientos programados</a>.</p>
   </div>
 </header>
 {% if aviso %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ aviso }}</span></p>{% endif %}

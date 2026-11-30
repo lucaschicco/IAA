@@ -44,15 +44,16 @@ log = logging.getLogger("consorcio.mantenimiento")
 
 def revisar(ahora: datetime) -> dict:
     """Devuelve `{"tareas_creadas", "recordatorios", "escalados": {motivo: cantidad}, "planes_salteados": [...],
-    "consorcios_con_error": [...]}`. De un consorcio que falló no se cuenta nada: lo suyo se deshizo."""
+    "tareas_salteadas": [...], "consorcios_con_error": [...]}`. De un consorcio que falló no se cuenta nada: lo suyo
+    se deshizo."""
     crear_tablas()
     total = {"tareas_creadas": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
-             "consorcios_con_error": []}
+             "tareas_salteadas": [], "consorcios_con_error": []}
     with Session(engine()) as s:
         consorcios = s.scalars(select(Consorcio.id).order_by(Consorcio.id)).all()
     for cid in consorcios:
         try:
-            resumen = _revisar_consorcio(cid, ahora)
+            resumen = revisar_consorcio(cid, ahora)
         except Exception:
             log.exception("falló la revisión de mantenimiento de %s", cid)
             total["consorcios_con_error"].append(cid)
@@ -60,14 +61,17 @@ def revisar(ahora: datetime) -> dict:
         total["tareas_creadas"] += resumen["tareas_creadas"]
         total["recordatorios"] += resumen["recordatorios"]
         total["planes_salteados"] += resumen["planes_salteados"]
+        total["tareas_salteadas"] += resumen["tareas_salteadas"]
         for motivo, cantidad in resumen["escalados"].items():
             total["escalados"][motivo] = total["escalados"].get(motivo, 0) + cantidad
     return total
 
 
-def _revisar_consorcio(cid: str, ahora: datetime) -> dict:
+def revisar_consorcio(cid: str, ahora: datetime) -> dict:
+    """Un solo consorcio, en su transacción: el mismo resumen que `revisar`, sin `consorcios_con_error`."""
     hoy = ahora.astimezone(ZONA).date()
-    resumen = {"tareas_creadas": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": []}
+    resumen = {"tareas_creadas": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
+               "tareas_salteadas": []}
     with Session(engine()) as s, s.begin():
         _crear_tareas(s, cid, hoy, ahora, resumen)
         _proveedor_sin_respuesta(s, cid, ahora, resumen)
@@ -94,8 +98,8 @@ def _crear_tareas(s: Session, cid: str, hoy: date, ahora: datetime, resumen: dic
             resumen["planes_salteados"].append({"consorcio": plan.consorcio_id, "plan_id": plan.id,
                                                 "plan": f"{plan.equipo} ({plan.tipo})"})
             continue
-        tarea = Tarea(consorcio_id=plan.consorcio_id, plan_id=plan.id, vencimiento=plan.proximo_vencimiento,
-                      estado="pendiente", creado_en=ahora)
+        tarea = Tarea(consorcio_id=plan.consorcio_id, plan_id=plan.id, proveedor_id=plan.proveedor_id,
+                      vencimiento=plan.proximo_vencimiento, estado="pendiente", creado_en=ahora)
         s.add(tarea)
         s.flush()
         s.add(TareaEvento(consorcio_id=plan.consorcio_id, tarea_id=tarea.id, tipo="cambio_estado",
@@ -111,12 +115,24 @@ def _escalar(s: Session, tarea_id: int, origenes: tuple[str, ...], motivo: str, 
     return True
 
 
+def _saltear_tarea(s: Session, cid: str, tarea_id: int, estado: str, resumen: dict) -> None:
+    """A la tarea le falta el evento que la pasó a `estado`: no hay desde cuándo medir. No debería pasar
+    (`cambiar_estado` siempre lo registra); se saltea ese control para no frenar al resto."""
+    log.warning("la tarea %s de %s no tiene el evento que la pasó a %s: se saltea", tarea_id, cid, estado)
+    equipo, tipo = s.execute(select(PlanMantenimiento.equipo, PlanMantenimiento.tipo)
+                             .join(Tarea, Tarea.plan_id == PlanMantenimiento.id).where(Tarea.id == tarea_id)).one()
+    resumen["tareas_salteadas"].append({"consorcio": cid, "tarea_id": tarea_id, "tarea": f"{equipo} ({tipo})"})
+
+
 def _proveedor_sin_respuesta(s: Session, cid: str, ahora: datetime, resumen: dict) -> None:
     esperando = select(Tarea).where(Tarea.consorcio_id == cid, Tarea.estado == "esperando_proveedor")
     for tarea in s.scalars(esperando).all():
         espera_desde = s.scalar(select(func.max(TareaEvento.creado_en)).where(
             TareaEvento.tarea_id == tarea.id, TareaEvento.tipo == "cambio_estado",
             TareaEvento.estado_destino == "esperando_proveedor"))
+        if espera_desde is None:
+            _saltear_tarea(s, cid, tarea.id, "esperando_proveedor", resumen)
+            continue
         recordado_en = s.scalar(select(func.max(TareaEvento.creado_en)).where(
             TareaEvento.tarea_id == tarea.id, TareaEvento.tipo == "recordatorio",
             TareaEvento.creado_en >= espera_desde))
@@ -147,6 +163,9 @@ def _sin_reporte(s: Session, cid: str, hoy: date, ahora: datetime, resumen: dict
         confirmada_en = s.scalar(select(func.max(TareaEvento.creado_en)).where(
             TareaEvento.tarea_id == tarea_id, TareaEvento.tipo == "cambio_estado",
             TareaEvento.estado_destino == "confirmada"))
+        if confirmada_en is None:
+            _saltear_tarea(s, cid, tarea_id, "confirmada", resumen)
+            continue
         reportada = s.scalar(select(TareaEvento.id).where(
             TareaEvento.tarea_id == tarea_id, TareaEvento.tipo == "reporte_encargado",
             TareaEvento.creado_en > confirmada_en).limit(1))

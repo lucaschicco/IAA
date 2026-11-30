@@ -103,7 +103,8 @@ def test_no_crea_la_tarea_de_un_plan_inactivo_o_con_una_abierta():
     _plan(activo=False)
     abierto = _plan()
     with Session(postgres.engine()) as s, s.begin():  # una tarea abierta de un vencimiento anterior
-        s.add(Tarea(consorcio_id="a", plan_id=abierto, vencimiento=date(2027, 2, 28), estado="confirmada"))
+        s.add(Tarea(consorcio_id="a", plan_id=abierto, proveedor_id=1, vencimiento=date(2027, 2, 28),
+                    estado="confirmada"))
     assert revisar(_ahora(date(2027, 3, 24)))["tareas_creadas"] == 0
     assert _contar(Tarea) == 1
 
@@ -164,7 +165,7 @@ def test_correr_dos_veces_con_el_mismo_ahora_deja_lo_mismo():
         revisar(ahora)
         antes = (_contar(Tarea), _contar(TareaEvento), _tarea().estado)
         assert revisar(ahora) == {"tareas_creadas": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
-                                  "consorcios_con_error": []}
+                                  "tareas_salteadas": [], "consorcios_con_error": []}
         assert (_contar(Tarea), _contar(TareaEvento), _tarea().estado) == antes
     assert _tarea().estado == "escalada"
 
@@ -222,7 +223,7 @@ def test_con_un_reporte_posterior_a_la_confirmacion_no_se_escala_por_sin_reporte
 def test_un_plan_con_una_tarea_cerrada_del_mismo_vencimiento_se_saltea_y_los_demas_no():
     repetido, sano, de_otro = _plan(), _plan(), _plan(consorcio="b")
     with Session(postgres.engine()) as s, s.begin():
-        s.add(Tarea(consorcio_id="a", plan_id=repetido, vencimiento=VENCE, estado="realizada"))
+        s.add(Tarea(consorcio_id="a", plan_id=repetido, proveedor_id=1, vencimiento=VENCE, estado="realizada"))
     resumen = revisar(_ahora(date(2027, 3, 24)))
     assert resumen["planes_salteados"] == [{"consorcio": "a", "plan_id": repetido, "plan": "Ascensor (Mensual)"}]
     assert resumen["tareas_creadas"] == 2 and resumen["consorcios_con_error"] == []
@@ -255,3 +256,20 @@ def test_desactivar_un_plan_no_pisa_un_vencimiento_editado_a_mano():
         s.execute(update(PlanMantenimiento).values(proximo_vencimiento=editado))
     assert cambiar_activo_plan(ADMIN, plan_id, False)
     assert _tarea().estado == "cancelada" and _proximo(plan_id) == editado
+
+
+@pytest.mark.parametrize("estado", ["esperando_proveedor", "confirmada"])
+def test_una_tarea_sin_su_evento_se_saltea_y_el_resto_del_consorcio_se_revisa(estado):
+    rota, sano = _plan(vencimiento=date(2027, 4, 30)), _plan()
+    with Session(postgres.engine()) as s, s.begin():  # como cargada a mano: sin el evento de cambio de estado
+        tarea = Tarea(consorcio_id="a", plan_id=rota, proveedor_id=1, vencimiento=date(2027, 4, 30), estado=estado,
+                      fecha_confirmada=_ahora(date(2027, 3, 1)))
+        s.add(tarea)
+        s.flush()
+        tarea_id = tarea.id
+    resumen = revisar(_ahora(date(2027, 3, 24)))
+    assert resumen["tareas_salteadas"] == [{"consorcio": "a", "tarea_id": tarea_id, "tarea": "Ascensor (Mensual)"}]
+    assert resumen["tareas_creadas"] == 1 and resumen["consorcios_con_error"] == []
+    with Session(postgres.engine()) as s:
+        assert s.get(Tarea, tarea_id).estado == estado
+        assert s.scalar(select(Tarea.plan_id).where(Tarea.estado == "pendiente")) == sano
