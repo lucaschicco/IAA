@@ -81,11 +81,20 @@ Haiku y no se toma al segundo de test en su lugar.
    - **Rescate y daño** (arXiv 2609.07786).
      - Qué se probó: contar en qué mensajes Haiku acierta donde el local erra (rescates) y al revés (daños).
      - Qué dio: entre 4 y 8 desacuerdos en dev. Con menos de 15, no se entrenó un selector.
-   - **Modelos de decisión.**
+   - **Regla por confianza e intervalo de e5.**
      - Qué se probó: una regla ilustrativa que manda a Haiku cuando el JSON no valida o la confianza baja de τ, y el
        intervalo de Clopper-Pearson del error de e5 en lo que decide (arXiv 2610.09541).
      - Qué dio: con imatrix ya no hay inválidos, y la regla por confianza no rescata nada y paga un daño. El error de
        e5 da 0/15, con un IC de 0 a 21,8 %. Hacen falta unos 100 mensajes de dev para demostrar una cota del 10 %.
+7. **Modelos de decisión (familia "System One").** Son modelos que eligen entre opciones descritas y dan una
+   probabilidad por opción. Estos datos vienen de una investigación bibliográfica y de una sesión de entrenamientos,
+   no de los docs de esta carpeta.
+   - Qué se probó: revisión de la evidencia publicada, sin correr ninguno. Además se está ajustando Laya multilingüe
+     (322M, CPU) con los 1.263 mensajes sintéticos.
+   - Qué dio: con etiquetas propias, un embedding con regresión logística les gana en intenciones. En CLINC-150,
+     BGE-small con regresión logística saca 0,948 y Jev, 0,913 ([arXiv 2610.00346](https://www.alphaxiv.org/abs/2610.00346)).
+     Los modelos de decisión solo ganan cuando hay mucho fuera de alcance y no hay etiquetas. Laya: **[PENDIENTE]**,
+     está corriendo.
 
 ## 4. Resultados por configuración finalista
 
@@ -140,6 +149,12 @@ en GPU, donde solo vale la calidad. La latencia en la VM y en CPU es **[PENDIENT
 | Datos v3 con DDAIR | Bajan de 37 a 34 |
 | Selector de rescates y regla por confianza | Pocos desacuerdos para entrenarlo, y la regla no rescata nada con imatrix |
 | Qwen3 0.6B generativo | Empata a e5, pero falta el GGUF y la corrida de punta a punta. Queda para después |
+| pplx-decider-flash v1.3 (4,5B), sin correrlo | Pesa 9,08 GB en BF16: no entra en la GPU de 8 GB ni en la VM de 8 GB sin GPU. En dev v2, e5 duda en un solo mensaje (r39), así que no hay casos para que decida. Y aunque decida la intención, el respaldo sigue haciendo falta para completar `SalidaRouter` |
+| Kev | Solo inglés |
+| Tev1 | No da probabilidades |
+| Nimble y GLiDE | Licencia |
+| Modelos de decisión de 26B o más | No entran en el hardware |
+| Laya multilingüe (322M) | Sin decidir: **[PENDIENTE]** |
 
 ## 6. Limitaciones
 
@@ -166,4 +181,4 @@ en GPU, donde solo vale la calidad. La latencia en la VM y en CPU es **[PENDIENT
   - La corrida D, con la latencia y la RAM en CPU, y el costo real por hora de la VM están **[PENDIENTE]**.
   - Hay que fijar `num_thread` igual a las vCPUs y `num_ctx` ≥ 16.384. Si no, la lectura cae 4 a 5 veces o la
     consulta se trunca.
-- **Laya multilingüe:** **[PENDIENTE]**.
+- **Laya multilingüe** (322M, CPU, ajustada con los 1.263 sintéticos): **[PENDIENTE]**, está corriendo.
