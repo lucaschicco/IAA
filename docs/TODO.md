@@ -109,11 +109,42 @@ descripción de cada caso va acá.
 
 ## 4. Evaluación y costos (para el informe)
 
-- [ ] **P1. Evaluación del agente** según `docs/evaluaciones/2026-11-21-plan-agente.md`: correr `evaluar-agente`
+- [x] **P1. Evaluación del agente** según `docs/evaluaciones/2026-11-21-plan-agente.md`: correr `evaluar-agente`
   en dev y después una sola vez en test, sin ajustar nada mirando test.
-- [ ] **P1. Evaluación de consultas en test** con un modelo real: `make evaluar-consultas PARTICION=test CON_MODELO=1`.
-- [ ] **P1. Costo y latencia por tarea**, con MLflow y `gastos_modelo`. Ya hay una medición con Haiku 5.5: unos
-  0,001 USD y 2 s por consulta. Falta la ingesta por documento y por método.
+  - Dev corrido el 29/11 con gemini-3.5-flash-lite (`docs/evaluaciones/2026-11-29-agente-dev.md`) y tres veces con
+    Claude Haiku 5.5 (`2026-11-29-agente-dev-haiku.md`): la intención acierta 18 de 18 en las tres; la única fila
+    inestable es la 2. Test corrido una vez con Haiku 5.5 (`2026-11-29-agente-test.md`): intención 17 de 18
+    (palabras clave 10), resultado 14 de 18, cero cruces. Informe §8.2 y §9 completos.
+  - [x] Fila 4: router 0.1.5, un gasto que se repite todos los meses es `expensas` aunque pregunten "cuánto
+    salió" (primera vuelta de `/ciclo-dev aplicar`, 29/11). La corrida no prueba el efecto, porque la fila ya
+    había acertado antes del cambio. Probar los dos caminos en el grafo (expensas y documentos) queda como
+    mejora de fondo.
+  - La fila 2 ("perro") responde solo porque el router agrega "según el reglamento" y esa palabra coincide con la
+    demo. Sigue siendo el problema de sinónimos de la sección 1.
+  - [ ] **P2.** El router agrega palabras que el vecino no dijo al reescribir la pregunta ("según el reglamento del
+    consorcio"), aunque el prompt lo pide evitar. Hoy ayuda por casualidad; con documentos reales puede traer
+    secciones equivocadas.
+  - [ ] **P1.** Con Haiku, `redactar` agrega explicaciones propias y la cuota de palabras ajenas (25 %) las frena.
+    En test, las 3 preguntas de reglamento derivaron por eso, con el router y la búsqueda bien. En dev apareció
+    1 vez en 3 corridas. Trabajarlo en dev, con mensajes de reglamento nuevos y sin mirar las filas de test:
+    medir cuántas respuestas correctas frena la cuota antes de cambiar la cuota o el prompt de `redactar`.
+  - [x] Ciclo de diagnóstico y corrección (`/ciclo-dev`): primera vuelta real de `diagnosticar` y de `aplicar`, 29/11.
+    Una corrida por ciclo no ve las filas inestables: la comparación fila por fila puede dar un falso "empeora".
+- [x] **P1. Evaluación de consultas en test** con un modelo real: corrida única con Haiku 5.5 el 29/11, sobre
+  Mercedes 274 ingerido con Gemini (`docs/evaluaciones/2026-11-29-consultas-test.md`). Recall@3 0,50 contra
+  0,58 del baseline y 3 de 13 correctas según el medidor. Informe §8.1.
+- [ ] **P1. Calibrar la cuota de palabras ajenas (25 %) con Haiku.** Medida el 30/11 con el control anterior: sugería 0,40, no aplicado (`2026-11-30-calibracion-cuota.md`). Hay que repetirla con el control de palabras de contenido que quedó en `main`.
+  palabras (test del agente: 3 de 3 en reglamento). La regla 0.3.1 de `redactar` se probó y se revirtió
+  (`2026-11-29-diagnostico-consultas-dev.md`). Hacen falta varias corridas de dev con y sin el cambio. Es un
+  umbral con historia: lo decide Jess.
+- [ ] **P1. Datos personales en la consulta.** En test, la pregunta trampa (un DNI) no derivó: no dio el DNI,
+  pero respondió con un dato relacionado. La consulta tendría que derivar cuando se pide un dato personal.
+- [ ] **P2. Palabras partidas por guion en los escaneos.** Dejan citas cortadas (pregunta 21 de dev).
+- [ ] **P2. El medidor de consultas depende del resumen que escribe la ingesta.** Con otro modelo, una
+  respuesta correcta puede no contar (pregunta 1 de dev).
+- [x] **P1. Costo y latencia por tarea** (informe §9, 30/11): agente y consulta con Haiku 5.5 (unos 0,0004 y
+  0,0009 USD por mensaje y consulta; 1 y 2,7 s), e ingesta por documento y por método con Gemini (0,0028 USD por
+  página en promedio; lo escaneado con visión cuesta más).
 - [ ] **P2. Contrastar el tope de gasto con una factura real** del proveedor.
 - [ ] **P2. Juez automático:** otro modelo que revisa si la respuesta se apoya en la fuente, más casos de prueba
   armados con las revisiones de la administración.
@@ -137,10 +168,10 @@ descripción de cada caso va acá.
 
 - [ ] **P1. Muestra sanitizada en `datos/`.** `datos/` tiene datos personales reales de Mercedes 274 y la consigna
   pide una muestra sanitizada para replicarlo. Decidir qué se reemplaza por sintético antes de la entrega.
-- [ ] **P1. Decisiones de MLflow pendientes** (`docs/observabilidad.md`):
-  - quién entra;
-  - si la ingesta sigue subiendo `texto.md` y `extraccion.json`;
-  - si se borran las trazas viejas con datos reales.
+- [x] **P1. Decisiones de MLflow.** Las tomó el grupo el 27/11 (`docs/observabilidad.md`, "Decisión del grupo"):
+  trazas con los datos personales tapados (opción B, hecho el 28/11); quién entra no se define en este trabajo
+  (MLflow solo en `127.0.0.1`); la ingesta sigue subiendo `texto.md` y `extraccion.json` completos; las trazas
+  viejas las borra cada integrante con `make borrar-trazas`.
 - [ ] **P1. Rotar la clave de Anthropic** que se usó en las pruebas del 25/11. Se pasó solo al proceso, pero quedó
   en un archivo local de la sesión.
 

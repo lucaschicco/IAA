@@ -91,6 +91,8 @@ La lista detallada de tareas, con lo que encontró el QA y su prioridad, está e
 - [x] Router con reglamento, expensas, documentos, reclamo, derivar y fuera de alcance (01/11)
 - [x] Una base por consorcio, crudos en S3 y control de duplicados por hash y por período (01/11)
 - [x] Telegram: PDF → ingesta, texto → consulta, `/expensas` (congelado, sin router)
+- [x] Set de 36 mensajes para evaluar el router y `consorcio evaluar-agente`, que lo compara contra un router por
+  palabras clave (23/11). Falta la corrida con un modelo real
 - [ ] Que un 429 de cuota diaria corte enseguida y no cree una derivación
 - [ ] WhatsApp (la API de Meta pide número de negocio, verificación y webhook público)
 
@@ -102,6 +104,8 @@ La lista detallada de tareas, con lo que encontró el QA y su prioridad, está e
 - [x] Carga de hasta 10 PDFs en segundo plano y consultas de la administración en `/consultar` (24/11)
 - [x] Prueba de punta a punta con un consorcio nuevo y Claude Haiku 5.5: 31 de 47 correctas y 0 incorrectas (25/11)
 - [ ] Juez automático y casos de prueba a partir de las revisiones
+- [x] Datos personales tapados en las trazas de MLflow y comando para borrar las viejas
+  (`docs/2026-11-27-spec-privacidad-trazas.md`, 28/11)
 
 **Cierre**
 - [ ] Correr la evaluación sobre el set de test
@@ -135,7 +139,7 @@ src/consorcio/          paquete Python (mapa de módulos en src/LEEME.md)
   web/                  FastAPI: rutas, sesión/CSRF, cargas en segundo plano, plantillas, estáticos
   auth/                 login: cuentas, Argon2, invitaciones, API JSON con JWT
   canales/              telegram.py y formato.py (textos compartidos con la web)
-  llm.py · config.py · identidad.py · tope.py · crm.py · observabilidad.py · texto.py · cli.py
+  llm.py · config.py · identidad.py · tope.py · crm.py · observabilidad.py · datos_personales.py · texto.py · cli.py
 skills/                 prompts versionados: ingesta, consulta, agente (SKILL.md con version:)
 migraciones/            Alembic, de 0001_base a 0011_administraciones
 tests/                  pytest con el proveedor fake (unos 940 tests)
@@ -220,6 +224,7 @@ Los precios por millón de tokens, usados para el costo y el tope, están en `co
 | `make preguntar Q="..."` | Tool 2: respuesta con cita verificada |
 | `make expensas QUE=resumen\|rubros\|gastos\|unidades [PERIODO=AAAA-MM] [UNIDAD=5-D] [TEXTO=...]` | Liquidaciones por SQL, sin modelo |
 | `make evaluar-consultas [PARTICION=dev\|test\|todas] [CON_MODELO=1]` | recall@3 del buscador y, con modelo, calidad de las respuestas |
+| `make evaluar-agente [PARTICION=dev\|test] [ROUTER=ambos\|modelo\|palabras] [DETALLE=1]` | Router del modelo contra uno por palabras clave, sobre los datos de `sembrar-demo`. Test pide `TEST_FINAL=1` |
 | `make evaluar-ocr PDF=... REF=...` | Compara la transcripción contra una referencia hecha a mano |
 | `make web` / `web-logs` / `web-down` | Web en el 8000 |
 | `make sembrar-demo` | Consorcios y usuarios inventados, idempotente |
@@ -228,6 +233,7 @@ Los precios por millón de tokens, usados para el costo y el tope, están en `co
 | `make api` | API JSON del login en http://127.0.0.1:8002/docs |
 | `make bot` / `bot-logs` / `bot-down` | Telegram |
 | `make gasto` | Gasto del mes contra el tope |
+| `make borrar-trazas HASTA=AAAA-MM-DD [CONFIRMAR=1]` | Trazas de MLflow anteriores a esa fecha: sin `CONFIRMAR` solo las cuenta |
 | `make consultas [ORIGEN=...] [CONSORCIO=...] [N=20]` | Últimas consultas registradas |
 | `make consorcios` / `make asignar CHAT=... A=...` | Bases y chats de Telegram |
 | `make respaldar` / `make restaurar [DUMP=...]` | Volcado de Postgres en `datos/respaldo/` (ignorado por git) |
@@ -237,8 +243,9 @@ Los precios por millón de tokens, usados para el costo y el tope, están en `co
 
 ### CLI (`consorcio ...`, dentro de `app`)
 
-`ingestar`, `clasificar`, `evaluar-ocr`, `preguntar`, `expensas`, `evaluar-consultas`, `documentos`, `consorcios`,
-`administraciones`, `migrar`, `actualizar-base`, `consultas`, `gasto`, `sembrar-demo`, `dibujar-grafo` y `bot`.
+`ingestar`, `clasificar`, `evaluar-ocr`, `preguntar`, `expensas`, `evaluar-consultas`, `evaluar-agente`, `documentos`, `consorcios`,
+`administraciones`, `migrar`, `actualizar-base`, `consultas`, `gasto`, `borrar-trazas`, `sembrar-demo`, `dibujar-grafo`
+y `bot`.
 `consorcio <cmd> --help` muestra las opciones. Ejemplos:
 
 ```bash
@@ -434,11 +441,12 @@ make lint
 - **Qué cubre cada grupo:**
   - **ingesta y almacén:** `test_ingesta`, `test_duplicados`, `test_crudos`, `test_almacen`, `test_migraciones`;
   - **consultas y modelo:** `test_consulta`, `test_llm`;
-  - **agente:** `test_agente`, `test_bandeja`, `test_calidad`, `test_elevar`, `test_arreglos_qa`;
+  - **agente:** `test_agente`, `test_bandeja`, `test_calidad`, `test_elevar`, `test_arreglos_qa`, `test_evaluar_agente`;
   - **web y seguridad:** `test_web`, `test_web_seguridad`, `test_login_web`, `test_invitaciones_web`,
     `test_aislamiento` (nada cruza entre consorcios);
   - **login y altas:** `test_auth`, `test_alta`, `test_identidad`, `test_administraciones`;
-  - **CRM, tope y observabilidad:** `test_crm`, `test_crm_web`, `test_tope`, `test_observabilidad`;
+  - **CRM, tope y observabilidad:** `test_crm`, `test_crm_web`, `test_tope`, `test_observabilidad`,
+    `test_datos_personales`;
   - **otros:** `test_recorrido` (recorre todas las pantallas con los datos demo y el fake guionado), `test_semilla`,
     `test_telegram`, `test_entorno`.
 
@@ -447,7 +455,8 @@ make lint
 - `make evaluar-consultas PARTICION=dev` mide el recall@3 del buscador (`tsvector` contra palabras clave), sin modelo.
 - Con `CON_MODELO=1` y `PARTICION=test` mide además la calidad de las respuestas y deja
   `docs/evaluaciones/<fecha>-consultas-test.json`, que es lo que muestra el CRM.
-- El plan de evaluación del agente está fijado en `docs/evaluaciones/2026-11-21-plan-agente.md`.
+- Evaluación del agente: `make sembrar-demo` y después `make evaluar-agente PARTICION=dev`. El plan está fijado en
+  `docs/evaluaciones/2026-11-21-plan-agente.md`: test se corre una sola vez, con `TEST_FINAL=1`.
 
 ### 10.3 Punta a punta por HTTP (`scripts/e2e_web.py`)
 
@@ -519,6 +528,35 @@ liquidaciones. Salvo el de plataforma, los usuarios también entran con `<usuari
 
 Con `WEB_SELECTOR_USUARIOS=false`, la web exige `WEB_SECRETO`. Las cookies llevan `Secure`: los navegadores las
 aceptan en `http://127.0.0.1`, pero fuera de la máquina local hace falta HTTPS.
+
+### Ver las trazas en MLflow
+
+MLflow guarda una traza por cada mensaje del chat, cada consulta y cada ingesta, con el texto de cada paso. Desde
+el 28/11 ese texto se guarda con los datos personales tapados (`[MAIL]`, `[DNI]`, `[NOMBRE]`…); las trazas
+anteriores se borran con `make borrar-trazas`. Qué guarda, quién lo puede ver, la decisión de privacidad del
+grupo y lo que no se tapa están en [`docs/observabilidad.md`](docs/observabilidad.md). Lo levanta
+`docker compose up -d`, y se publica solo en la máquina local porque no pide usuario ni contraseña.
+
+1. Abrir http://127.0.0.1:5000 y entrar a **Experiments → consorcio-ingesta → Traces**. Cada mensaje del chat es
+   una traza; la columna **Session** dice de qué conversación es, y filtrar por esa sesión muestra la charla
+   completa.
+2. Desde un mensaje: `turnos.mlflow_traza_id` es el **Trace ID** de su traza. Con `make psql`:
+   `select id, resultado, mlflow_traza_id from turnos order by id desc limit 5;`
+3. Los runs del mismo experimento tienen las métricas de cada corrida: tokens, costo y segundos.
+
+**En un Codespace**, el puerto 5000 se abre desde la pestaña **Puertos**, con el ícono del globo, y queda
+privado. Escribir a mano la dirección `*.app.github.dev`, o usar una pestaña vieja después de reiniciar el
+Codespace, da HTTP 401. MLflow además rechaza esa dirección si no está entre sus hosts permitidos: hace falta
+un `docker-compose.override.yml` local, que no se sube, y después `docker compose up -d mlflow`:
+
+```yaml
+# Solo para Codespaces (no se sube): que MLflow acepte la dirección *.app.github.dev
+services:
+  mlflow:
+    environment:
+      MLFLOW_SERVER_ALLOWED_HOSTS: "mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000,*.app.github.dev"
+      MLFLOW_SERVER_CORS_ALLOWED_ORIGINS: "http://localhost:5000,http://127.0.0.1:5000,https://*.app.github.dev"
+```
 
 ## 12. Probarlo por Telegram
 

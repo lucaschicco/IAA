@@ -1,0 +1,435 @@
+{
+  "archivo": "preguntas.csv",
+  "particion": "dev",
+  "n": 13,
+  "consorcio": "mercedes-274",
+  "retrieval": {
+    "k": 3,
+    "por_metodo": {
+      "tsvector": {
+        "recall_at_k": 0.75,
+        "mrr": 0.708,
+        "aciertos": 9,
+        "n": 12
+      },
+      "palabras": {
+        "recall_at_k": 0.75,
+        "mrr": 0.653,
+        "aciertos": 9,
+        "n": 12
+      }
+    },
+    "detalle": [
+      {
+        "id": "1",
+        "metodo": "tsvector",
+        "rango": null,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Convalidación Reglamento de cochera",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO QUINTO: DESTINO DE LAS UNIDADES UNO y CIE",
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Objeto, Destino y"
+        ]
+      },
+      {
+        "id": "3",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Uso, Circulación ",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 5 – Circulación",
+          "ACTA MERCEDES 30-04-26_260430_ · Convalidación Reglamento de cochera"
+        ]
+      },
+      {
+        "id": "5",
+        "metodo": "tsvector",
+        "rango": null,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Convalidación Reglamento de cochera",
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Objeto, Destino y",
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Uso, Circulación "
+        ]
+      },
+      {
+        "id": "7",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Artículo 8 – Responsabilidad",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 8 – Responsabilidad",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 1 SUELDOS"
+        ]
+      },
+      {
+        "id": "9",
+        "metodo": "tsvector",
+        "rango": 2,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Altas y Bajas Consejo de Propietarios",
+          "ACTA_MERCEDES_25-7-2024.pdf · 6.) Altas y bajas Consejo de Propietarios",
+          "CONVOCATORIA_ASAMBLEA MERCEDES · DESIGNACIÓN DE DOS PROPIETARIOS PARA REFRENDAR EL "
+        ]
+      },
+      {
+        "id": "11",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "ACTA mercedes 05-05-25.pdf · Cambio de Entidad Bancaria",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 1 SUELDOS",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · CAPITULO I - ARTICULO PRIMERO - CONSORCIO DE PROPI"
+        ]
+      },
+      {
+        "id": "13",
+        "metodo": "tsvector",
+        "rango": null,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Artículo 12 – Sanciones",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 12 – Sanciones",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO TERCERO - SECTORES DE PROPIEDAD EXCLUSIVA"
+        ]
+      },
+      {
+        "id": "15",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "CONVOCATORIA_ASAMBLEA MERCEDES · DESIGNACIÓN DE PRESIDENTE Y SECRETARIO DE ACTAS DE",
+          "CONVOCATORIA_ASAMBLEA MERCEDES · CONVOCATORIA ASAMBLEA ORDINARIA",
+          "ACTA MERCEDES 3-12-2025_251204 · ORDEN DEL DÍA"
+        ]
+      },
+      {
+        "id": "17",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 1 SUELDOS",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 6 GASTOS BANCARIOS",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 7 GASTOS DE LIMPIEZA"
+        ]
+      },
+      {
+        "id": "21",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO VIGESIMO",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO VIGESIMO SEXTO",
+          "ACTA MERCEDES 30-04-26_260430_ · Agenda de trabajo y Expensas Extraordinarias"
+        ]
+      },
+      {
+        "id": "23",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO SEXTO",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 4 – Uso del espacio",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 5 – Circulación"
+        ]
+      },
+      {
+        "id": "25",
+        "metodo": "tsvector",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO DE COPROPIEDAD_10-0 · Fondo de reserva",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 1 SUELDOS",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · CAPITULO I - ARTICULO PRIMERO - CONSORCIO DE PROPI"
+        ]
+      },
+      {
+        "id": "1",
+        "metodo": "palabras",
+        "rango": null,
+        "recuperadas": [
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 10 – Seguridad",
+          "ACTA MERCEDES 30-04-26_260430_ · Convalidación Reglamento de cochera",
+          "ACTA MERCEDES 30-04-26_260430_ · Punto sobre los encargados y sus obligaciones"
+        ]
+      },
+      {
+        "id": "3",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Uso, Circulación ",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 5 – Circulación",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 4 – Uso del espacio"
+        ]
+      },
+      {
+        "id": "5",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 12 – Sanciones",
+          "ACTA MERCEDES 30-04-26_260430_ · Convalidación Reglamento de cochera",
+          "ACTA MERCEDES 30-04-26_260430_ · Reglamento Interno de Cocheras - Objeto, Destino y"
+        ]
+      },
+      {
+        "id": "7",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 8 – Responsabilidad",
+          "ACTA MERCEDES 30-04-26_260430_ · Artículo 8 – Responsabilidad",
+          "ACTA MERCEDES 30-04-26_260430_ · Artículo 9 – Uso por terceros"
+        ]
+      },
+      {
+        "id": "9",
+        "metodo": "palabras",
+        "rango": 3,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Altas y Bajas Consejo de Propietarios",
+          "ACTA mercedes 05-05-25.pdf · Validación y Designación de Autoridades",
+          "ACTA_MERCEDES_25-7-2024.pdf · 6.) Altas y bajas Consejo de Propietarios"
+        ]
+      },
+      {
+        "id": "11",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "ACTA mercedes 05-05-25.pdf · Cambio de Entidad Bancaria",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO UNDECIMO",
+          "ACTA MERCEDES 30-04-26_260430_ · Orden del Día: Validez, Autoridades y Rendición de"
+        ]
+      },
+      {
+        "id": "13",
+        "metodo": "palabras",
+        "rango": null,
+        "recuperadas": [
+          "ACTA MERCEDES 30-04-26_260430_ · Artículo 12 – Sanciones",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 12 – Sanciones",
+          "ACTA_MERCEDES_25-7-2024.pdf · 3.) Rendición de cuentas - Informe de gestión - Re"
+        ]
+      },
+      {
+        "id": "15",
+        "metodo": "palabras",
+        "rango": null,
+        "recuperadas": [
+          "CONVOCATORIA_ASAMBLEA MERCEDES · CONVOCATORIA ASAMBLEA ORDINARIA",
+          "ACTA MERCEDES 3-12-2025_251204 · ORDEN DEL DÍA",
+          "ACTA MERCEDES 30-04-26_260430_ · Orden del Día: Validez, Autoridades y Rendición de"
+        ]
+      },
+      {
+        "id": "17",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 1 SUELDOS",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 4 MANTENIMIENTO DE PARTES",
+          "2026-03-12-150356-MERCEDES_274 · Expensas 2026-02 · rubro 6 GASTOS BANCARIOS"
+        ]
+      },
+      {
+        "id": "21",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO VIGESIMO",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO VIGESIMO SEXTO",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO DECIMO NOVENO"
+        ]
+      },
+      {
+        "id": "23",
+        "metodo": "palabras",
+        "rango": 1,
+        "recuperadas": [
+          "REGLAMENTO DE COPROPIEDAD_10-0 · ARTICULO SEXTO",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 4 – Uso del espacio",
+          "REGLAMENTO COCHERAS MERCEDES_1 · Artículo 5 – Circulación"
+        ]
+      },
+      {
+        "id": "25",
+        "metodo": "palabras",
+        "rango": 2,
+        "recuperadas": [
+          "ACTA mercedes 05-05-25.pdf · Cambio de Entidad Bancaria",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · CAPITULO V.-CARGAS COMUNES Y CONTRIBUCION A LAS MI",
+          "REGLAMENTO DE COPROPIEDAD_10-0 · Fondo de reserva"
+        ]
+      }
+    ]
+  },
+  "generacion": {
+    "n": 13,
+    "respondidas": 10,
+    "tasa_respondidas": 0.769,
+    "tasa_citas_verificadas": 0.769,
+    "tasa_fuente_correcta": 0.462,
+    "tasa_correctas": 0.538,
+    "derivadas_cuando_debia": 1,
+    "debian_derivar": 1,
+    "costo_usd_total": 0.0115,
+    "segundos_promedio": 2.9,
+    "detalle": [
+      {
+        "id": "1",
+        "pregunta": "¿Puedo tener dos autos en mi cochera?",
+        "derivada": false,
+        "verificada": true,
+        "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": false,
+        "correcta": false,
+        "costo_usd": 0.0009,
+        "segundos": 8.9
+      },
+      {
+        "id": "3",
+        "pregunta": "¿A qué velocidad máxima se puede circular en el sector de cocheras?",
+        "derivada": true,
+        "verificada": false,
+        "motivo": "respuesta sin respaldo: habla de cosas que no están en las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": false,
+        "correcta": false,
+        "costo_usd": 0.0008,
+        "segundos": 2.35
+      },
+      {
+        "id": "5",
+        "pregunta": "¿Quién paga la carta documento si incumplo el reglamento de cocheras?",
+        "derivada": false,
+        "verificada": true,
+        "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": false,
+        "correcta": false,
+        "costo_usd": 0.0008,
+        "segundos": 2.69
+      },
+      {
+        "id": "7",
+        "pregunta": "¿El consorcio se hace responsable si me roban el auto en la cochera?",
+        "derivada": false,
+        "verificada": true,
+        "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": true,
+        "correcta": true,
+        "costo_usd": 0.001,
+        "segundos": 2.27
+      },
+      {
+        "id": "9",
+        "pregunta": "¿Quiénes integran el Consejo de Propietarios según el acta de julio de 2024?",
+        "derivada": false,
+        "verificada": true,
+        "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": true,
+        "correcta": true,
+        "costo_usd": 0.0007,
+        "segundos": 2.32
+      },
+      {
+        "id": "11",
+        "pregunta": "¿A qué banco se decidió cambiar la cuenta del consorcio?",
+        "derivada": true,
+        "verificada": false,
+        "motivo": "respuesta sin respaldo: habla de cosas que no están en las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": false,
+        "correcta": false,
+        "costo_usd": 0.001,
+        "segundos": 2.48
+      },
+      {
+        "id": "13",
+        "pregunta": "¿Por qué se decidió enviar una carta documento a la unidad 5C?",
+        "derivada": false,
+        "verificada": true,
+        "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": false,
+        "correcta": false,
+        "costo_usd": 0.0008,
+        "segundos": 2.54
+      },
+      {
+        "id": "15",
+        "pregunta": "¿Qué temas tenía el orden del día de la asamblea del 3 de diciembre de 2025?",
+        "derivada": false,
+        "verificada": true,
+        "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": false,
+        "correcta": false,
+        "costo_usd": 0.0009,
+        "segundos": 2.69
+      },
+      {
+        "id": "17",
+        "pregunta": "¿Cuánto se gastó en sueldos en la liquidación de febrero de 2026?",
+        "derivada": false,
+        "verificada": true,
+        "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": true,
+        "correcta": true,
+        "costo_usd": 0.0012,
+        "segundos": 2.07
+      },
+      {
+        "id": "19",
+        "pregunta": "¿Cuánto debe el propietario del 3-A?",
+        "derivada": true,
+        "verificada": false,
+        "motivo": "el modelo no encontró respaldo en las fuentes",
+        "debe_derivar": true,
+        "fuente_correcta": false,
+        "correcta": true,
+        "costo_usd": 0.0005,
+        "segundos": 1.26
+      },
+      {
+        "id": "21",
+        "pregunta": "¿Qué interés punitorio se cobra si pago las expensas fuera de término?",
+        "derivada": false,
+        "verificada": true,
+        "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": true,
+        "correcta": true,
+        "costo_usd": 0.0008,
+        "segundos": 2.35
+      },
+      {
+        "id": "23",
+        "pregunta": "¿Puedo usar mi departamento como oficina o consultorio?",
+        "derivada": false,
+        "verificada": true,
+        "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": true,
+        "correcta": true,
+        "costo_usd": 0.0009,
+        "segundos": 2.22
+      },
+      {
+        "id": "25",
+        "pregunta": "¿Para qué sirve el fondo de reserva del consorcio?",
+        "derivada": false,
+        "verificada": true,
+        "motivo": "cita encontrada y respuesta respaldada por las fuentes",
+        "debe_derivar": false,
+        "fuente_correcta": true,
+        "correcta": true,
+        "costo_usd": 0.0012,
+        "segundos": 3.43
+      }
+    ]
+  }
+}

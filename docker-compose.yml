@@ -83,7 +83,8 @@ services:
   # Trazas y métricas (docs/observabilidad.md). Sin login y con textos de todos los consorcios: el puerto se
   # publica solo en la máquina local. La app lo alcanza igual por la red de Compose (http://mlflow:5000).
   mlflow:
-    image: ghcr.io/mlflow/mlflow:latest
+    # Fija: los arreglos de las trazas dependen de esta versión. Va junto con mlflow-skinny en pyproject.toml
+    image: ghcr.io/mlflow/mlflow:v3.18.0
     container_name: consorcio-mlflow
     environment:
       # Sin esto MLflow rechaza el Host "mlflow:5000" con el que lo llama la app (403, "DNS rebinding")
@@ -102,7 +103,10 @@ services:
   seaweedfs:
     image: chrislusf/seaweedfs:4.50
     container_name: consorcio-seaweedfs
-    command: server -dir=/data -s3
+    # Sin límite explícito, SeaweedFS calcula unos 12 volúmenes según el disco, y cada colección nueva reserva 7.
+    # Con la de los tests y la de producción se llenan y la ingesta frena con "No writable volumes" (29/11).
+    # Volúmenes chicos y un máximo alto alcanzan para los PDFs de un consorcio.
+    command: server -dir=/data -s3 -volume.max=100 -master.volumeSizeLimitMB=256
     ports:
       - "127.0.0.1:8333:8333"
     volumes:

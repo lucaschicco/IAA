@@ -8,6 +8,8 @@
   consorcio expensas [resumen|rubros|gastos|unidades] [--periodo 2026-07] [--unidad 5-D] [--texto limpieza]
   consorcio evaluar-consultas <preguntas.csv> [--particion dev|test|todas] [--k 3] [--con-modelo]
                            (con modelo real sobre test, guarda docs/evaluaciones/<fecha>-consultas-test.json para el CRM)
+  consorcio evaluar-agente <mensajes_agente.csv> [--particion dev|test] [--router modelo|palabras|ambos] [--test-final]
+                           (sobre los datos de sembrar-demo; test pide --test-final; con modelo real guarda el JSON)
   consorcio documentos [--desactivar X | --activar X]   # lista lo que hay en Postgres; X: id o parte del nombre
   consorcio consorcios [--asignar-chat ID --a CONSORCIO] [--crear ID --nombre "..."]   # bases y chats
   consorcio administraciones [--crear "NOMBRE"] [--asignar CONSORCIO --a ID] [--quitar CONSORCIO]   # empresas y sus consorcios
@@ -27,6 +29,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import date
 
 from .observabilidad import configurar_logging
 
@@ -85,6 +88,21 @@ def main(argv: list[str] | None = None) -> int:
     _arg_consorcio(p)
     _args_modelo(p)
 
+    p = sub.add_parser("evaluar-agente", help="el set de mensajes por el agente, con el router del modelo y el de palabras clave")
+    p.add_argument("csv")
+    p.add_argument("--particion", choices=["dev", "test"], default="dev")
+    p.add_argument("--router", choices=["modelo", "palabras", "ambos"], default="ambos")
+    p.add_argument("--test-final", action="store_true", help="necesario para correr test: se corre una vez y a propósito")
+    p.add_argument("--pausa", type=float, default=0.0, metavar="SEGUNDOS",
+                   help="espera entre mensajes, para no pasar el límite por minuto del proveedor (Gemini gratis: 15)")
+    p.add_argument("--sin-detalle", action="store_true")
+    _args_modelo(p)
+
+    p = sub.add_parser("diagnosticar-agente", help="la causa de cada falla de una corrida de evaluar-agente en dev, sin modelo")
+    p.add_argument("archivo", nargs="?", help="JSON de la corrida; por defecto la última de dev en docs/evaluaciones")
+    p.add_argument("--router", choices=["modelo", "palabras"], default="modelo")
+    p.add_argument("--comparar", metavar="ANTERIOR", help="compara la corrida con ANTERIOR fila por fila (umbral del ciclo)")
+
     p = sub.add_parser("documentos", help="lista los documentos guardados en Postgres")
     p.add_argument("--desactivar", metavar="ID_O_NOMBRE", help="el buscador deja de usar ese documento (no se borra)")
     p.add_argument("--activar", metavar="ID_O_NOMBRE", help="vuelve a incluirlo en el buscador")
@@ -106,6 +124,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--origen", choices=["telegram", "cli", "evaluacion", "web"])
     p.add_argument("--ultimas", type=_positivo, default=20)
     sub.add_parser("gasto", help="gasto del mes en modelos contra el tope")
+    p = sub.add_parser("borrar-trazas", help="trazas de MLflow anteriores a una fecha: sin --confirmar solo las cuenta")
+    p.add_argument("--hasta", type=_fecha, required=True, metavar="AAAA-MM-DD",
+                   help="se borran las anteriores a ese día, a las 00:00 UTC")
+    p.add_argument("--confirmar", action="store_true", help="las borra; sin esto solo dice cuántas son")
     sub.add_parser("sembrar-demo", help="carga consorcios y usuarios inventados para probar la web")
     p = sub.add_parser("dibujar-grafo", help="grafo de LangGraph en Mermaid")
     p.add_argument("cual", nargs="?", choices=["ingesta", "consulta", "agente"], default="ingesta")
@@ -171,17 +193,68 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "evaluar-consultas":
-        from .consulta.evaluar import evaluar_consultas, guardar_evaluacion
+        from .consulta.evaluar import (
+            evaluar_consultas,
+            guardar_correccion,
+            guardar_evaluacion,
+            tabla_retrieval,
+        )
 
         res = evaluar_consultas(args.csv, args.particion, args.k, args.con_modelo, consorcio_id=args.consorcio)
         ruta = guardar_evaluacion(res)
         if ruta:
             print(f"guardada para el CRM: {ruta}", file=sys.stderr)  # stdout queda como JSON puro
+        print(tabla_retrieval(res["retrieval"]), file=sys.stderr)
+        correccion = guardar_correccion(res, args.csv)
+        if correccion:
+            print(f"para corregir a mano: {correccion}", file=sys.stderr)
         if args.sin_detalle:
             res["retrieval"].pop("detalle", None)
             if "generacion" in res:
                 res["generacion"].pop("detalle", None)
         print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "evaluar-agente":
+        from .agente.evaluar import EvaluacionNoPermitida, evaluar_agente, guardar_evaluacion_agente
+
+        try:
+            res = evaluar_agente(args.csv, args.particion, args.router, args.test_final, pausa=args.pausa)
+        except EvaluacionNoPermitida as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        ruta = guardar_evaluacion_agente(res)
+        if ruta:
+            print(f"guardada: {ruta}", file=sys.stderr)  # stdout queda como JSON puro
+        if args.sin_detalle:
+            for resumen in res["routers"].values():
+                resumen.pop("detalle", None)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "diagnosticar-agente":
+        from .agente.diagnostico import (
+            DiagnosticoNoPermitido,
+            comparar,
+            corrida_mas_reciente,
+            diagnosticar,
+            guardar_informe,
+            leer_corrida,
+        )
+
+        try:
+            if args.comparar:
+                res = comparar(leer_corrida(args.comparar), leer_corrida(args.archivo or corrida_mas_reciente()), args.router)
+                print(json.dumps(res, ensure_ascii=False, indent=2))
+                return 0 if res["pasa"] else 1
+            diag = diagnosticar(leer_corrida(args.archivo or corrida_mas_reciente()), args.router)
+        except DiagnosticoNoPermitido as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        print(f"informe: {guardar_informe(diag)}", file=sys.stderr)  # stdout queda como JSON puro
+        print(json.dumps({k: v for k, v in diag.items() if k != "filas"}
+                         | {"filas": [{"id": f["id"], "categoria": f["categoria"]} for f in diag["filas"]]},
+                         ensure_ascii=False, indent=2))
         return 0
 
     if args.cmd == "documentos":
@@ -234,6 +307,16 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(estado_tope(), ensure_ascii=False, indent=2))
         return 0
 
+    if args.cmd == "borrar-trazas":
+        from .observabilidad import borrar_trazas
+
+        try:
+            res = borrar_trazas(args.hasta, confirmar=args.confirmar)
+        except RuntimeError as e:
+            parser.exit(1, f"consorcio: error: {e}\n")
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
     if args.cmd == "sembrar-demo":
         from .agente.semilla import sembrar_demo
 
@@ -278,6 +361,13 @@ def main(argv: list[str] | None = None) -> int:
 # Los que leen o cambian datos de un consorcio que ya tiene que existir. `ingestar` no: crea la base si es nueva;
 # `evaluar-consultas` queda como estaba (la auditoría no la marcó y su corrida se reemplaza entera en los tests).
 CON_CONSORCIO_EXISTENTE = {"preguntar", "expensas", "documentos", "consultas"}
+
+
+def _fecha(valor: str) -> date:
+    try:
+        return date.fromisoformat(valor)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"tiene que ser una fecha AAAA-MM-DD: {valor!r}") from None
 
 
 def _positivo(valor: str) -> int:

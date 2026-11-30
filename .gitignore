@@ -38,3 +38,15 @@ datos/respaldo/*.sql
 datos/procesados/*
 !datos/procesados/LEEME.md
 datos/documentos/contrato edificio cabrera.*
+
+# CSV de corrección humana de evaluar-consultas: traen preguntas y respuestas
+datos/evaluacion/correcciones/
+
+# Documentos personales de cada integrante (no van al repo, que es público)
+Mi_parte_TP_workflow_agentico.docx
+
+# Claude Code: configuración y marcadores de cada integrante (el hook del ciclo se registra acá, no se impone)
+.claude/settings.local.json
+.claude/sin-bloqueos
+.claude/ciclo-dev.modo
+.claude/presupuesto.json

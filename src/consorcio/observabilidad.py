@@ -9,6 +9,9 @@ MLflow es opcional y nunca debe demorar a quien espera una respuesta: con sus va
 por defecto (120 s y 7 reintentos por pedido), un servidor caído frenó un turno del chat
 más de 9 minutos. Por eso se sondea el puerto antes y, si no contesta, no se lo vuelve a
 intentar durante `_PAUSA_TRAS_FALLO`.
+
+Las trazas guardan el texto con los datos personales tapados y sin la identidad del turno
+(`_tapar_span`, opción B de docs/observabilidad.md).
 """
 from __future__ import annotations
 
@@ -16,10 +19,13 @@ import contextlib
 import logging
 import os
 import socket
+import sys
 import time
+from datetime import UTC, date, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
+from . import datos_personales
 from .config import config
 
 log = logging.getLogger("consorcio")
@@ -35,12 +41,22 @@ os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", "10")
 os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "1")
 
 
+def _avisos_a_stderr():
+    """MLflow escribe «🏃 View run … / 🧪 View experiment …» con `sys.stdout.write` al cerrar un run (3.18,
+    `TrackingServiceClient._log_url`), y la CLI usa stdout para el JSON de `evaluar-consultas` y `preguntar
+    --json` (29/11: con MLflow levantado, el JSON dejaba de leerse). Todo lo que se le pide a MLflow al abrir
+    y cerrar una corrida pasa por acá. `redirect_stdout` cambia `sys.stdout` del proceso: en la web, lo que
+    otro hilo imprima en ese instante va a stderr, que son los mismos logs del contenedor."""
+    return contextlib.redirect_stdout(sys.stderr)
+
+
 @contextlib.contextmanager
 def _sin_frenar_la_corrida():
     """MLflow que cae con la corrida abierta: si la excepción llegara al agente, un turno correcto se
-    informaría como error y el vecino repetiría un reclamo ya creado."""
+    informaría como error y el vecino repetiría un reclamo ya creado. Sus avisos van a stderr."""
     try:
-        yield
+        with _avisos_a_stderr():
+            yield
     except Exception as e:
         _marcar_caido()
         log.warning("MLflow dejó de responder (%s); la corrida sigue sin trazas", e)
@@ -173,7 +189,42 @@ def _configurar(mlflow) -> None:
         return
     mlflow.set_tracking_uri(destino[0])
     mlflow.set_experiment(destino[1])
+    # Vale para todas las trazas del proceso: chat, consulta, ingesta y evaluación. `set_experiment` no
+    # lo borra (reinicia el proveedor de trazas, no esta configuración)
+    mlflow.tracing.configure(span_processors=[_tapar_span])
     _configurado_para = destino
+
+
+_NO_SE_PUDO_TAPAR = "[no se pudo tapar]"
+
+
+def _sin_identidad(valor: Any) -> Any:
+    """La identidad del turno (usuario, consorcio, rol, unidades) va en el estado del agente, así que
+    aparece en la entrada y la salida de cada nodo. Consorcio y rol ya están en las etiquetas de la traza
+    y el usuario, por su número, en la metadata."""
+    if isinstance(valor, dict):
+        return {k: "[identidad]" if k == "identidad" else _sin_identidad(v) for k, v in valor.items()}
+    if isinstance(valor, list):
+        return [_sin_identidad(v) for v in valor]
+    return valor
+
+
+def _tapar_span(span) -> None:
+    """Corre al cerrar cada span, con la entrada y la salida ya puestas y antes de que salga hacia
+    MLflow, así que el dato tapado nunca llega al servidor (`LiveSpan.end` en la 3.18). El resumen de la
+    traza se arma después, con esto ya tapado. Si esta función lanzara una excepción, MLflow mandaría el
+    span sin tapar: por eso, ante cualquier error, borra el texto."""
+    try:
+        conocidos = datos_personales.conocidos_vigentes()
+        entrada, salida = span.inputs, span.outputs
+        if entrada is not None:
+            span.set_inputs(datos_personales.tapar_valor(_sin_identidad(entrada), conocidos))
+        if salida is not None:
+            span.set_outputs(datos_personales.tapar_valor(_sin_identidad(salida), conocidos))
+    except Exception as e:
+        log.warning("no se pudo tapar un span (%s); se guarda sin su texto", type(e).__name__)
+        span.set_inputs(_NO_SE_PUDO_TAPAR)
+        span.set_outputs(_NO_SE_PUDO_TAPAR)
 
 
 def _alcanzable(uri: str) -> bool:
@@ -202,20 +253,21 @@ def trazar_corrida(nombre: str, etiquetas: dict[str, Any]):
     try:
         import mlflow
 
-        _configurar(mlflow)  # nunca en cada corrida: con una traza abierta la rompe
-        _prender_autolog(mlflow)
         from .ingesta.skill import version_skill
 
-        # Anidado: la consulta corre dentro del turno del agente, y un segundo run suelto lanza excepción
-        mlflow.start_run(run_name=nombre, nested=mlflow.active_run() is not None)
-        mlflow.set_tags(
-            {
-                **{k: str(v) for k, v in etiquetas.items()},
-                "skill_version": version_skill(_skill_de(nombre)),
-                "proveedor": config.llm_provider,
-                "modelo": config.modelo,
-            }
-        )
+        with _avisos_a_stderr():
+            _configurar(mlflow)  # nunca en cada corrida: con una traza abierta la rompe
+            _prender_autolog(mlflow)
+            # Anidado: la consulta corre dentro del turno del agente, y un segundo run suelto lanza excepción
+            mlflow.start_run(run_name=nombre, nested=mlflow.active_run() is not None)
+            mlflow.set_tags(
+                {
+                    **{k: str(v) for k, v in etiquetas.items()},
+                    "skill_version": version_skill(_skill_de(nombre)),
+                    "proveedor": config.llm_provider,
+                    "modelo": config.modelo,
+                }
+            )
     except Exception as e:  # MLflow caído no debe frenar la ingesta
         _marcar_caido()  # el puerto contestó pero el servidor no: no repetir la espera en cada turno
         log.warning("MLflow no disponible (%s); se sigue sin trazas", e)
@@ -242,9 +294,9 @@ def trazar_corrida(nombre: str, etiquetas: dict[str, Any]):
 
 
 def _skill_de(nombre_corrida: str) -> str:
-    """Skill cuya versión se registra: `agente` para los turnos, `consulta` para preguntas y su evaluación,
-    `ingesta` para el resto."""
-    if nombre_corrida.startswith("agente"):
+    """Skill cuya versión se registra: `agente` para los turnos y su evaluación, `consulta` para preguntas y
+    su evaluación, `ingesta` para el resto."""
+    if nombre_corrida.startswith(("agente", "evaluacion-agente")):
         return "agente"
     return "consulta" if nombre_corrida.startswith(("consulta", "evaluacion-consultas")) else "ingesta"
 
@@ -297,6 +349,30 @@ def registrar_revision(traza_id: str | None, veredicto: str, motivo: str | None)
     except Exception as e:  # p. ej. una traza que ya no existe: no es motivo para pausar MLflow
         log.warning("no se pudo registrar la revisión en MLflow: %s", type(e).__name__)
         return False
+
+
+def borrar_trazas(hasta: date, confirmar: bool = False) -> dict[str, Any]:
+    """Las trazas del experimento configurado anteriores a `hasta`, a las 00:00 UTC. Sin `confirmar` solo
+    las cuenta. Sirve para borrar las que se guardaron antes de tapar los datos personales (28/11): cada
+    integrante lo corre en su máquina, porque cada uno tiene su propio MLflow. No toca los runs ni sus
+    archivos, así que `texto.md` y `extraccion.json` de las ingestas quedan."""
+    if not config.mlflow_tracking_uri:
+        raise RuntimeError("MLflow no está configurado: MLFLOW_TRACKING_URI está vacío en el .env")
+    import mlflow
+    from mlflow import MlflowClient
+
+    limite_ms = int(datetime(hasta.year, hasta.month, hasta.day, tzinfo=UTC).timestamp() * 1000)
+    resumen: dict[str, Any] = {"experimento": config.mlflow_experiment, "hasta": f"{hasta.isoformat()} 00:00 UTC"}
+    mlflow.set_tracking_uri(config.mlflow_tracking_uri)
+    experimento = mlflow.get_experiment_by_name(config.mlflow_experiment)
+    if experimento is None:
+        return {**resumen, "anteriores": 0, "borradas": 0}
+    if not confirmar:
+        trazas = mlflow.search_traces(locations=[experimento.experiment_id], include_spans=False, return_type="list")
+        return {**resumen, "anteriores": sum(t.info.request_time < limite_ms for t in trazas), "borradas": 0}
+    # MLflow borra las de fecha menor o igual al límite: un milisegundo antes, las de ese día quedan
+    borradas = MlflowClient().delete_traces(experimento.experiment_id, max_timestamp_millis=limite_ms - 1)
+    return {**resumen, "borradas": borradas}
 
 
 def configurar_logging(nivel: int = logging.INFO) -> None:
