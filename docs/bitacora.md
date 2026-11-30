@@ -165,3 +165,6 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   - La capa de clasificación (0.6B y 1.7B) no le gana a e5 (35 contra 37 en v2). El generativo de 0.6B empata a e5
     con el `SalidaRouter` completo; falta llevarlo a GGUF y medirlo de punta a punta.
   - Rescates y daños LoRA → Haiku: entre 4 y 8 desacuerdos en 40 mensajes. Con menos de 15 no se entrenó el selector.
+- 29/11 – **Híbrido e5 → LoRA con imatrix, corrida real en dev v2:** 39 de intención y 32 de resultado (simulado: 39/33),
+  igual con τ 0,55 y con 0,50, 0 routers inválidos. Cumple en dev los criterios 1 a 4, con el de resultado justo en
+  −5 puntos. Las fallas son reglamento que deriva por la reescritura. Test no se corrió.

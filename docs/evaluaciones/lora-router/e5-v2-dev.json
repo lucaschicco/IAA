@@ -246,7 +246,7 @@
  },
  {
   "id": "r36",
-  "esperada": "reclamo",
+  "esperada": "derivar",
   "con_historial": false,
   "predicha": "reclamo",
   "prob": 0.8029

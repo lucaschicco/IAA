@@ -263,7 +263,7 @@ No se usó juez: todo se puntúa contra las etiquetas del CSV.
 
 - Test: lo decide el owner. La candidata nueva es el LoRA Q4_K_M con imatrix, solo y como respaldo de e5.
 - Exportar el 0.6B generativo (v2) a GGUF con imatrix y correrlo de punta a punta con `correr.py`.
-- La corrida real (no simulada) del híbrido e5 → LoRA con imatrix en dev.
+- ~~La corrida real (no simulada) del híbrido e5 → LoRA con imatrix en dev.~~ Hecha: 39/32 con τ 0,55 y con 0,50, contra 39/33 simulado (ver `2026-11-29-lora-router.md`).
 - `enum` de unidades por consorcio en el schema del router (toca `src/`).
 - Latencia en la VM (corrida D del benchmark), también para el GGUF con imatrix.
 - Un dev más grande (≥ 100 mensajes) para el IC de e5 y para entrenar un selector de rescates.

@@ -62,6 +62,31 @@ Los locales corrieron en GPU; la latencia de la VM queda para la corrida D del b
 - **Resultado:** r12, r24 y r32 aciertan la intención pero la consulta deriva; Haiku las responde. Lo más probable
   es que la `pregunta_reescrita` del LoRA busque peor, pero no está confirmado.
 
+## Después de los experimentos de papers: e5 → LoRA con imatrix (corrida real)
+
+`2026-11-29-papers-router.md` encontró que el bucle en `unidad` venía de la cuantización: el mismo adaptador en
+Q4_K_M **con imatrix** calibrada con ejemplos de entrenamiento (`qwen3-1.7b-lora-router-imat`) da 0 routers
+inválidos y 37/32 solo. Con ese respaldo se corrió el híbrido de verdad en dev v2 (etiquetas de b6601e8, GPU):
+
+| Configuración | Intención | Resultado | Deriva de más | Deriva de menos | Router inválido | e5 decide |
+|---|---|---|---|---|---|---|
+| Haiku 5.5 (referencia) | 38 | 34 | 4 | 0 | 0 | — |
+| e5 → LoRA imatrix, simulado (papers) | 39 | 33 | — | — | — | 15 |
+| **e5 → LoRA imatrix, τ 0,55 y τ 0,50 (real)** | **39** | **32** | 7 | 0 | 0 | 15 |
+
+- Con este respaldo, la regla del plan da τ = 0,50 (`clasificador.py hibrido`: 37 sin perder nada contra el respaldo
+  solo, 15 decididos). La simulación de papers usó 0,55. Se corrieron los dos y dan exactamente lo mismo: en las dos
+  corridas e5 decide los mismos 15 mensajes.
+- El real queda 1 abajo del simulado en resultado. Las 8 fallas: 7 de reglamento que aciertan la intención y
+  terminan derivadas (r3, r4, r12, r22, r24, r30, r32; la búsqueda no encuentra con la `pregunta_reescrita` del
+  LoRA), y r36, que todos los routers mandan a reclamo.
+- **Con la regla, en dev:** intención 39 contra 38 de Haiku (1); resultado 32 contra 34, −5 puntos, justo en el
+  límite (2); 0 derivaciones de menos (3); 0 % de formato inválido (4); la latencia de la VM falta (5). **Cumple de 1 a
+  4**, pero el criterio 2 queda sin margen: un mensaje menos en test y no pasa. Deriva de más 7 veces contra 4 de
+  Haiku, que la regla no penaliza.
+- Es la única configuración 100 % local que cumple en dev. No cambia los finalistas fijados antes de abrir test; si
+  se suma a test, lo decide el owner.
+
 ## Lectura con la regla de decisión (en dev; la que vale es la de test)
 
 | Criterio | e5 → Haiku | LoRA forzado | e5 → LoRA |
