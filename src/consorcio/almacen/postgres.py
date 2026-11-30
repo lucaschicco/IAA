@@ -761,6 +761,7 @@ class TareaEvento(Base):
     actor: Mapped[str] = mapped_column(String(20))
     usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"))  # None: sistema o proveedor
     texto: Mapped[str | None] = mapped_column(Text)  # lo que escribió la persona
+    motivo: Mapped[str | None] = mapped_column(Text)  # en un escalado, el motivo_escalado (ver mantenimiento/tareas.py)
     propuesto: Mapped[dict | str | None] = mapped_column(JSON)
     final: Mapped[dict | str | None] = mapped_column(JSON)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))

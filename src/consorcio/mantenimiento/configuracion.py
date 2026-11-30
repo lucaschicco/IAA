@@ -12,17 +12,20 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ..almacen.postgres import (
+    ESTADOS_TAREA_ABIERTA,
     Consorcio,
     Membresia,
     PlanMantenimiento,
     PlanUnidad,
     Proveedor,
+    Tarea,
     UnidadFuncional,
     crear_tablas,
     engine,
 )
 from ..identidad import Identidad
 from ..texto import normalizar
+from .tareas import MOTIVO_PLAN_DESACTIVADO, avanzar_vencimiento, cambiar_estado
 
 QUIEN_DA_ACCESO = {"encargado": "Encargado", "administracion": "Administración", "unidad": "Una unidad"}
 PLAZOS_POR_DEFECTO = {"plazo_coordinacion_dias": 7, "plazo_aviso_horas": 48, "plazo_escalado_dias": 3}
@@ -273,7 +276,8 @@ def guardar_plan(identidad: Identidad, datos: dict, plan_id: int | None = None) 
 
 
 def cambiar_activo_plan(identidad: Identidad, plan_id: int, activo: bool) -> bool:
-    """False si el plan no es de este consorcio. No se activa un plan cuyo proveedor está dado de baja."""
+    """False si el plan no es de este consorcio. No se activa un plan cuyo proveedor está dado de baja. Desactivarlo
+    cancela su tarea abierta, si hay, y avanza el próximo vencimiento."""
     crear_tablas()
     with Session(engine()) as s:
         p = s.scalars(select(PlanMantenimiento).where(PlanMantenimiento.id == plan_id,
@@ -285,6 +289,11 @@ def cambiar_activo_plan(identidad: Identidad, plan_id: int, activo: bool) -> boo
             if not proveedor.activo:
                 raise DatosInvalidos(f"No se puede activar {p.equipo} ({p.tipo}): su proveedor, {proveedor.nombre}, "
                                      "está dado de baja. Editá el plan y elegí otro proveedor.")
+        else:
+            tarea_id = s.scalar(select(Tarea.id).where(Tarea.plan_id == p.id, Tarea.estado.in_(ESTADOS_TAREA_ABIERTA)))
+            if tarea_id and cambiar_estado(s, tarea_id, ESTADOS_TAREA_ABIERTA, "cancelada", "administracion",
+                                           identidad.usuario_id, MOTIVO_PLAN_DESACTIVADO):
+                avanzar_vencimiento(s, tarea_id)
         p.activo = activo
         s.commit()
         return True

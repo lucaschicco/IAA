@@ -56,7 +56,10 @@ Acá se dice qué información guarda cada concepto. Las tablas se diseñan en l
     - `actor`: `sistema`, `administracion`, `encargado` o `proveedor`, con `usuario_id` cuando es una persona
       con cuenta;
     - el texto que escribió la persona;
-    - lo que propuso el modelo y lo que quedó.
+    - lo que propuso el modelo y lo que quedó;
+    - `motivo`, texto opcional. En un escalado es el `motivo_escalado`; en la creación de la tarea,
+      `vencimiento_proximo`; en la cancelación por desactivar el plan, `plan_desactivado`. Los valores son
+      constantes de `mantenimiento/tareas.py`, sin CheckConstraint.
   - El pedido al proveedor, también el de una reprogramación, es un evento `pedido`.
   - El historial del proveedor sale de los cambios de estado:
     - hecha: pasa a `realizada` por un reporte del encargado;
@@ -110,8 +113,12 @@ otro significado: acá quiere decir que el pedido al proveedor espera la aprobac
   - `sin_reporte`;
   - `vencimiento_siguiente`;
   - `modelo_no_disponible` (el modelo falló o el tope está excedido).
+- Al escalar por `sin_reporte` queda también la marca `sin_reporte`. Una tarea `confirmada` no tiene reporte si no
+  hay un evento `reporte_encargado` posterior al último cambio de estado que la pasó a `confirmada`: un reporte de
+  una visita anterior no cuenta.
 - Una tarea que vuelve a `pendiente` dentro de los 3 días previos al vencimiento queda escalada en la próxima
   corrida de la tarea diaria.
+- Una tarea que se crea cuando ya se cumplió el plazo de escalado se crea y se escala en la misma corrida.
 - Al pasar a `realizada` o `cancelada` avanza el próximo vencimiento del plan (§5).
 - Cada transición se hace con un UPDATE condicional sobre `estado`, como en `agente/bandeja.py`: si dos
   acciones llegan juntas, gana una.
@@ -139,6 +146,10 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
 
 - **Próximo vencimiento:** se calcula sumando la frecuencia a la fecha prevista, no a la fecha real. Así el
   calendario no se corre si una visita se atrasa. Avanza cuando la tarea se cierra o se cancela.
+  - Solo avanza si el próximo vencimiento del plan sigue siendo el de la tarea: si la administración lo editó
+    mientras la tarea estaba abierta, queda como está.
+  - Un plan que vence el 29, 30 o 31 queda corrido al último día del mes más corto y después sigue en ese día
+    (31/1 → 28/2 → 28/3).
 - **Horarios libres:**
   - son los del horario semanal, sin ausencias ni visitas confirmadas, y con lugar para la duración estimada
     del trabajo;
@@ -153,6 +164,8 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
     recordatorio, escalado o publicación por tarea y por hecho.
   - No crea la tarea siguiente mientras haya una abierta del mismo plan. Si se pasa el vencimiento siguiente con
     una abierta, la escala.
+  - Si un plan ya tiene una tarea cerrada con el mismo vencimiento, no crea otra: saltea ese plan, lo avisa en el
+    log y el resumen dice cuántos se saltearon y cuáles.
   - Acepta una fecha simulada para la demo y los tests.
   - Es un comando de `make`, que se corre a mano o con un cron del host. En la demo se corre a mano con fecha
     simulada.

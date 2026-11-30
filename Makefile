@@ -58,7 +58,7 @@ bot-logs:
 bot-down:
 	$(COMPOSE) --profile bot stop bot
 
-.PHONY: web web-logs web-down sembrar-demo gasto borrar-trazas
+.PHONY: web web-logs web-down sembrar-demo revisar-mantenimiento gasto borrar-trazas
 
 web:          ## Levanta la web de pruebas en http://127.0.0.1:8000 (ver WEB_* en .env)
 	$(COMPOSE) --profile web up -d web
@@ -71,6 +71,9 @@ web-down:
 
 sembrar-demo: ## Crea los consorcios y usuarios inventados de la web (idempotente)
 	$(RUN) consorcio sembrar-demo
+
+revisar-mantenimiento: ## Tarea diaria del mantenimiento. make revisar-mantenimiento [FECHA=AAAA-MM-DD]
+	$(RUN) consorcio revisar-mantenimiento $(if $(FECHA),--fecha $(FECHA))
 
 # ---- Login (src/consorcio/auth/, de Lucas)
 .PHONY: alta-consorcio alta-unidades api

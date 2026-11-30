@@ -16,6 +16,7 @@
   consorcio consultas [--consorcio ID] [--origen telegram|cli|evaluacion|web] [--ultimas 20]   # qué se preguntó y qué se contestó
   consorcio gasto                       # gasto del mes en modelos contra TOPE_USD_MENSUAL
   consorcio sembrar-demo                # consorcios y usuarios inventados para probar la web; sin modelo ni bucket
+  consorcio revisar-mantenimiento [--fecha AAAA-MM-DD]   # tarea diaria del mantenimiento; con --fecha, simulada
   consorcio migrar                      # migra una base anterior al 26/10 (ids sin consorcio)
   consorcio actualizar-base             # lleva la base a la última revisión de Alembic, venga de donde venga
   (ingestar, preguntar, expensas y evaluar-consultas aceptan --consorcio ID; por defecto CONSORCIO_POR_DEFECTO.
@@ -29,7 +30,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import date
+from datetime import UTC, date, datetime, time
 
 from .observabilidad import configurar_logging
 
@@ -129,6 +130,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="se borran las anteriores a ese día, a las 00:00 UTC")
     p.add_argument("--confirmar", action="store_true", help="las borra; sin esto solo dice cuántas son")
     sub.add_parser("sembrar-demo", help="carga consorcios y usuarios inventados para probar la web")
+    p = sub.add_parser("revisar-mantenimiento", help="tarea diaria del mantenimiento: vencimientos, recordatorios y "
+                                                     "escalados, sin modelo")
+    p.add_argument("--fecha", type=_fecha, metavar="AAAA-MM-DD",
+                   help="fecha simulada: ese día a las 08:00 de Buenos Aires (por defecto, ahora)")
     p = sub.add_parser("dibujar-grafo", help="grafo de LangGraph en Mermaid")
     p.add_argument("cual", nargs="?", choices=["ingesta", "consulta", "agente"], default="ingesta")
     p = sub.add_parser("bot", help="bot de Telegram: recibe PDFs y preguntas por chat")
@@ -321,6 +326,21 @@ def main(argv: list[str] | None = None) -> int:
         from .agente.semilla import sembrar_demo
 
         print(json.dumps(sembrar_demo(), ensure_ascii=False))
+        return 0
+
+    if args.cmd == "revisar-mantenimiento":
+        from .mantenimiento.revision_diaria import ZONA, revisar
+
+        ahora = datetime.combine(args.fecha, time(8), ZONA) if args.fecha else datetime.now(UTC)
+        resumen = revisar(ahora)
+        escalados = ", ".join(f"{motivo}: {n}" for motivo, n in resumen["escalados"].items()) or "ninguno"
+        print(f"Tareas creadas: {resumen['tareas_creadas']}")
+        print(f"Recordatorios: {resumen['recordatorios']}")
+        print(f"Escalados: {escalados}")
+        print(f"Planes salteados: {len(resumen['planes_salteados'])}")
+        for p in resumen["planes_salteados"]:
+            print(f"  {p['consorcio']}: plan {p['plan_id']}, {p['plan']}")
+        print(f"Consorcios con error: {', '.join(resumen['consorcios_con_error']) or 'ninguno'}")
         return 0
 
     if args.cmd == "migrar":
