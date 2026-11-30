@@ -1,8 +1,7 @@
 # Mantenimiento preventivo
 
 Este es el diseño del módulo de mantenimiento preventivo, y todas las partes de la construcción lo siguen. Si
-algo de este documento choca con `CLAUDE.md`, mandan las reglas de `CLAUDE.md`. Las dudas abiertas están al
-final.
+algo de este documento choca con `CLAUDE.md`, mandan las reglas de `CLAUDE.md`.
 
 ## 1. Objetivo
 
@@ -20,9 +19,9 @@ Las decisiones las toma la administración: el sistema propone y la administraci
 
 | Quién | Cuenta | Qué hace |
 |---|---|---|
-| Administración | `membresias.rol = 'administracion'` | Carga proveedores y planes, define la agenda del encargado, aprueba pedidos, fechas y avisos, y recibe lo que se escala |
-| Encargado | Rol nuevo `encargado` en `membresias` e `invitaciones` | Ve su agenda y las visitas. Cuenta en lenguaje natural qué pasó en cada una |
-| Proveedor | Sin cuenta | Responde desde un link único con token. En la base va solo el hash, como en `invitaciones`, y el link vence |
+| Administración | `membresias.rol = 'administracion'` | Carga proveedores y planes, define la agenda del encargado, aprueba el primer pedido, las fechas y los avisos, y recibe lo que se escala |
+| Encargado | Rol nuevo `encargado` en `membresias` e `invitaciones` | Ve su agenda, las visitas y sus avisos. Cuenta en lenguaje natural qué pasó en cada visita. No ve el chat ni los documentos |
+| Proveedor | Sin cuenta | Responde desde un link único, que la administración copia y le manda por su cuenta. En la base va solo el hash del token, como en `invitaciones`, y el link vence |
 | Vecinos (`propietario`, `inquilino`) y `consejo` | Las que ya existen | Reciben los avisos que les corresponden y los marcan como leídos |
 
 ## 3. Conceptos
@@ -34,9 +33,9 @@ Acá se dice qué información guarda cada concepto. Las tablas se diseñan en l
 |---|---|
 | **Proveedor** | Nombre, rubro, contacto y si es habitual. Historial de cumplimiento: visitas hechas, reprogramadas y en las que no se presentó |
 | **Plan de mantenimiento** | Equipo o sector, tipo, frecuencia, próximo vencimiento, proveedor asignado y duración estimada. Si requiere acceso y quién lo da. Plazos de coordinación, aviso y escalado. Destinatarios del aviso: encargado, todos los vecinos, unidades funcionales afectadas, consejo. Si está activo |
-| **Tarea** | Una por vencimiento de un plan. Guarda el estado, la fecha propuesta, la fecha confirmada, las respuestas del proveedor (texto e interpretación), el reporte del encargado (texto e interpretación) y el comprobante |
-| **Agenda del encargado** | Horario semanal, ausencias (vacaciones, licencias), quién lo reemplaza durante cada ausencia y las visitas confirmadas |
-| **Aviso** | Tarea de origen, destinatarios, texto, estado (`borrador`, `aprobado`, `publicado`) y si cada destinatario lo leyó |
+| **Tarea** | Una por vencimiento de un plan. Guarda el estado, la fecha propuesta, la fecha confirmada, las respuestas del proveedor (texto e interpretación), el reporte del encargado (texto e interpretación) y el comprobante, si lo hay |
+| **Agenda del encargado** | Horario semanal, ausencias (vacaciones, licencias) y visitas confirmadas. Una ausencia puede tener un reemplazo, que es solo un nombre (no un usuario) y tiene su propio horario |
+| **Aviso** | Tarea de origen, destinatarios, texto, estado (`borrador`, `aprobado`, `publicado`) y si cada destinatario lo leyó. Los destinatarios son siempre usuarios con membresía en el consorcio |
 
 ## 4. Estados de la tarea
 
@@ -50,26 +49,31 @@ otro significado: acá quiere decir que el pedido al proveedor espera la aprobac
 
 | Origen | Qué lo dispara | Destino | Quién actúa |
 |---|---|---|---|
-| — | La tarea diaria encuentra un plan activo dentro del plazo de coordinación y sin tarea para ese vencimiento | `pendiente` | Sistema. El modelo redacta el pedido |
+| — | La tarea diaria encuentra un plan activo dentro del plazo de coordinación y sin otra tarea abierta del mismo plan | `pendiente` | Sistema. El modelo redacta el pedido |
 | `pendiente` | La administración aprueba o edita el pedido | `esperando_proveedor` | Administración. Se genera el link |
-| `esperando_proveedor` | Pasan 48 h sin respuesta | `esperando_proveedor`, con un recordatorio | Sistema |
-| `esperando_proveedor` | Después del recordatorio, sigue sin contestar | `escalada` | Sistema |
-| `esperando_proveedor` | La respuesta es ambigua ("la semana que viene") o es una pregunta | `esperando_proveedor`. Se repregunta, sin adivinar | Sistema |
-| `esperando_proveedor` | Propone un horario en que el encargado no está o está ocupado, o una fecha posterior al vencimiento | `esperando_proveedor`. Se le ofrecen horarios libres | Sistema. La validación es de código |
-| `esperando_proveedor` | Acepta o propone una fecha válida | `fecha_propuesta` | Proveedor. La validación es de código |
+| `esperando_proveedor` | Pasan 48 h sin respuesta | `esperando_proveedor`, con un recordatorio: una alerta en el panel | Sistema. La administración puede generar un link nuevo, que anula el anterior |
+| `esperando_proveedor` | Pasan otras 48 h desde el recordatorio sin respuesta | `escalada` | Sistema |
+| `esperando_proveedor` | El texto libre es ambiguo ("la semana que viene") o propone un horario que no está libre o es posterior al vencimiento | `esperando_proveedor`. La página vuelve a mostrar los horarios libres con un mensaje fijo | Sistema. El mensaje no lo redacta el modelo ni lo aprueba la administración |
+| `esperando_proveedor` | Elige uno de los horarios libres, o propone en el texto libre una fecha válida | `fecha_propuesta` | Proveedor. La validación es de código |
 | `esperando_proveedor` | Rechaza el trabajo | `escalada` | Proveedor |
 | `fecha_propuesta` | La administración aprueba la fecha | `confirmada`. El modelo redacta el aviso | Administración |
-| `fecha_propuesta` | La administración no acepta la fecha | `esperando_proveedor`. Se le ofrecen otros horarios libres | Administración |
+| `fecha_propuesta` | La administración no acepta la fecha | `esperando_proveedor`. La página vuelve a mostrar los horarios libres | Administración |
+| `pendiente`, `esperando_proveedor`, `fecha_propuesta`, `escalada` | La administración carga a mano una fecha acordada por fuera (por teléfono) | `confirmada`, con la misma validación de horario libre | Administración |
 | `pendiente`, `esperando_proveedor`, `fecha_propuesta` | Faltan 3 días para el vencimiento y no hay fecha confirmada | `escalada` | Sistema |
+| `confirmada` | Le toca publicarse a un aviso y no está aprobado | `escalada`. El aviso no se publica | Sistema |
 | `confirmada` | El proveedor cancela desde el link | `pendiente`, con un pedido nuevo | Proveedor. Suma una reprogramada al historial y se vuelve a avisar a quienes ya habían recibido el aviso |
 | `confirmada` | El encargado reporta que el proveedor no vino | `pendiente`, con un pedido nuevo | Encargado. Suma un "no se presentó" al historial y se vuelve a avisar a quienes ya habían recibido el aviso |
-| `confirmada` | El encargado no pudo dar acceso o el trabajo quedó a medias | `escalada` | Encargado |
-| `confirmada` | El encargado reporta que el trabajo se hizo y se adjunta el comprobante | `realizada` | Encargado. Suma una visita hecha al historial y se calcula el próximo vencimiento |
+| `confirmada` | El encargado no pudo dar acceso, el trabajo quedó a medias o requiere seguimiento | `escalada` | Encargado |
+| `confirmada` | Pasa el día de la visita y el encargado no reportó nada | `escalada`, marcada "sin reporte" | Sistema, al día siguiente |
+| `confirmada` | El encargado reporta que el trabajo se hizo | `realizada` | Encargado. Suma una visita hecha al historial |
+| `escalada` | La administración decide cerrar la tarea | `realizada` | Administración |
 | `escalada` | La administración retoma la coordinación | `pendiente` | Administración |
+| Cualquiera menos `realizada`, `escalada` y `cancelada` | Se pasa el vencimiento siguiente del plan con la tarea todavía abierta | `escalada` | Sistema |
 | Cualquiera menos `realizada` | La administración cancela o desactiva el plan | `cancelada` | Administración |
 
 - Una tarea que vuelve a `pendiente` dentro de los 3 días previos al vencimiento queda escalada en la próxima
   corrida de la tarea diaria.
+- Al pasar a `realizada` o `cancelada` avanza el próximo vencimiento del plan (§5).
 - Cada transición se hace con un UPDATE condicional sobre `estado`, como en `agente/bandeja.py`: si dos
   acciones llegan juntas, gana una.
 - Cada transición queda registrada con la fecha, quién la hizo y el motivo.
@@ -81,30 +85,42 @@ Todos los plazos se configuran por plan. Estos son los valores iniciales:
 | Plazo | Valor inicial |
 |---|---|
 | Coordinación | La tarea se crea 7 días antes del vencimiento |
-| Respuesta del proveedor | Un recordatorio a las 48 h sin respuesta. Si sigue sin contestar, se escala |
-| Aviso | Se publica 48 h antes de la visita, o en el momento si la visita se confirma con menos anticipación. El día anterior hay un recordatorio al encargado |
+| Respuesta del proveedor | A las 48 h sin respuesta, una alerta en el panel. 48 h después, se escala. Si antes se cumple el plazo de escalado, se escala por ese |
+| Aviso | Se publica 48 h antes de la visita, o en el momento si la visita se confirma con menos anticipación. Si no está aprobado cuando le toca, no se publica y la tarea se escala |
+| Recordatorio al encargado | El día anterior a la visita. Es automático, con texto fijo y sin aprobación |
+| Reporte del encargado | Si pasa el día de la visita sin reporte, al día siguiente se escala |
 | Escalado | 3 días antes del vencimiento sin fecha confirmada |
 | Vencimiento del link del proveedor | Hasta el vencimiento de la tarea |
 
 - **Próximo vencimiento:** se calcula sumando la frecuencia a la fecha prevista, no a la fecha real. Así el
-  calendario no se corre si una visita se atrasa.
-- **Horarios libres:** son los del horario semanal, sin ausencias ni visitas confirmadas, y con lugar para la
-  duración estimada del trabajo.
+  calendario no se corre si una visita se atrasa. Avanza cuando la tarea se cierra o se cancela.
+- **Horarios libres:**
+  - son los del horario semanal, sin ausencias ni visitas confirmadas, y con lugar para la duración estimada
+    del trabajo;
+  - en los días de una ausencia con reemplazo se ofrece el horario del reemplazo; sin reemplazo, esos días no se
+    ofrecen;
+  - si el acceso lo da otra persona (la administración o una unidad), no se valida contra la agenda del
+    encargado.
+- **Zona horaria:** las fechas se guardan en UTC. La agenda, los horarios libres y "el mismo día" de la tarea
+  diaria se calculan en `America/Argentina/Buenos_Aires`.
 - **Tarea diaria:** revisa todo lo anterior sin modelo.
   - Correrla dos veces el mismo día no duplica nada: hay una tarea por plan y vencimiento, y un solo
     recordatorio, escalado o publicación por tarea y por hecho.
+  - No crea la tarea siguiente mientras haya una abierta del mismo plan. Si se pasa el vencimiento siguiente con
+    una abierta, la escala.
   - Acepta una fecha simulada para la demo y los tests.
-  - Se corre con un comando de `make`.
+  - Es un comando de `make`, que se corre a mano o con un cron del host. En la demo se corre a mano con fecha
+    simulada.
 
 ## 6. Qué hace el modelo y qué hace el código
 
 | Modelo | Código |
 |---|---|
-| Redacta el pedido al proveedor | Detecta los vencimientos y calcula los plazos |
-| Interpreta la respuesta del proveedor: si acepta, propone otra fecha, rechaza o pregunta, y qué fecha y hora | Garantiza que nada se duplique (idempotencia) |
-| Redacta los avisos | Calcula los horarios libres |
-| Interpreta el reporte del encargado (realizada, no vino, no pudo entrar, parcial o requiere seguimiento) y extrae la observación | Valida que la fecha que extrajo el modelo cae en un horario libre y es anterior al vencimiento |
-| | Decide los destinatarios de cada aviso |
+| Redacta el primer pedido al proveedor | Detecta los vencimientos y calcula los plazos |
+| Interpreta el texto libre del proveedor: si acepta, propone otra fecha, rechaza o pregunta, y qué fecha y hora | Garantiza que nada se duplique (idempotencia) |
+| Redacta los avisos | Calcula los horarios libres y los muestra como opciones en la página del proveedor, con mensajes fijos |
+| Interpreta el reporte del encargado (realizada, no vino, no pudo entrar, parcial o requiere seguimiento) y extrae la observación | Valida que la fecha que extrajo el modelo, o la que cargó la administración, cae en un horario libre y es anterior al vencimiento |
+| | Decide los destinatarios de cada aviso y arma el recordatorio fijo al encargado |
 | | Hace las transiciones de estado |
 | | Calcula el próximo vencimiento |
 
@@ -112,12 +128,15 @@ Todos los plazos se configuran por plan. Estos son los valores iniciales:
   y el código decide qué hacer con ella.
 - **Si el modelo falla o el tope de gasto está excedido:**
   - los avisos salen con una plantilla fija;
-  - lo demás (el pedido, la interpretación de la respuesta del proveedor y la del reporte) se escala a la
+  - lo demás (el pedido, la interpretación del texto del proveedor y la del reporte) se escala a la
     administración.
 - **Llamadas:**
   - todas pasan por `llm.py` (`invocar_estructurado`), llevan `max_tokens` y registran su costo en el
     `Contador`, con `consorcio_id`;
-  - consultan `tope_excedido()` antes de llamar al modelo;
+  - el costo va a `gastos_modelo`, con un nodo propio de mantenimiento, así el CRM lo suma al total. También
+    va a MLflow. No se usa `llamadas_modelo`;
+  - consultan `tope_excedido()` antes de llamar al modelo. El docstring de `tope.py` se actualiza al
+    implementarlo;
   - quedan trazadas en MLflow como el resto del sistema.
 - **Prompts:** van en un skill nuevo, `skills/mantenimiento/SKILL.md`, con `version:` en el frontmatter. No van
   en el código.
@@ -126,9 +145,11 @@ Todos los plazos se configuran por plan. Estos son los valores iniciales:
 
 La administración aprueba tres cosas antes de que lleguen a alguien:
 
-- el pedido al proveedor;
-- la fecha confirmada;
+- el primer pedido al proveedor;
+- la fecha confirmada, sea la que propuso el proveedor o la que cargó la administración a mano;
 - cada aviso, antes de publicarlo.
+
+No pasan por aprobación los mensajes fijos de la página del proveedor ni el recordatorio al encargado.
 
 Para medir el efecto de editar se guarda lo que propuso el modelo y lo que quedó al final, como en
 `solicitudes` (`titulo`/`detalle` frente a `titulo_final`/`detalle_final`):
@@ -142,26 +163,34 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 |---|---|---|
 | Proveedores | Administración | Alta, edición e historial de cumplimiento de cada proveedor |
 | Planes | Administración | Alta, edición y desactivación de planes, con sus plazos y destinatarios |
-| Panel de mantenimiento | Administración | Vencimientos próximos, tareas atrasadas, lo que espera aprobación, lo escalado e historial |
-| Agenda del encargado | Administración | Horario semanal, ausencias, reemplazos y visitas confirmadas |
+| Panel de mantenimiento | Administración | Vencimientos próximos, tareas atrasadas y lo que espera aprobación. Escalados, que se ven solo acá. Alertas de proveedor sin respuesta, con un botón para generar un link nuevo que anula el anterior. Tareas cerradas sin comprobante. Unidades afectadas sin usuario, para que la administración les avise por su cuenta. Historial |
+| Agenda del encargado | Administración | Horario semanal, ausencias, reemplazos con su horario y visitas confirmadas |
 | Pantalla del encargado | Encargado | Su agenda, las visitas próximas y un campo para el reporte y el comprobante |
-| Link del proveedor | Proveedor, sin login | El pedido, los horarios libres y un campo para responder o cancelar |
-| Avisos | Cada usuario | Sus avisos, leídos y sin leer |
+| Link del proveedor (`/proveedor/<token>`) | Proveedor, sin login | El pedido, los horarios libres como opciones, un cuadro de texto libre y la opción de cancelar |
+| Avisos | Cada usuario, encargado incluido | Sus avisos, leídos y sin leer |
 
-Todo POST lleva CSRF, la CSP sigue siendo `default-src 'self'`, los tonos van en `web.css` y los íconos en
-`_iconos.html`.
+- `/proveedor/<token>` se suma a las excepciones de la redirección a `/entrar`.
+  - El token del link es la autorización.
+  - El CSRF de esa página se ata al token del link, no a la sesión.
+- Todo POST lleva CSRF, la CSP sigue siendo `default-src 'self'`, los tonos van en `web.css` y los íconos en
+  `_iconos.html`.
 
 ## 9. Comprobante
 
-Al cerrar la tarea se adjunta un PDF o una foto del comprobante o certificado. Se guarda en el bucket que ya
-existe (`almacen/crudos.py`), con una clave que lleva el `consorcio_id`. No pasa por la ingesta de documentos:
-no se extrae texto ni entra en la búsqueda.
+- **Qué es:** un PDF o una foto (JPG o PNG) del comprobante o certificado.
+- **Quién lo adjunta:** el encargado o la administración.
+- **No es obligatorio para cerrar la tarea.** Una tarea cerrada sin comprobante queda marcada así en el panel.
+- **Dónde se guarda:** en el bucket que ya existe, con una función nueva de `almacen/crudos.py`. La función
+  existente no cambia.
+  - La clave es `<consorcio>/comprobantes/<sha256>.<ext>`.
+  - No pasa por la ingesta de documentos: no se extrae texto ni entra en la búsqueda.
+- **Sin bucket configurado:** la web dice que no se puede adjuntar, y la tarea se puede cerrar igual.
 
 ## 10. Fuera de alcance
 
 | Qué | Por qué |
 |---|---|
-| Mandar los avisos y el link de verdad por mail o WhatsApp | No hay SMTP ni un número verificado, y Telegram está congelado. Los avisos y el link del proveedor funcionan dentro de la web |
+| Mandar los avisos y el link de verdad por mail o WhatsApp | No hay SMTP ni un número verificado, y Telegram está congelado. Los avisos funcionan dentro de la web, y la administración copia el link y se lo manda al proveedor por su cuenta |
 | Calendarios externos | La agenda del encargado vive en la base. Sincronizarla suma credenciales y un proveedor externo |
 | Presupuestos y pagos | Son otro proceso, que pasa por las facturas, y las facturas están fuera de esta etapa |
 | Buscar proveedores nuevos en internet | La administración carga a los proveedores con los que ya trabaja |
@@ -195,11 +224,17 @@ no se extrae texto ni entra en la búsqueda.
 
 ## 12. Integración con el resto
 
-- **No toca** el chat, el router ni la búsqueda, para no invalidar las evaluaciones ya corridas.
+- **No toca:**
+  - el chat, el router ni la búsqueda, para no invalidar las evaluaciones ya corridas;
+  - el agente ni su skill;
+  - la tabla `solicitudes`, porque los escalados se ven solo en el panel de mantenimiento.
 - **Toca:**
-  - el rol nuevo `encargado` en `ROLES`, en `membresias` y en `invitaciones`, con su migración;
+  - el rol nuevo `encargado`, que va último en `ROLES`, con `unidad_id` NULL en `membresias` y en
+    `invitaciones`, y con su migración. Solo ve su pantalla y sus avisos;
+  - la redirección a `/entrar`, que suma la excepción `/proveedor/<token>`;
   - el menú de la web;
-  - el bucket.
+  - el bucket, con una función nueva en `crudos.py`;
+  - el docstring de `tope.py`, que suma estas llamadas.
 - **Aislamiento:**
   - cada consorcio ve solo lo suyo;
   - la capa de datos exige `consorcio_id` (`exigir_consorcio`);
@@ -220,51 +255,3 @@ Cada parte se prueba antes de pasar a la siguiente.
 7. **Avisos:** destinatarios, redacción, aprobación, publicación y leídos.
 8. **Encargado y cierre:** rol, pantalla, reporte, comprobante, historial del proveedor y próximo vencimiento.
 9. **Panel y cierre del módulo:** panel de mantenimiento, evaluación en test, costos y documentación.
-
-## Preguntas abiertas
-
-1. **Alcance:** `CLAUDE.md` pone "proveedores y calendario" fuera de esta etapa, y este módulo los suma.
-   ¿Se actualiza `CLAUDE.md`?
-2. **Link del proveedor sin login:** hoy la web redirige todo a `/entrar`, salvo `/salud`, `/entrar`,
-   `/registro` y los estáticos, y el CSRF va atado a la sesión. ¿Se abre una ruta pública con un CSRF que no
-   dependa de la sesión?
-3. **Cómo le llega el link al proveedor:** como no hay mail, ¿la administración lo copia y lo manda por su
-   cuenta? Si el token se ve una sola vez, como en las invitaciones, el "recordatorio" al proveedor no se
-   puede mandar. ¿Es un aviso a la administración para que lo vuelva a mandar? ¿Se puede regenerar el link?
-4. **Plazo entre el recordatorio y el escalado:** ¿cuánto se espera después del recordatorio? ¿Otras 48 h?
-5. **Mensajes al proveedor después del pedido:** las repreguntas y los horarios libres que se le ofrecen, ¿los
-   aprueba también la administración, o solo el primer pedido?
-6. **Escalada:** ¿la administración puede cargar a mano una fecha que acordó por teléfono y pasar la tarea
-   directo a `confirmada`, con la validación de horario libre?
-7. **Comprobante:** ¿quién lo adjunta, el encargado o la administración? ¿Es obligatorio para cerrar la tarea?
-8. **"Requiere seguimiento":** ¿cierra como `realizada` con la observación a la vista, o escala?
-9. **Visita sin reporte:** ¿qué pasa si la fecha de la visita pasa y el encargado no reporta nada?
-10. **Aviso sin aprobar:** ¿qué pasa si a las 48 h de la visita el aviso todavía no está aprobado?
-    El recordatorio al encargado del día anterior, ¿también pasa por la aprobación?
-11. **Rol `encargado`:**
-    - ¿qué lugar ocupa en `ROLES`? El orden decide el rol principal;
-    - ¿va con `unidad_id` NULL, o puede tener una unidad (portería)?;
-    - ¿ve el chat y los documentos? Si los ve, `atender` recibe un rol que `skills/agente/SKILL.md` no
-      conoce.
-12. **Reemplazo y acceso:**
-    - el reemplazo, ¿es un usuario del sistema o solo un nombre?;
-    - en los días de ausencia, ¿los horarios libres salen del horario del reemplazo, o esos días no se
-      ofrecen?;
-    - si el acceso lo da otra persona (la administración o una unidad), ¿se valida contra la agenda del
-      encargado?
-13. **Bucket:** `crudos.py` solo sube PDFs (clave `<consorcio>/<sha256>.pdf`, `ContentType` PDF), así que
-    para las fotos hace falta otra clave y otro tipo. Sin `S3_ENDPOINT_URL` no sube nada: ¿qué pasa con el
-    comprobante en ese caso?
-14. **Quién corre la tarea diaria:** el repo no tiene un programador de tareas, y `app` corre con
-    `sleep infinity`. ¿Alcanza con el comando de `make`, corrido a mano o con un cron del host?
-15. **Zona horaria:** el código usa UTC. La agenda y "el mismo día" de la tarea diaria, ¿van en hora de
-    Buenos Aires?
-16. **Escalados:** ¿se ven solo en el panel de mantenimiento, o también en `/bandeja`? `solicitudes` exige un
-    `autor_id` y tiene `tipo` y `motivo` cerrados, así que lo segundo pide cambiar esas restricciones.
-17. **Costo:** `llamadas_modelo` exige un `documento_id`, así que no sirve para estas llamadas. ¿El costo
-    queda solo en `gastos_modelo` y en MLflow? El CRM lee `turnos`, así que no lo vería. El docstring de
-    `tope.py` dice que solo `atender` e `ingestar_pdf` consultan el tope.
-18. **Vecinos sin cuenta:** los avisos llegan solo a los usuarios con membresía. Una unidad afectada sin
-    usuarios no se entera.
-19. **Plan con tareas abiertas:** si una tarea queda abierta o se cancela, ¿avanza igual el próximo
-    vencimiento del plan? ¿Se crea la tarea siguiente mientras la anterior sigue abierta?
