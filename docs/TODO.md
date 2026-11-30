@@ -167,10 +167,10 @@ descripción de cada caso va acá.
 
 - [ ] **P1. Muestra sanitizada en `datos/`.** `datos/` tiene datos personales reales de Mercedes 274 y la consigna
   pide una muestra sanitizada para replicarlo. Decidir qué se reemplaza por sintético antes de la entrega.
-- [ ] **P1. Decisiones de MLflow pendientes** (`docs/observabilidad.md`):
-  - quién entra;
-  - si la ingesta sigue subiendo `texto.md` y `extraccion.json`;
-  - si se borran las trazas viejas con datos reales.
+- [x] **P1. Decisiones de MLflow.** Las tomó el grupo el 27/11 (`docs/observabilidad.md`, "Decisión del grupo"):
+  trazas con los datos personales tapados (opción B, hecho el 28/11); quién entra no se define en este trabajo
+  (MLflow solo en `127.0.0.1`); la ingesta sigue subiendo `texto.md` y `extraccion.json` completos; las trazas
+  viejas las borra cada integrante con `make borrar-trazas`.
 - [ ] **P1. Rotar la clave de Anthropic** que se usó en las pruebas del 25/11. Se pasó solo al proceso, pero quedó
   en un archivo local de la sesión.
 
