@@ -182,6 +182,8 @@ entero, y la respuesta no cambia. Los importes que escribe el sistema salen siem
 de 6 cifras o menos. Se eligió tapar de más: si la regla del DNI pidiera la palabra "DNI" delante, un
 documento escrito solo, como `12345678`, pasaría sin tapar.
 
-## Pendiente
+## Costo y latencia en el informe
 
-- Usar MLflow como fuente de costo y latencia por tarea en el informe.
+El costo y la latencia por tarea están en el informe (§9, 30/11). Salen de `turnos` (agente), de
+`gastos_modelo` y de `documentos.costo_usd` (ingesta por documento).
+MLflow guarda el mismo detalle por nodo y sirve para revisar un caso puntual.

@@ -142,8 +142,9 @@ descripción de cada caso va acá.
 - [ ] **P2. Palabras partidas por guion en los escaneos.** Dejan citas cortadas (pregunta 21 de dev).
 - [ ] **P2. El medidor de consultas depende del resumen que escribe la ingesta.** Con otro modelo, una
   respuesta correcta puede no contar (pregunta 1 de dev).
-- [ ] **P1. Costo y latencia por tarea**, con MLflow y `gastos_modelo`. Ya hay una medición con Haiku 5.5: unos
-  0,001 USD y 2 s por consulta. Falta la ingesta por documento y por método.
+- [x] **P1. Costo y latencia por tarea** (informe §9, 30/11): agente y consulta con Haiku 5.5 (unos 0,0004 y
+  0,0009 USD por mensaje y consulta; 1 y 2,7 s), e ingesta por documento y por método con Gemini (0,0028 USD por
+  página en promedio; lo escaneado con visión cuesta más).
 - [ ] **P2. Contrastar el tope de gasto con una factura real** del proveedor.
 - [ ] **P2. Juez automático:** otro modelo que revisa si la respuesta se apoya en la fuente, más casos de prueba
   armados con las revisiones de la administración.

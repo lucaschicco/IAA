@@ -250,6 +250,25 @@ corridas con Haiku costaron lo mismo, 0,0066 USD cada una.
   reglamento escaneado de 60 páginas, otro de cocheras, 4 actas, 2 convocatorias y una liquidación, que dan 89
   secciones. La ingesta se paga una vez por documento.
 
+Por documento (columna `costo_usd` de `documentos`; la suma coincide con `gastos_modelo`):
+
+| Documento | Páginas | Método | Secciones | USD | USD por página |
+|---|---|---|---|---|---|
+| Reglamento de copropiedad (escaneado, 1977) | 60 | visión | 35 | 0,1716 | 0,0029 |
+| Acta 30/04/2026 | 7 | visión | 13 | 0,0260 | 0,0037 |
+| Liquidación de febrero de 2026 | 16 | texto | 11 | 0,0200 | 0,0013 |
+| Acta 05/05/2025 | 4 | visión | 4 | 0,0189 | 0,0047 |
+| Acta 25/07/2024 | 2 | visión | 5 | 0,0116 | 0,0058 |
+| Acta 03/12/2025 | 3 | visión | 1 | 0,0075 | 0,0025 |
+| Reglamento de cocheras | 2 | texto | 13 | 0,0049 | 0,0025 |
+| Convocatoria 03/12/2025 | 1 | texto | 6 | 0,0037 | 0,0037 |
+| Convocatoria 05/05/2025 | 1 | texto | 1 | 0,0030 | 0,0030 |
+| **Total** | **96** | | **89** | **0,2672** | **0,0028** |
+
+Lo escaneado, que se lee con visión, es lo que más cuesta: el reglamento solo representa el 64 % del total. Un PDF
+con texto cuesta entre 0,0013 y 0,0037 USD por página. Son precios de `gemini-3.5-flash-lite`: con otro
+modelo de ingesta, el costo cambia.
+
 **Comparación con el tiempo de una persona: no se hizo.** No hay datos de cuánto tarda hoy la administración
 en responder una consulta o en registrar un reclamo, y no se estimaron sin medirlos. Se puede medir así:
 

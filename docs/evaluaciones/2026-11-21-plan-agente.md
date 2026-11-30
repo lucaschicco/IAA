@@ -114,11 +114,19 @@ Haiku 5.5 y Gemini 2.5 Flash, como en la evaluación de consultas.
 paga, se repite con Haiku 5.5. `atender` se bloquea al pasar `TOPE_USD_MENSUAL`: con Ollama no suma
 porque no tiene precio; con un modelo con precio, hay que mirar el gasto del mes antes de correr.
 
+> **Cambio respecto del plan (29/11).** Dev se corrió con `gemini-3.5-flash-lite`, en la capa gratuita, y
+> no con `gpt-oss:120b`. Test se corrió con Claude Haiku 5.5, porque es el modelo del sistema que se entrega.
+> Antes de test, dev se corrió tres veces con Haiku para ver cuánto varía el resultado entre corridas
+> (`2026-11-29-agente-dev-haiku.md`). Los dos routers corrieron con el mismo modelo y el mismo orden, como
+> pide la regla. El gasto se controló con el tope y con el presupuesto del hook del ciclo.
+
 ## Qué falta para correrla
 
 - ~~Completar el set y revisar sus etiquetas~~: hecho el 23/11, 36 mensajes revisados por Jess.
 - ~~El comando `consorcio evaluar-agente` y el baseline~~: hecho el 23/11
   (`2026-11-23-spec-evaluar-agente.md`), con sus tests en verde y una corrida con el modelo de mentira
   en el Codespace.
-- La clave de Ollama: corrida en dev el 28/11 y en test el 29/11 (`make evaluar-agente PARTICION=test
-  TEST_FINAL=1`).
+- ~~La clave de Ollama: corrida en dev el 28/11 y en test el 29/11~~. Se corrió con otros modelos (ver
+  arriba). Dev el 29/11 (`2026-11-29-agente-dev.md` y `2026-11-29-agente-dev-haiku.md`). Test, una sola vez,
+  el 29/11 con Haiku 5.5 (`2026-11-29-agente-test.md`): intención 17 de 18 con el modelo contra 10 de 18 con
+  palabras clave. La hipótesis se confirma.
