@@ -108,6 +108,20 @@ Haiku y no se toma al segundo de test en su lugar.
 \* Costo de capacidad, con un supuesto de US$ 0,10 por hora de VM; el marginal es 0. Los locales de test corrieron
 en GPU, donde solo vale la calidad. La latencia en la VM y en CPU es **[PENDIENTE]**.
 
+### Redacción: juez Sonnet 5.5 a ciegas (dev, respuestas ya guardadas)
+
+Puntaje medio de 1 a 5 sobre las respuestas no derivadas de cada finalista (`experimentos/benchmark/juez.py`, US$ 0,23).
+Cada modelo contestó preguntas distintas, así que las medias no son pares.
+
+| Configuración | Respuestas juzgadas | Pertinencia | Fidelidad a las citas | Claridad | Coincide con la referencia | Fidelidad ≤ 2 |
+|---|---|---|---|---|---|---|
+| Haiku 5.5 | 24 | 4,12 | 2,71 | 3,88 | 3,62 | 11 |
+| Qwen3 1.7B forzado + cross-encoder | 16 | 4,12 | 3,38 | 4,25 | 2,94 | 5 |
+
+- El juez todavía no está validado: la planilla de 25 respuestas para puntuar a mano se generó recién ahora y está
+  vacía, así que el acuerdo con el puntaje humano es **[PENDIENTE]**.
+- Lectura provisoria: el local se apega más a las citas y Haiku llega más seguido a la conclusión de la referencia.
+
 ### Router (dev v2, 40 mensajes)
 
 | Configuración | Intención | Resultado | Inválidos | Deriva de más | Deriva de menos | p95 | US$ / mensaje |
@@ -172,8 +186,10 @@ en GPU, donde solo vale la calidad. La latencia en la VM y en CPU es **[PENDIENT
 - **Preference leakage.**
   - Sonnet 5.5 generó y etiquetó los datos de entrenamiento del LoRA y está previsto como juez de la redacción.
   - El LoRA puede copiar sus errores de etiqueta: 51 de 1.893 discrepan de la intención buscada.
-  - El juez puede favorecer respuestas parecidas a las suyas. El juez y su validación contra 25 respuestas puntuadas
-    a mano están pendientes.
+  - El juez de la redacción también es Sonnet 5.5, así que puede favorecer respuestas parecidas a las suyas, y en
+    particular las del LoRA, que aprendió de sus etiquetas. Ninguna redacción juzgada viene del LoRA (son de Haiku y
+    del Qwen3 base de consulta), pero el riesgo vale para cualquier juicio futuro del router. Validar el juez contra
+    las 25 respuestas puntuadas a mano es **[PENDIENTE]**; un juez de otra familia lo mitigaría.
   - El set v2 también es sintético. Lo mitiga la revisión del grupo, pero no lo resuelve.
 - **Latencia en la VM.**
   - Las latencias de este informe son de una CPU simulada (4 núcleos de un i5-14400F, con otros procesos

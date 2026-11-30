@@ -173,3 +173,11 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   r32 la búsqueda encuentra la sección y el LoRA del router devolvía 0 citas en `extraer`. Por eso no se reentrenó.
   Cumple en dev los criterios 1 a 4, con 1 mensaje de margen en el resultado. Queda como finalista 100 % local; test
   no se corrió.
+- 30/11 – **Juez Sonnet de la redacción, dev, finalistas de consulta** (respuestas ya guardadas, sin generar nuevas).
+  - `Juicio` usaba `Field(ge=1, le=5)`, que es `minimum`/`maximum` en el schema: la salida estructurada por
+    `json_schema` de Anthropic no los acepta y Ollama no los aplica. Pasó a `Literal[1, 2, 3, 4, 5]`. El juez ahora lee
+    los originales sin tapar de `datos/procesados/benchmark/originales/` y deja ahí los juicios, que llevan texto de
+    documentos.
+  - Medias de 1 a 5: Haiku (24 respuestas) pertinencia 4,12, fidelidad 2,71, claridad 3,88, coincide con la
+    referencia 3,62; Qwen3 1.7B forzado + cross-encoder (16) 4,12, 3,38, 4,25 y 2,94. US$ 0,23.
+  - La planilla de 25 para puntuar a mano no existía: se generó vacía. Hasta puntuarla, el juez no está validado.
