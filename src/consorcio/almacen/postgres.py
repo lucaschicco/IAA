@@ -11,13 +11,14 @@ import logging
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
 
 from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -27,6 +28,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    Time,
     UniqueConstraint,
     create_engine,
     select,
@@ -363,7 +365,7 @@ class Consulta(Base):
 
 # ---- Usuarios (ver identidad.py) y login (ver auth/). El resto del sistema solo usa `sujeto_externo`.
 
-ROLES = ("administracion", "consejo", "propietario", "inquilino")
+ROLES = ("administracion", "consejo", "propietario", "inquilino", "encargado")
 ROLES_CON_UNIDAD = ("propietario", "inquilino")
 
 
@@ -416,7 +418,7 @@ class Membresia(Base):
         CheckConstraint(f"rol IN {ROLES}", name="ck_membresias_rol"),
         CheckConstraint(
             "(rol IN ('propietario', 'inquilino') AND unidad_id IS NOT NULL) "
-            "OR (rol = 'administracion' AND unidad_id IS NULL) OR rol = 'consejo'",
+            "OR (rol IN ('administracion', 'encargado') AND unidad_id IS NULL) OR rol = 'consejo'",
             name="ck_membresias_unidad",
         ),
     )
@@ -634,6 +636,213 @@ class Carga(Base):
     usuario_id: Mapped[int | None] = mapped_column(Integer)
     estado: Mapped[str] = mapped_column(String(30))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, index=True)
+
+
+# ---- Mantenimiento preventivo (ver docs/mantenimiento.md). Todo lleva `consorcio_id`. Las fechas con hora van
+# en UTC; los horarios de la agenda (`time`), en hora de Buenos Aires.
+
+ESTADOS_TAREA = ("pendiente", "esperando_proveedor", "fecha_propuesta", "confirmada", "realizada", "escalada",
+                 "cancelada")
+ESTADOS_TAREA_ABIERTA = ("pendiente", "esperando_proveedor", "fecha_propuesta", "confirmada", "escalada")
+MOTIVOS_ESCALADO = ("proveedor_sin_respuesta", "proveedor_rechaza", "sin_fecha_confirmada", "aviso_sin_aprobar",
+                    "sin_acceso", "parcial", "requiere_seguimiento", "sin_reporte", "vencimiento_siguiente",
+                    "modelo_no_disponible")
+TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_encargado", "cambio_estado", "recordatorio")
+ACTORES_TAREA = ("sistema", "administracion", "encargado", "proveedor")
+TIPOS_AVISO = ("visita", "reprogramacion", "cancelacion", "recordatorio_encargado")
+ESTADOS_AVISO = ("borrador", "aprobado", "publicado")
+
+
+class Proveedor(Base):
+    """Un proveedor del consorcio. No se borra: `activo=false` lo da de baja. Su historial de cumplimiento sale
+    de `tareas_eventos`."""
+
+    __tablename__ = "proveedores"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    nombre: Mapped[str] = mapped_column(Text)
+    rubro: Mapped[str] = mapped_column(Text)
+    contacto: Mapped[str | None] = mapped_column(Text)
+    habitual: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    activo: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
+
+
+class PlanMantenimiento(Base):
+    """Un mantenimiento periódico. El próximo vencimiento avanza `frecuencia_meses` desde la fecha prevista.
+    Las unidades afectadas van en `planes_unidades`."""
+
+    __tablename__ = "planes_mantenimiento"
+    __table_args__ = (
+        CheckConstraint("frecuencia_meses > 0", name="ck_planes_mantenimiento_frecuencia"),
+        CheckConstraint("duracion_minutos > 0", name="ck_planes_mantenimiento_duracion"),
+        CheckConstraint("acceso_lo_da IN ('encargado', 'administracion', 'unidad')",
+                        name="ck_planes_mantenimiento_acceso_lo_da"),
+        CheckConstraint("requiere_acceso = (acceso_lo_da IS NOT NULL)", name="ck_planes_mantenimiento_acceso"),
+        CheckConstraint("(acceso_lo_da = 'unidad') = (acceso_unidad_id IS NOT NULL)",
+                        name="ck_planes_mantenimiento_acceso_unidad"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    equipo: Mapped[str] = mapped_column(Text)  # equipo o sector
+    tipo: Mapped[str] = mapped_column(Text)
+    frecuencia_meses: Mapped[int] = mapped_column(Integer)
+    proximo_vencimiento: Mapped[date] = mapped_column(Date)
+    proveedor_id: Mapped[int] = mapped_column(ForeignKey("proveedores.id"))
+    duracion_minutos: Mapped[int] = mapped_column(Integer)
+    requiere_acceso: Mapped[bool] = mapped_column(Boolean)
+    acceso_lo_da: Mapped[str | None] = mapped_column(String(20))
+    acceso_unidad_id: Mapped[int | None] = mapped_column(ForeignKey("unidades_funcionales.id"))
+    plazo_coordinacion_dias: Mapped[int] = mapped_column(Integer, default=7, server_default=text("7"))
+    plazo_aviso_horas: Mapped[int] = mapped_column(Integer, default=48, server_default=text("48"))
+    plazo_escalado_dias: Mapped[int] = mapped_column(Integer, default=3, server_default=text("3"))
+    avisar_encargado: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    avisar_vecinos: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    avisar_consejo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    activo: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
+
+
+class PlanUnidad(Base):
+    """Unidad funcional afectada por un plan: recibe los avisos de sus visitas."""
+
+    __tablename__ = "planes_unidades"
+    plan_id: Mapped[int] = mapped_column(ForeignKey("planes_mantenimiento.id"), primary_key=True)
+    unidad_id: Mapped[int] = mapped_column(ForeignKey("unidades_funcionales.id"), primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+
+
+class Tarea(Base):
+    """Un vencimiento de un plan. Una por plan y vencimiento, y una sola abierta por plan. Las fechas propuesta
+    y confirmada son el inicio de la visita. Lo que pasó en el camino está en `tareas_eventos`."""
+
+    __tablename__ = "tareas"
+    __table_args__ = (
+        CheckConstraint(f"estado IN {ESTADOS_TAREA}", name="ck_tareas_estado"),
+        CheckConstraint(f"motivo_escalado IN {MOTIVOS_ESCALADO}", name="ck_tareas_motivo_escalado"),
+        # El motivo de un escalado anterior queda en `tareas_eventos`
+        CheckConstraint("(estado = 'escalada') = (motivo_escalado IS NOT NULL)", name="ck_tareas_motivo_si_escalada"),
+        UniqueConstraint("plan_id", "vencimiento", name="uq_tareas_plan_vencimiento"),
+        Index("uq_tareas_plan_abierta", "plan_id", unique=True,
+              postgresql_where=text(f"estado IN {ESTADOS_TAREA_ABIERTA}")),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    plan_id: Mapped[int] = mapped_column(ForeignKey("planes_mantenimiento.id"))
+    vencimiento: Mapped[date] = mapped_column(Date)
+    estado: Mapped[str] = mapped_column(String(30), default="pendiente", server_default="pendiente")
+    fecha_propuesta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fecha_confirmada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    motivo_escalado: Mapped[str | None] = mapped_column(String(30))
+    sin_comprobante: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    sin_reporte: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    comprobante_clave: Mapped[str | None] = mapped_column(Text)  # en el bucket: <consorcio>/comprobantes/...
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
+
+
+class TareaEvento(Base):
+    """Historial de una tarea: pedidos, respuestas del proveedor, reportes del encargado, cambios de estado y
+    recordatorios. `propuesto` es lo del modelo y `final` lo que quedó, como `titulo`/`titulo_final` en
+    `solicitudes`. El historial del proveedor sale de los `cambio_estado`."""
+
+    __tablename__ = "tareas_eventos"
+    __table_args__ = (
+        CheckConstraint(f"tipo IN {TIPOS_EVENTO_TAREA}", name="ck_tareas_eventos_tipo"),
+        CheckConstraint(f"actor IN {ACTORES_TAREA}", name="ck_tareas_eventos_actor"),
+        CheckConstraint(f"estado_origen IN {ESTADOS_TAREA}", name="ck_tareas_eventos_estado_origen"),
+        CheckConstraint(f"estado_destino IN {ESTADOS_TAREA}", name="ck_tareas_eventos_estado_destino"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    tarea_id: Mapped[int] = mapped_column(ForeignKey("tareas.id"))
+    tipo: Mapped[str] = mapped_column(String(30))
+    estado_origen: Mapped[str | None] = mapped_column(String(30))
+    estado_destino: Mapped[str | None] = mapped_column(String(30))
+    actor: Mapped[str] = mapped_column(String(20))
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"))  # None: sistema o proveedor
+    texto: Mapped[str | None] = mapped_column(Text)  # lo que escribió la persona
+    propuesto: Mapped[dict | str | None] = mapped_column(JSON)
+    final: Mapped[dict | str | None] = mapped_column(JSON)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
+
+
+class HorarioEncargado(Base):
+    """Una franja del horario semanal del encargado. Un día puede tener varias. `dia_semana`: 0 es lunes."""
+
+    __tablename__ = "horarios_encargado"
+    __table_args__ = (
+        CheckConstraint("dia_semana BETWEEN 0 AND 6", name="ck_horarios_encargado_dia"),
+        CheckConstraint("desde < hasta", name="ck_horarios_encargado_franja"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    dia_semana: Mapped[int] = mapped_column(SmallInteger)
+    desde: Mapped[time] = mapped_column(Time)
+    hasta: Mapped[time] = mapped_column(Time)
+
+
+class AusenciaEncargado(Base):
+    """Días sin encargado. El reemplazo es solo un nombre, con una franja diaria; los dos son opcionales."""
+
+    __tablename__ = "ausencias_encargado"
+    __table_args__ = (
+        CheckConstraint("desde <= hasta", name="ck_ausencias_encargado_fechas"),
+        CheckConstraint("(reemplazo_desde IS NULL) = (reemplazo_hasta IS NULL)",
+                        name="ck_ausencias_encargado_franja_completa"),
+        CheckConstraint("reemplazo_desde < reemplazo_hasta", name="ck_ausencias_encargado_franja"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    desde: Mapped[date] = mapped_column(Date)
+    hasta: Mapped[date] = mapped_column(Date)
+    motivo: Mapped[str | None] = mapped_column(Text)
+    reemplazo_nombre: Mapped[str | None] = mapped_column(Text)
+    reemplazo_desde: Mapped[time | None] = mapped_column(Time)
+    reemplazo_hasta: Mapped[time | None] = mapped_column(Time)
+
+
+class Aviso(Base):
+    """Un aviso de una tarea. `texto` es lo que propuso el modelo (o la plantilla) y `texto_final` lo que
+    aprobó la administración. Los destinatarios son las filas de `avisos_lecturas`."""
+
+    __tablename__ = "avisos"
+    __table_args__ = (
+        CheckConstraint(f"tipo IN {TIPOS_AVISO}", name="ck_avisos_tipo"),
+        CheckConstraint(f"estado IN {ESTADOS_AVISO}", name="ck_avisos_estado"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    tarea_id: Mapped[int] = mapped_column(ForeignKey("tareas.id"))
+    tipo: Mapped[str] = mapped_column(String(30))
+    estado: Mapped[str] = mapped_column(String(20), default="borrador", server_default="borrador")
+    texto: Mapped[str] = mapped_column(Text)
+    texto_final: Mapped[str | None] = mapped_column(Text)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
+
+
+class AvisoLectura(Base):
+    """Un destinatario de un aviso publicado. `leido_en` NULL: todavía no lo leyó."""
+
+    __tablename__ = "avisos_lecturas"
+    aviso_id: Mapped[int] = mapped_column(ForeignKey("avisos.id"), primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    leido_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LinkProveedor(Base):
+    """Link de un proveedor a su tarea. Como en `invitaciones`, se guarda el hash del token, no el token.
+    Generar uno nuevo anula el anterior (`anulado_en`)."""
+
+    __tablename__ = "links_proveedor"
+    __table_args__ = (UniqueConstraint("token_hash", name="uq_links_proveedor_token_hash"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    tarea_id: Mapped[int] = mapped_column(ForeignKey("tareas.id"))
+    token_hash: Mapped[str] = mapped_column(Text)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
+    vence_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    anulado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 # ------------------------------------------------------------------ operaciones

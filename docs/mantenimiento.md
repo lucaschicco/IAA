@@ -31,11 +31,39 @@ Acá se dice qué información guarda cada concepto. Las tablas se diseñan en l
 
 | Concepto | Qué guarda |
 |---|---|
-| **Proveedor** | Nombre, rubro, contacto y si es habitual. Historial de cumplimiento: visitas hechas, reprogramadas y en las que no se presentó |
+| **Proveedor** | Nombre, rubro, contacto, si es habitual y si está activo (para darlo de baja sin borrarlo). Historial de cumplimiento: visitas hechas, reprogramadas y en las que no se presentó |
 | **Plan de mantenimiento** | Equipo o sector, tipo, frecuencia, próximo vencimiento, proveedor asignado y duración estimada. Si requiere acceso y quién lo da. Plazos de coordinación, aviso y escalado. Destinatarios del aviso: encargado, todos los vecinos, unidades funcionales afectadas, consejo. Si está activo |
 | **Tarea** | Una por vencimiento de un plan. Guarda el estado, la fecha propuesta, la fecha confirmada, las respuestas del proveedor (texto e interpretación), el reporte del encargado (texto e interpretación) y el comprobante, si lo hay |
 | **Agenda del encargado** | Horario semanal, ausencias (vacaciones, licencias) y visitas confirmadas. Una ausencia puede tener un reemplazo, que es solo un nombre (no un usuario) y tiene su propio horario |
-| **Aviso** | Tarea de origen, destinatarios, texto, estado (`borrador`, `aprobado`, `publicado`) y si cada destinatario lo leyó. Los destinatarios son siempre usuarios con membresía en el consorcio |
+| **Aviso** | Tarea de origen, tipo (`visita`, `reprogramacion`, `cancelacion` cuando se cancela una visita ya avisada, o `recordatorio_encargado`), destinatarios, texto, estado (`borrador`, `aprobado`, `publicado`) y si cada destinatario lo leyó. Los destinatarios son siempre usuarios con membresía en el consorcio |
+
+- **Frecuencia y duración:** la frecuencia va en meses (`frecuencia_meses`: 1, 3, 6, 12) y la duración estimada en
+  minutos (`duracion_minutos`).
+- **Acceso:** si el plan lo requiere, `acceso_lo_da` es `encargado`, `administracion` o `unidad`. En el último
+  caso, `acceso_unidad_id` dice qué unidad funcional.
+- **Destinatarios del plan:** tres marcas (`avisar_encargado`, `avisar_vecinos`, `avisar_consejo`). Las unidades
+  afectadas van en `planes_unidades` (plan y unidad funcional).
+- **Agenda:** hay una por consorcio, sin usuario. El horario semanal es una fila por franja (día de 0 a 6, hora
+  desde y hora hasta, en hora de Buenos Aires), y un día puede tener varias.
+- **Reemplazo:** un nombre y una franja diaria (desde y hasta) que vale para todos los días de la ausencia. Los
+  dos son opcionales.
+- **Fechas de la tarea:** la propuesta y la confirmada son el inicio de la visita. El fin es el inicio más la
+  duración del plan.
+- **Historial de la tarea:** va en `tareas_eventos`.
+  - Cada evento tiene:
+    - `tipo`: `pedido`, `respuesta_proveedor`, `reporte_encargado`, `cambio_estado` o `recordatorio`;
+    - estado de origen y de destino;
+    - `actor`: `sistema`, `administracion`, `encargado` o `proveedor`, con `usuario_id` cuando es una persona
+      con cuenta;
+    - el texto que escribió la persona;
+    - lo que propuso el modelo y lo que quedó.
+  - El pedido al proveedor, también el de una reprogramación, es un evento `pedido`.
+  - El historial del proveedor sale de los cambios de estado:
+    - hecha: pasa a `realizada` por un reporte del encargado;
+    - reprogramada: pasa de `confirmada` a `pendiente` y actúa el proveedor;
+    - no se presentó: pasa de `confirmada` a `pendiente` y actúa el encargado.
+- **Destinatarios de un aviso:** al publicarlo se crea una fila en `avisos_lecturas` por cada usuario
+  destinatario, con `leido_en` vacío hasta que lo lea. Esa tabla es la lista de destinatarios.
 
 ## 4. Estados de la tarea
 
@@ -71,6 +99,17 @@ otro significado: acá quiere decir que el pedido al proveedor espera la aprobac
 | Cualquiera menos `realizada`, `escalada` y `cancelada` | Se pasa el vencimiento siguiente del plan con la tarea todavía abierta | `escalada` | Sistema |
 | Cualquiera menos `realizada` | La administración cancela o desactiva el plan | `cancelada` | Administración |
 
+- El motivo de una tarea `escalada` sale de esta lista cerrada:
+  - `proveedor_sin_respuesta`;
+  - `proveedor_rechaza`;
+  - `sin_fecha_confirmada`;
+  - `aviso_sin_aprobar`;
+  - `sin_acceso`;
+  - `parcial`;
+  - `requiere_seguimiento`;
+  - `sin_reporte`;
+  - `vencimiento_siguiente`;
+  - `modelo_no_disponible` (el modelo falló o el tope está excedido).
 - Una tarea que vuelve a `pendiente` dentro de los 3 días previos al vencimiento queda escalada en la próxima
   corrida de la tarea diaria.
 - Al pasar a `realizada` o `cancelada` avanza el próximo vencimiento del plan (§5).
@@ -80,7 +119,13 @@ otro significado: acá quiere decir que el pedido al proveedor espera la aprobac
 
 ## 5. Plazos y cálculos
 
-Todos los plazos se configuran por plan. Estos son los valores iniciales:
+Tres plazos se configuran por plan: coordinación (`plazo_coordinacion_dias`, 7), aviso (`plazo_aviso_horas`, 48)
+y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
+
+- respuesta del proveedor: 48 h y otras 48 h;
+- recordatorio al encargado: el día anterior;
+- reporte del encargado: al día siguiente;
+- link del proveedor: vence con la tarea.
 
 | Plazo | Valor inicial |
 |---|---|
@@ -254,4 +299,12 @@ Cada parte se prueba antes de pasar a la siguiente.
 6. **Coordinación con el proveedor:** link, interpretación, validación y aprobación.
 7. **Avisos:** destinatarios, redacción, aprobación, publicación y leídos.
 8. **Encargado y cierre:** rol, pantalla, reporte, comprobante, historial del proveedor y próximo vencimiento.
+   El rol `encargado` ya está en la base (0012). Al sumarlo a la web hay que actualizar estas listas de roles,
+   que hoy no lo incluyen:
+   - el comentario de prioridades de `identidad.py`;
+   - `ORDEN_ROL` en `agente/ficha.py`;
+   - el `Literal` `Rol` en `auth/rutas.py`;
+   - `ROLES_INVITABLES` en `web/invitaciones.py`;
+   - los rótulos de rol de las plantillas `base.html`, `consorcios.html`, `invitaciones.html`, `registro.html` y
+     `revisar.html`.
 9. **Panel y cierre del módulo:** panel de mantenimiento, evaluación en test, costos y documentación.

@@ -561,7 +561,7 @@ def test_0011_administraciones_sin_backfill_con_fk_y_downgrade_limpio(base_vacia
     _ejecutar("UPDATE consorcios SET administracion_id = (SELECT id FROM administraciones)")
     with pytest.raises(IntegrityError):  # no se borra una Administración con consorcios
         _ejecutar("DELETE FROM administraciones")
-    command.check(_alembic())
+    # `check` compara contra head (desde la 0012 ya no es la 0011): se hace al final
 
     command.downgrade(_alembic(), "0010_elevar")
     assert not _existe("administraciones")
