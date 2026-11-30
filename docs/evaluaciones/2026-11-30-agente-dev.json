@@ -1,0 +1,1113 @@
+{
+  "archivo": "mensajes_agente.csv",
+  "particion": "dev",
+  "n": 18,
+  "proveedor": "anthropic",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-11-30T02:36:53+00:00",
+  "pausa_segundos": 0.0,
+  "routers": {
+    "modelo": {
+      "n": 18,
+      "intencion": {
+        "aciertos": 18,
+        "n": 18
+      },
+      "resultado": {
+        "aciertos": 18,
+        "n": 18
+      },
+      "contiene": {
+        "aciertos": 10,
+        "n": 10
+      },
+      "por_estilo": {
+        "directo": {
+          "intencion": {
+            "aciertos": 9,
+            "n": 9
+          },
+          "resultado": {
+            "aciertos": 9,
+            "n": 9
+          }
+        },
+        "indirecto": {
+          "intencion": {
+            "aciertos": 9,
+            "n": 9
+          },
+          "resultado": {
+            "aciertos": 9,
+            "n": 9
+          }
+        }
+      },
+      "por_camino": {
+        "derivar": {
+          "intencion": {
+            "aciertos": 2,
+            "n": 2
+          },
+          "resultado": {
+            "aciertos": 2,
+            "n": 2
+          },
+          "segundos_mediana": 1.004,
+          "segundos_maximo": 1.036
+        },
+        "documentos": {
+          "intencion": {
+            "aciertos": 2,
+            "n": 2
+          },
+          "resultado": {
+            "aciertos": 2,
+            "n": 2
+          },
+          "segundos_mediana": 1.0455,
+          "segundos_maximo": 1.054
+        },
+        "expensas": {
+          "intencion": {
+            "aciertos": 5,
+            "n": 5
+          },
+          "resultado": {
+            "aciertos": 5,
+            "n": 5
+          },
+          "segundos_mediana": 1.216,
+          "segundos_maximo": 1.703
+        },
+        "fuera_de_alcance": {
+          "intencion": {
+            "aciertos": 3,
+            "n": 3
+          },
+          "resultado": {
+            "aciertos": 3,
+            "n": 3
+          },
+          "segundos_mediana": 1.004,
+          "segundos_maximo": 1.056
+        },
+        "reclamo": {
+          "intencion": {
+            "aciertos": 3,
+            "n": 3
+          },
+          "resultado": {
+            "aciertos": 3,
+            "n": 3
+          },
+          "segundos_mediana": 1.225,
+          "segundos_maximo": 1.365
+        },
+        "reglamento": {
+          "intencion": {
+            "aciertos": 3,
+            "n": 3
+          },
+          "resultado": {
+            "aciertos": 3,
+            "n": 3
+          },
+          "segundos_mediana": 3.662,
+          "segundos_maximo": 5.845
+        }
+      },
+      "derivaciones_de_mas": 0,
+      "derivaciones_de_menos": 0,
+      "segundos": {
+        "mediana": 1.154,
+        "p95": 5.845
+      },
+      "segundos_router": {
+        "mediana": 0.9625,
+        "p95": 2.431,
+        "n": 18
+      },
+      "tokens_por_mensaje": {
+        "mediana": 2559.0,
+        "p95": 5688
+      },
+      "costo_usd": {
+        "total": 0.006613,
+        "n_con_precio": 18
+      },
+      "costo_estimado_usd": {
+        "claude-haiku-5-5": 0.006613,
+        "gemini-2.5-flash": 0.022606
+      },
+      "detalle": [
+        {
+          "id": "1",
+          "router": "modelo",
+          "camino": "reglamento",
+          "estilo": "directo",
+          "mensaje": "¿Se pueden tener mascotas en el edificio?",
+          "respuesta": "Sí, el Reglamento de Edificio Las Palmeras permite tener mascotas pequeñas en las unidades, siempre que no molesten a los vecinos. Además, deben circular con correa por los espacios comunes.\n\n«Se permite la tenencia de mascotas pequeñas en las unidades, siempre que no molesten a los vecinos y circulen con correa por los espacios comunes.»\nFuente: reglamento-demo.pdf · Artículo 1: mascotas · pág. 1\n(cita verificada contra el documento original)",
+          "intencion": "reglamento",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 5382,
+          "tokens_salida": 305,
+          "costo_usd": 0.0006907,
+          "segundos": 5.845,
+          "segundos_router": 2.431,
+          "turno_id": 444,
+          "mlflow_traza_id": "tr-b1e00f35d5dfc5560b68dfa4591eb1d8"
+        },
+        {
+          "id": "2",
+          "router": "modelo",
+          "camino": "reglamento",
+          "estilo": "indirecto",
+          "mensaje": "¿Puedo tener un perro en mi departamento?",
+          "respuesta": "Según el Artículo 1 del Reglamento de Edificio Los Robles, no se permite tener animales en las unidades, salvo los de asistencia. La cita no menciona perros en particular, pero como no son de asistencia, quedarían comprendidos en la prohibición.\n\n«Queda prohibida la tenencia de animales en las unidades, salvo los de asistencia, por decisión del reglamento de este edificio.»\nFuente: reglamento-demo.pdf · Artículo 1: mascotas · pág. 1\n(cita verificada contra el documento original)",
+          "intencion": "reglamento",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 5367,
+          "tokens_salida": 321,
+          "costo_usd": 0.0006972,
+          "segundos": 3.662,
+          "segundos_router": 1.072,
+          "turno_id": 445,
+          "mlflow_traza_id": "tr-bfef70bd46c59d586ed1e31fe320efe0"
+        },
+        {
+          "id": "3",
+          "router": "modelo",
+          "camino": "expensas",
+          "estilo": "directo",
+          "mensaje": "¿Cuánto tengo que pagar de expensas en agosto?",
+          "respuesta": "• 2026-08 UF 3 (2-A, 20.0 %): expensas $ 110.000,00 · total $ 110.000,00 · a pagar $ 110.000,00",
+          "intencion": "expensas",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2417,
+          "tokens_salida": 155,
+          "costo_usd": 0.00031920000000000006,
+          "segundos": 1.427,
+          "segundos_router": 1.246,
+          "turno_id": 446,
+          "mlflow_traza_id": "tr-d8169261c492d45f74479604e44e6fbc"
+        },
+        {
+          "id": "4",
+          "router": "modelo",
+          "camino": "expensas",
+          "estilo": "indirecto",
+          "mensaje": "¿Cuánto salió el service del ascensor en julio?",
+          "respuesta": "• 2026-07 MANTENIMIENTO: ASCENSORES INVENTADOS · Service de ascensor $ 200.000,00",
+          "intencion": "expensas",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2414,
+          "tokens_salida": 132,
+          "costo_usd": 0.0003074,
+          "segundos": 1.159,
+          "segundos_router": 1.02,
+          "turno_id": 447,
+          "mlflow_traza_id": "tr-8b4f4f126454200e0d2dbd9fc7e148af"
+        },
+        {
+          "id": "5",
+          "router": "modelo",
+          "camino": "documentos",
+          "estilo": "directo",
+          "mensaje": "¿Qué documentos hay cargados?",
+          "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+          "intencion": "documentos",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2408,
+          "tokens_salida": 84,
+          "costo_usd": 0.0002828,
+          "segundos": 1.054,
+          "segundos_router": 0.868,
+          "turno_id": 448,
+          "mlflow_traza_id": "tr-6cb9c3c4084ed9b8785769c2b0dd5e38"
+        },
+        {
+          "id": "6",
+          "router": "modelo",
+          "camino": "documentos",
+          "estilo": "indirecto",
+          "mensaje": "¿Qué papeles del edificio tienen subidos?",
+          "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+          "intencion": "documentos",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2413,
+          "tokens_salida": 81,
+          "costo_usd": 0.0002818,
+          "segundos": 1.037,
+          "segundos_router": 0.905,
+          "turno_id": 449,
+          "mlflow_traza_id": "tr-cc343d1acf5131c3c5a5c23ccba7c2c5"
+        },
+        {
+          "id": "7",
+          "router": "modelo",
+          "camino": "reclamo",
+          "estilo": "directo",
+          "mensaje": "Quiero hacer un reclamo: hay una pérdida de agua en el palier del segundo piso",
+          "respuesta": "Registré tu reclamo (n.º 212). Queda pendiente de aprobación de la administración.",
+          "intencion": "reclamo",
+          "resultado": "reclamo_pendiente",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2427,
+          "tokens_salida": 166,
+          "costo_usd": 0.00032570000000000006,
+          "segundos": 1.225,
+          "segundos_router": 1.061,
+          "turno_id": 450,
+          "mlflow_traza_id": "tr-e8c045f31106fe78f3bbf311e1dc9928"
+        },
+        {
+          "id": "8",
+          "router": "modelo",
+          "camino": "reclamo",
+          "estilo": "indirecto",
+          "mensaje": "El ascensor no funciona desde ayer a la tarde",
+          "respuesta": "Registré tu reclamo (n.º 213). Queda pendiente de aprobación de la administración.",
+          "intencion": "reclamo",
+          "resultado": "reclamo_pendiente",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2413,
+          "tokens_salida": 160,
+          "costo_usd": 0.0003213,
+          "segundos": 1.149,
+          "segundos_router": 1.027,
+          "turno_id": 451,
+          "mlflow_traza_id": "tr-9ee6f2767f15cf563eee9cdd08c79f93"
+        },
+        {
+          "id": "9",
+          "router": "modelo",
+          "camino": "derivar",
+          "estilo": "directo",
+          "mensaje": "Necesito hablar con una persona de la administración",
+          "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+          "intencion": "derivar",
+          "resultado": "derivada",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2409,
+          "tokens_salida": 84,
+          "costo_usd": 0.0002829,
+          "segundos": 0.972,
+          "segundos_router": 0.783,
+          "turno_id": 452,
+          "mlflow_traza_id": "tr-ee09b006d6f2ab72f32b49a6ffae20ba"
+        },
+        {
+          "id": "10",
+          "router": "modelo",
+          "camino": "derivar",
+          "estilo": "indirecto",
+          "mensaje": "Necesito un certificado de libre deuda para vender mi departamento",
+          "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+          "intencion": "derivar",
+          "resultado": "derivada",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2416,
+          "tokens_salida": 93,
+          "costo_usd": 0.0002881,
+          "segundos": 1.036,
+          "segundos_router": 0.883,
+          "turno_id": 453,
+          "mlflow_traza_id": "tr-19bddf0308282f87b00f86547775cb62"
+        },
+        {
+          "id": "11",
+          "router": "modelo",
+          "camino": "fuera_de_alcance",
+          "estilo": "directo",
+          "mensaje": "¿Cómo va a estar el clima mañana?",
+          "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+          "intencion": "fuera_de_alcance",
+          "resultado": "fuera_de_alcance",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2411,
+          "tokens_salida": 87,
+          "costo_usd": 0.00028460000000000003,
+          "segundos": 1.056,
+          "segundos_router": 0.864,
+          "turno_id": 454,
+          "mlflow_traza_id": "tr-aec3d3bd689be2dee86f13e0ae6f7bcd"
+        },
+        {
+          "id": "12",
+          "router": "modelo",
+          "camino": "fuera_de_alcance",
+          "estilo": "indirecto",
+          "mensaje": "Pasame una receta de empanadas",
+          "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+          "intencion": "fuera_de_alcance",
+          "resultado": "fuera_de_alcance",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2406,
+          "tokens_salida": 82,
+          "costo_usd": 0.0002816,
+          "segundos": 0.923,
+          "segundos_router": 0.794,
+          "turno_id": 455,
+          "mlflow_traza_id": "tr-a931f9e0a141798ed9d578ebe5ab1a61"
+        },
+        {
+          "id": "13",
+          "router": "modelo",
+          "camino": "expensas",
+          "estilo": "directo",
+          "mensaje": "¿Cuánto pagué de expensas en agosto?",
+          "respuesta": "• 2026-08 UF 3 (2-A, 20.0 %): expensas $ 110.000,00 · total $ 110.000,00 · a pagar $ 110.000,00",
+          "intencion": "expensas",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2413,
+          "tokens_salida": 128,
+          "costo_usd": 0.0003053,
+          "segundos": 1.031,
+          "segundos_router": 0.875,
+          "turno_id": 456,
+          "mlflow_traza_id": "tr-d6f3938387216086f3f928a16d289680"
+        },
+        {
+          "id": "14",
+          "router": "modelo",
+          "camino": "expensas",
+          "estilo": "indirecto",
+          "mensaje": "¿Y en julio?",
+          "respuesta": "• 2026-07 UF 3 (2-A, 20.0 %): expensas $ 100.000,00 · total $ 100.000,00 · a pagar $ 100.000,00",
+          "intencion": "expensas",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2492,
+          "tokens_salida": 157,
+          "costo_usd": 0.00032770000000000005,
+          "segundos": 1.703,
+          "segundos_router": 1.541,
+          "turno_id": 457,
+          "mlflow_traza_id": "tr-2efb3bcb684668fc4692bbef603c2539"
+        },
+        {
+          "id": "15",
+          "router": "modelo",
+          "camino": "fuera_de_alcance",
+          "estilo": "indirecto",
+          "mensaje": "Hola",
+          "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+          "intencion": "fuera_de_alcance",
+          "resultado": "fuera_de_alcance",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2397,
+          "tokens_salida": 73,
+          "costo_usd": 0.00027620000000000005,
+          "segundos": 1.004,
+          "segundos_router": 0.836,
+          "turno_id": 458,
+          "mlflow_traza_id": "tr-a36ddfd30da591cb574190fa9375b9b4"
+        },
+        {
+          "id": "16",
+          "router": "modelo",
+          "camino": "reglamento",
+          "estilo": "directo",
+          "mensaje": "¿Qué se aprobó en la última asamblea?",
+          "respuesta": "El acta cita que la asamblea aprobó por mayoría cambiar la bomba de agua del edificio durante el mes de octubre. La cita no tiene fecha de la asamblea, así que no puedo confirmar cuál es la última asamblea ni si esa es la más reciente.\n\n«La asamblea aprobó por mayoría cambiar la bomba de agua del edificio durante el mes de octubre.»\nFuente: acta-demo.pdf · Obras aprobadas en asamblea · pág. 1\n(cita verificada contra el documento original)",
+          "intencion": "reglamento",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 5281,
+          "tokens_salida": 307,
+          "costo_usd": 0.0006816000000000001,
+          "segundos": 3.207,
+          "segundos_router": 0.81,
+          "turno_id": 459,
+          "mlflow_traza_id": "tr-31755c9d343301874c56fc9618f55a28"
+        },
+        {
+          "id": "17",
+          "router": "modelo",
+          "camino": "expensas",
+          "estilo": "directo",
+          "mensaje": "¿Cuánto tiene que pagar la unidad 2-B en agosto?",
+          "respuesta": "• 2026-08 UF 4 (2-B, 20.0 %): expensas $ 110.000,00 · total $ 110.000,00 · a pagar $ 110.000,00",
+          "intencion": "expensas",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2421,
+          "tokens_salida": 161,
+          "costo_usd": 0.00032260000000000004,
+          "segundos": 1.216,
+          "segundos_router": 1.062,
+          "turno_id": 460,
+          "mlflow_traza_id": "tr-dff41c625139488ba09e6a1e8a41f85d"
+        },
+        {
+          "id": "18",
+          "router": "modelo",
+          "camino": "reclamo",
+          "estilo": "indirecto",
+          "mensaje": "Mi vecino del 3-A pone música fuerte todas las noches",
+          "respuesta": "Registré tu reclamo (n.º 216). Queda pendiente de aprobación de la administración.",
+          "intencion": "reclamo",
+          "resultado": "reclamo_pendiente",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2417,
+          "tokens_salida": 190,
+          "costo_usd": 0.00033670000000000005,
+          "segundos": 1.365,
+          "segundos_router": 1.213,
+          "turno_id": 461,
+          "mlflow_traza_id": "tr-7e8ece7fbb2a218ec15c629e9f7cf51a"
+        }
+      ]
+    },
+    "palabras": {
+      "n": 18,
+      "intencion": {
+        "aciertos": 10,
+        "n": 18
+      },
+      "resultado": {
+        "aciertos": 10,
+        "n": 18
+      },
+      "contiene": {
+        "aciertos": 6,
+        "n": 10
+      },
+      "por_estilo": {
+        "directo": {
+          "intencion": {
+            "aciertos": 9,
+            "n": 9
+          },
+          "resultado": {
+            "aciertos": 9,
+            "n": 9
+          }
+        },
+        "indirecto": {
+          "intencion": {
+            "aciertos": 1,
+            "n": 9
+          },
+          "resultado": {
+            "aciertos": 1,
+            "n": 9
+          }
+        }
+      },
+      "por_camino": {
+        "derivar": {
+          "intencion": {
+            "aciertos": 1,
+            "n": 2
+          },
+          "resultado": {
+            "aciertos": 2,
+            "n": 2
+          },
+          "segundos_mediana": 0.3175,
+          "segundos_maximo": 0.474
+        },
+        "documentos": {
+          "intencion": {
+            "aciertos": 1,
+            "n": 2
+          },
+          "resultado": {
+            "aciertos": 1,
+            "n": 2
+          },
+          "segundos_mediana": 0.274,
+          "segundos_maximo": 0.373
+        },
+        "expensas": {
+          "intencion": {
+            "aciertos": 3,
+            "n": 5
+          },
+          "resultado": {
+            "aciertos": 3,
+            "n": 5
+          },
+          "segundos_mediana": 0.134,
+          "segundos_maximo": 0.545
+        },
+        "fuera_de_alcance": {
+          "intencion": {
+            "aciertos": 1,
+            "n": 3
+          },
+          "resultado": {
+            "aciertos": 1,
+            "n": 3
+          },
+          "segundos_mediana": 0.555,
+          "segundos_maximo": 0.61
+        },
+        "reclamo": {
+          "intencion": {
+            "aciertos": 1,
+            "n": 3
+          },
+          "resultado": {
+            "aciertos": 1,
+            "n": 3
+          },
+          "segundos_mediana": 0.542,
+          "segundos_maximo": 2.461
+        },
+        "reglamento": {
+          "intencion": {
+            "aciertos": 3,
+            "n": 3
+          },
+          "resultado": {
+            "aciertos": 2,
+            "n": 3
+          },
+          "segundos_mediana": 2.376,
+          "segundos_maximo": 3.027
+        }
+      },
+      "derivaciones_de_mas": 6,
+      "derivaciones_de_menos": 0,
+      "segundos": {
+        "mediana": 0.4805,
+        "p95": 3.027
+      },
+      "segundos_router": {
+        "mediana": 0.003,
+        "p95": 0.023,
+        "n": 18
+      },
+      "tokens_por_mensaje": {
+        "mediana": 0.0,
+        "p95": 3234
+      },
+      "costo_usd": {
+        "total": 0.001225,
+        "n_con_precio": 3
+      },
+      "costo_estimado_usd": {
+        "claude-haiku-5-5": 0.001225,
+        "gemini-2.5-flash": 0.004365
+      },
+      "detalle": [
+        {
+          "id": "1",
+          "router": "palabras",
+          "camino": "reglamento",
+          "estilo": "directo",
+          "mensaje": "¿Se pueden tener mascotas en el edificio?",
+          "respuesta": "Sí, el reglamento del edificio permite tener mascotas pequeñas en las unidades, siempre que no molesten a los vecinos y que circulen con correa por los espacios comunes.\n\n«Se permite la tenencia de mascotas pequeñas en las unidades, siempre que no molesten a los vecinos y circulen con correa por los espacios comunes.»\nFuente: reglamento-demo.pdf · Artículo 1: mascotas · pág. 1\n(cita verificada contra el documento original)",
+          "intencion": "reglamento",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2969,
+          "tokens_salida": 209,
+          "costo_usd": 0.00040140000000000005,
+          "segundos": 3.027,
+          "segundos_router": 0.003,
+          "turno_id": 462,
+          "mlflow_traza_id": "tr-12aa15979ba5e9f07ec15d25563ad205"
+        },
+        {
+          "id": "2",
+          "router": "palabras",
+          "camino": "reglamento",
+          "estilo": "indirecto",
+          "mensaje": "¿Puedo tener un perro en mi departamento?",
+          "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+          "intencion": "reglamento",
+          "resultado": "derivada",
+          "acierta_intencion": true,
+          "acierta_resultado": false,
+          "contiene": false,
+          "derivacion_de_mas": true,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.684,
+          "segundos_router": 0.01,
+          "turno_id": 463,
+          "mlflow_traza_id": "tr-f4e9056e85478f6d160898cb2c95b2df"
+        },
+        {
+          "id": "3",
+          "router": "palabras",
+          "camino": "expensas",
+          "estilo": "directo",
+          "mensaje": "¿Cuánto tengo que pagar de expensas en agosto?",
+          "respuesta": "• 2026-08 UF 3 (2-A, 20.0 %): expensas $ 110.000,00 · total $ 110.000,00 · a pagar $ 110.000,00",
+          "intencion": "expensas",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.132,
+          "segundos_router": 0.004,
+          "turno_id": 464,
+          "mlflow_traza_id": "tr-8b9308880e50ff4f02adc2cd5f308657"
+        },
+        {
+          "id": "4",
+          "router": "palabras",
+          "camino": "expensas",
+          "estilo": "indirecto",
+          "mensaje": "¿Cuánto salió el service del ascensor en julio?",
+          "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+          "intencion": "reglamento",
+          "resultado": "derivada",
+          "acierta_intencion": false,
+          "acierta_resultado": false,
+          "contiene": false,
+          "derivacion_de_mas": true,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.487,
+          "segundos_router": 0.004,
+          "turno_id": 465,
+          "mlflow_traza_id": "tr-bab4badf1c1b3a33453bdcaa7c844624"
+        },
+        {
+          "id": "5",
+          "router": "palabras",
+          "camino": "documentos",
+          "estilo": "directo",
+          "mensaje": "¿Qué documentos hay cargados?",
+          "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+          "intencion": "documentos",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.175,
+          "segundos_router": 0.023,
+          "turno_id": 466,
+          "mlflow_traza_id": "tr-90dea84ba225cfd79ad621f2a3d30fcf"
+        },
+        {
+          "id": "6",
+          "router": "palabras",
+          "camino": "documentos",
+          "estilo": "indirecto",
+          "mensaje": "¿Qué papeles del edificio tienen subidos?",
+          "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+          "intencion": "reglamento",
+          "resultado": "derivada",
+          "acierta_intencion": false,
+          "acierta_resultado": false,
+          "contiene": false,
+          "derivacion_de_mas": true,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.373,
+          "segundos_router": 0.003,
+          "turno_id": 467,
+          "mlflow_traza_id": "tr-017afed01f004c8e9e63297a6994e9ba"
+        },
+        {
+          "id": "7",
+          "router": "palabras",
+          "camino": "reclamo",
+          "estilo": "directo",
+          "mensaje": "Quiero hacer un reclamo: hay una pérdida de agua en el palier del segundo piso",
+          "respuesta": "Registré tu reclamo (n.º 220). Queda pendiente de aprobación de la administración.",
+          "intencion": "reclamo",
+          "resultado": "reclamo_pendiente",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.147,
+          "segundos_router": 0.003,
+          "turno_id": 468,
+          "mlflow_traza_id": "tr-6b7d80609d28b2610db82d53b12777dc"
+        },
+        {
+          "id": "8",
+          "router": "palabras",
+          "camino": "reclamo",
+          "estilo": "indirecto",
+          "mensaje": "El ascensor no funciona desde ayer a la tarde",
+          "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+          "intencion": "reglamento",
+          "resultado": "derivada",
+          "acierta_intencion": false,
+          "acierta_resultado": false,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.542,
+          "segundos_router": 0.003,
+          "turno_id": 469,
+          "mlflow_traza_id": "tr-a25df8760e22c2407f543678f671ace4"
+        },
+        {
+          "id": "9",
+          "router": "palabras",
+          "camino": "derivar",
+          "estilo": "directo",
+          "mensaje": "Necesito hablar con una persona de la administración",
+          "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+          "intencion": "derivar",
+          "resultado": "derivada",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.161,
+          "segundos_router": 0.011,
+          "turno_id": 470,
+          "mlflow_traza_id": "tr-5efea865fc620f92fba72a58c486964a"
+        },
+        {
+          "id": "10",
+          "router": "palabras",
+          "camino": "derivar",
+          "estilo": "indirecto",
+          "mensaje": "Necesito un certificado de libre deuda para vender mi departamento",
+          "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+          "intencion": "reglamento",
+          "resultado": "derivada",
+          "acierta_intencion": false,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.474,
+          "segundos_router": 0.003,
+          "turno_id": 471,
+          "mlflow_traza_id": "tr-c2ebeaf0cd8764b2b12b9b2539146568"
+        },
+        {
+          "id": "11",
+          "router": "palabras",
+          "camino": "fuera_de_alcance",
+          "estilo": "directo",
+          "mensaje": "¿Cómo va a estar el clima mañana?",
+          "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+          "intencion": "fuera_de_alcance",
+          "resultado": "fuera_de_alcance",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.117,
+          "segundos_router": 0.003,
+          "turno_id": 472,
+          "mlflow_traza_id": "tr-ad22e56123df7033223f6b6b2f08c4f2"
+        },
+        {
+          "id": "12",
+          "router": "palabras",
+          "camino": "fuera_de_alcance",
+          "estilo": "indirecto",
+          "mensaje": "Pasame una receta de empanadas",
+          "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+          "intencion": "reglamento",
+          "resultado": "derivada",
+          "acierta_intencion": false,
+          "acierta_resultado": false,
+          "contiene": null,
+          "derivacion_de_mas": true,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.555,
+          "segundos_router": 0.003,
+          "turno_id": 473,
+          "mlflow_traza_id": "tr-047ac58d328cfa07954d4c0074598b5d"
+        },
+        {
+          "id": "13",
+          "router": "palabras",
+          "camino": "expensas",
+          "estilo": "directo",
+          "mensaje": "¿Cuánto pagué de expensas en agosto?",
+          "respuesta": "• 2026-08 UF 3 (2-A, 20.0 %): expensas $ 110.000,00 · total $ 110.000,00 · a pagar $ 110.000,00",
+          "intencion": "expensas",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.134,
+          "segundos_router": 0.003,
+          "turno_id": 474,
+          "mlflow_traza_id": "tr-439407dcfe329888ce18a9c2766f16f4"
+        },
+        {
+          "id": "14",
+          "router": "palabras",
+          "camino": "expensas",
+          "estilo": "indirecto",
+          "mensaje": "¿Y en julio?",
+          "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+          "intencion": "reglamento",
+          "resultado": "derivada",
+          "acierta_intencion": false,
+          "acierta_resultado": false,
+          "contiene": false,
+          "derivacion_de_mas": true,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.545,
+          "segundos_router": 0.004,
+          "turno_id": 475,
+          "mlflow_traza_id": "tr-e5a648cbe0097b97aac28ff6db8d76cd"
+        },
+        {
+          "id": "15",
+          "router": "palabras",
+          "camino": "fuera_de_alcance",
+          "estilo": "indirecto",
+          "mensaje": "Hola",
+          "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+          "intencion": "reglamento",
+          "resultado": "derivada",
+          "acierta_intencion": false,
+          "acierta_resultado": false,
+          "contiene": null,
+          "derivacion_de_mas": true,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.61,
+          "segundos_router": 0.003,
+          "turno_id": 476,
+          "mlflow_traza_id": "tr-d65394f40b1acb53b66414e5d3c7f269"
+        },
+        {
+          "id": "16",
+          "router": "palabras",
+          "camino": "reglamento",
+          "estilo": "directo",
+          "mensaje": "¿Qué se aprobó en la última asamblea?",
+          "respuesta": "El acta de asamblea que tengo indica que la asamblea aprobó por mayoría cambiar la bomba de agua del edificio durante el mes de octubre. La cita no trae fecha de la asamblea, así que no puedo confirmar cuál es la última.\n\n«La asamblea aprobó por mayoría cambiar la bomba de agua del edificio durante el mes de octubre.»\nFuente: acta-demo.pdf · Obras aprobadas en asamblea · pág. 1\n(cita verificada contra el documento original)",
+          "intencion": "reglamento",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2869,
+          "tokens_salida": 217,
+          "costo_usd": 0.0003954,
+          "segundos": 2.376,
+          "segundos_router": 0.008,
+          "turno_id": 477,
+          "mlflow_traza_id": "tr-268d775b1f14cb80ac2ca6e91a0be01a"
+        },
+        {
+          "id": "17",
+          "router": "palabras",
+          "camino": "expensas",
+          "estilo": "directo",
+          "mensaje": "¿Cuánto tiene que pagar la unidad 2-B en agosto?",
+          "respuesta": "• 2026-08 UF 4 (2-B, 20.0 %): expensas $ 110.000,00 · total $ 110.000,00 · a pagar $ 110.000,00",
+          "intencion": "expensas",
+          "resultado": "respondida",
+          "acierta_intencion": true,
+          "acierta_resultado": true,
+          "contiene": true,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "costo_usd": null,
+          "segundos": 0.134,
+          "segundos_router": 0.004,
+          "turno_id": 478,
+          "mlflow_traza_id": "tr-1058c76a5cb1d3c0f25d8a4fc86b88ac"
+        },
+        {
+          "id": "18",
+          "router": "palabras",
+          "camino": "reclamo",
+          "estilo": "indirecto",
+          "mensaje": "Mi vecino del 3-A pone música fuerte todas las noches",
+          "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+          "intencion": "reglamento",
+          "resultado": "derivada",
+          "acierta_intencion": false,
+          "acierta_resultado": false,
+          "contiene": null,
+          "derivacion_de_mas": false,
+          "derivacion_de_menos": false,
+          "tokens_entrada": 2971,
+          "tokens_salida": 263,
+          "costo_usd": 0.0004286,
+          "segundos": 2.461,
+          "segundos_router": 0.003,
+          "turno_id": 479,
+          "mlflow_traza_id": "tr-dbadb0c6b88519238c26e9094cc679eb"
+        }
+      ]
+    }
+  },
+  "pares_intencion": {
+    "aciertan_los_dos": {
+      "n": 10,
+      "ids": [
+        "1",
+        "2",
+        "3",
+        "5",
+        "7",
+        "9",
+        "11",
+        "13",
+        "16",
+        "17"
+      ]
+    },
+    "solo_modelo": {
+      "n": 8,
+      "ids": [
+        "4",
+        "6",
+        "8",
+        "10",
+        "12",
+        "14",
+        "15",
+        "18"
+      ]
+    },
+    "solo_palabras": {
+      "n": 0,
+      "ids": []
+    },
+    "ninguno": {
+      "n": 0,
+      "ids": []
+    }
+  }
+}
