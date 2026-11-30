@@ -44,11 +44,12 @@ def main() -> None:
     p.add_argument("datos", type=Path)
     p.add_argument("--nombre", default="completo", help="subcarpeta de datos/procesados/lora-router/")
     p.add_argument("--epocas", type=float, default=2, help="2 del plan; la prueba de humo usa 1")
+    p.add_argument("--base", default=BASE, help="modelo de Hugging Face; el paso 2b de papers usa también Qwen/Qwen3-0.6B")
     a = p.parse_args()
     salida = Path("datos/procesados/lora-router") / a.nombre
     salida.mkdir(parents=True, exist_ok=True)
 
-    tok = AutoTokenizer.from_pretrained(BASE)
+    tok = AutoTokenizer.from_pretrained(a.base)
     filas = [json.loads(linea) for linea in a.datos.read_text(encoding="utf-8").splitlines() if linea.strip()]
     for i, f in enumerate(filas):
         if not all(isinstance(f.get(k), str) and f[k] for k in ("system", "user", "assistant")):
@@ -64,7 +65,7 @@ def main() -> None:
     cada = max(1, int(pasos_epoca * a.epocas) // 10)  # unas 10 evaluaciones en todo el entrenamiento
 
     modelo = AutoModelForCausalLM.from_pretrained(
-        BASE, dtype=torch.bfloat16, device_map={"": 0},
+        a.base, dtype=torch.bfloat16, device_map={"": 0},
         quantization_config=BitsAndBytesConfig(
             load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
             bnb_4bit_compute_dtype=torch.bfloat16,
@@ -103,7 +104,7 @@ def main() -> None:
 
     historia = trainer.state.log_history
     metricas = {
-        "base": BASE, "datos": str(a.datos), "ejemplos": len(filas),
+        "base": a.base, "datos": str(a.datos), "ejemplos": len(filas),
         "entrenamiento": len(partes["train"]), "validacion": len(partes["test"]),
         "tokens_max": max(largos), "tokens_medio": round(sum(largos) / len(largos)),
         "hiperparametros": {"r": 16, "alfa": 32, "dropout": 0.05, "lr": 2e-4, "epocas": a.epocas,

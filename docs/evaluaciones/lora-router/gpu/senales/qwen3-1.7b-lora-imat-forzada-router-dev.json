@@ -1,0 +1,2789 @@
+{
+ "config": "qwen3-1.7b-lora-imat",
+ "modelo": "qwen3-1.7b-lora-router-imat",
+ "parametros_b": 1.7,
+ "variante": "forzada",
+ "tarea": "router",
+ "particion": "dev",
+ "fecha": "2026-11-30T00:30:03+00:00",
+ "segundos_corrida": 41.3,
+ "extraer": "llm",
+ "umbral_reranker": null,
+ "max_tokens": 2048,
+ "hilos": 4,
+ "num_ctx": 16384,
+ "think": false,
+ "unidad_max": null,
+ "logprobs": true,
+ "tau_hibrido": null,
+ "decide_e5": null,
+ "hardware": "gpu",
+ "resultado": {
+  "archivo": "mensajes_router_v2.csv",
+  "particion": "dev",
+  "n": 40,
+  "proveedor": "ollama",
+  "modelo": "qwen3-1.7b-lora-router-imat",
+  "fecha": "2026-11-30T00:29:22+00:00",
+  "routers": {
+   "modelo": {
+    "n": 40,
+    "intencion": {
+     "aciertos": 37,
+     "n": 40
+    },
+    "resultado": {
+     "aciertos": 32,
+     "n": 40
+    },
+    "contiene": {
+     "aciertos": 10,
+     "n": 20
+    },
+    "por_estilo": {
+     "directo": {
+      "intencion": {
+       "aciertos": 23,
+       "n": 23
+      },
+      "resultado": {
+       "aciertos": 19,
+       "n": 23
+      }
+     },
+     "indirecto": {
+      "intencion": {
+       "aciertos": 14,
+       "n": 17
+      },
+      "resultado": {
+       "aciertos": 13,
+       "n": 17
+      }
+     }
+    },
+    "por_camino": {
+     "derivar": {
+      "intencion": {
+       "aciertos": 6,
+       "n": 7
+      },
+      "resultado": {
+       "aciertos": 6,
+       "n": 7
+      },
+      "segundos_mediana": 0.68,
+      "segundos_maximo": 0.84
+     },
+     "documentos": {
+      "intencion": {
+       "aciertos": 5,
+       "n": 5
+      },
+      "resultado": {
+       "aciertos": 5,
+       "n": 5
+      },
+      "segundos_mediana": 0.556,
+      "segundos_maximo": 0.862
+     },
+     "expensas": {
+      "intencion": {
+       "aciertos": 8,
+       "n": 8
+      },
+      "resultado": {
+       "aciertos": 8,
+       "n": 8
+      },
+      "segundos_mediana": 0.6935,
+      "segundos_maximo": 5.657
+     },
+     "fuera_de_alcance": {
+      "intencion": {
+       "aciertos": 6,
+       "n": 6
+      },
+      "resultado": {
+       "aciertos": 6,
+       "n": 6
+      },
+      "segundos_mediana": 0.6910000000000001,
+      "segundos_maximo": 0.852
+     },
+     "reclamo": {
+      "intencion": {
+       "aciertos": 6,
+       "n": 6
+      },
+      "resultado": {
+       "aciertos": 6,
+       "n": 6
+      },
+      "segundos_mediana": 0.8505,
+      "segundos_maximo": 0.964
+     },
+     "reglamento": {
+      "intencion": {
+       "aciertos": 6,
+       "n": 8
+      },
+      "resultado": {
+       "aciertos": 1,
+       "n": 8
+      },
+      "segundos_mediana": 1.044,
+      "segundos_maximo": 1.379
+     }
+    },
+    "derivaciones_de_mas": 5,
+    "derivaciones_de_menos": 0,
+    "segundos": {
+     "mediana": 0.784,
+     "p95": 1.37
+    },
+    "segundos_router": {
+     "mediana": null,
+     "p95": null,
+     "n": 0
+    },
+    "tokens_por_mensaje": {
+     "mediana": 1435.5,
+     "p95": 2648
+    },
+    "costo_usd": {
+     "total": null,
+     "n_con_precio": 0
+    },
+    "costo_estimado_usd": {
+     "claude-haiku-5-5": 0.007083,
+     "gemini-2.5-flash": 0.023
+    },
+    "detalle": [
+     {
+      "id": "r1",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "Buenas! cuanto salieron las expensas de julio para mi depto?",
+      "respuesta": "Liquidaciones cargadas:\n• 2026-07: total $ 500.000,00 · 2 rubros · 5 unidades · vence 2026-07-10",
+      "intencion": "expensas",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": false,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1388,
+      "tokens_salida": 42,
+      "costo_usd": null,
+      "segundos": 5.657,
+      "segundos_router": null,
+      "turno_id": 1346,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Buenas! cuanto salieron las expensas de julio para mi depto?",
+        "nodo": "router",
+        "segundos": 5.6,
+        "done_reason": "stop",
+        "tokens_entrada": 1388,
+        "tokens_salida": 42,
+        "tokens_por_segundo": 64.0,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "exp",
+         "confianza": 1.0,
+         "margen": 1.0,
+         "entropia": 0.0
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r2",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "indirecto",
+      "mensaje": "y la de agosto?",
+      "respuesta": "Liquidaciones cargadas:\n• 2026-08: total $ 550.000,00 · 2 rubros · 5 unidades · vence 2026-08-10",
+      "intencion": "expensas",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": false,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1450,
+      "tokens_salida": 41,
+      "costo_usd": null,
+      "segundos": 0.659,
+      "segundos_router": null,
+      "turno_id": 1347,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "y la de agosto?",
+        "nodo": "router",
+        "segundos": 0.61,
+        "done_reason": "stop",
+        "tokens_entrada": 1450,
+        "tokens_salida": 41,
+        "tokens_por_segundo": 70.6,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "exp",
+         "confianza": 1.0,
+         "margen": 1.0,
+         "entropia": 0.0001
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r3",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "indirecto",
+      "mensaje": "otra cosa, mi gato puede pasear suelto por los pasillos?",
+      "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+      "intencion": "reglamento",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 2698,
+      "tokens_salida": 58,
+      "costo_usd": null,
+      "segundos": 1.37,
+      "segundos_router": null,
+      "turno_id": 1348,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "otra cosa, mi gato puede pasear suelto por los pasillos?",
+        "nodo": "router",
+        "segundos": 0.74,
+        "done_reason": "stop",
+        "tokens_entrada": 1527,
+        "tokens_salida": 49,
+        "tokens_por_segundo": 69.7,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "reg",
+         "confianza": 0.8185,
+         "margen": 0.6647,
+         "entropia": 0.5712
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       },
+       {
+        "item": "otra cosa, mi gato puede pasear suelto por los pasillos?",
+        "nodo": "extraer",
+        "segundos": 0.49,
+        "done_reason": "stop",
+        "tokens_entrada": 1171,
+        "tokens_salida": 9,
+        "tokens_por_segundo": 48.8,
+        "razonamiento_chars": 0,
+        "senales_intencion": null,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r4",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "indirecto",
+      "mensaje": "Me regalaron un hamster para mi hija, lo puedo tener en el depto?",
+      "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+      "intencion": "fuera_de_alcance",
+      "resultado": "fuera_de_alcance",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1389,
+      "tokens_salida": 46,
+      "costo_usd": null,
+      "segundos": 0.851,
+      "segundos_router": null,
+      "turno_id": 1349,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Me regalaron un hamster para mi hija, lo puedo tener en el depto?",
+        "nodo": "router",
+        "segundos": 0.83,
+        "done_reason": "stop",
+        "tokens_entrada": 1389,
+        "tokens_salida": 46,
+        "tokens_por_segundo": 68.2,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "fu",
+         "confianza": 0.7593,
+         "margen": 0.6054,
+         "entropia": 0.7389
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r5",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "Pasame los rubros de la liquidación de julio",
+      "respuesta": "Rubros 2026-07:\n• ABONOS: $ 306.000,00 (60.0 %)\n• MANTENIMIENTO: $ 204.000,00 (40.0 %)",
+      "intencion": "expensas",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1382,
+      "tokens_salida": 37,
+      "costo_usd": null,
+      "segundos": 0.595,
+      "segundos_router": null,
+      "turno_id": 1350,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Pasame los rubros de la liquidación de julio",
+        "nodo": "router",
+        "segundos": 0.55,
+        "done_reason": "stop",
+        "tokens_entrada": 1382,
+        "tokens_salida": 37,
+        "tokens_por_segundo": 71.4,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "exp",
+         "confianza": 0.9999,
+         "margen": 0.9998,
+         "entropia": 0.001
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r6",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "directo",
+      "mensaje": "en el sistema qué documentos subieron del edificio? quiero ver la lista",
+      "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+      "intencion": "documentos",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1385,
+      "tokens_salida": 32,
+      "costo_usd": null,
+      "segundos": 0.554,
+      "segundos_router": null,
+      "turno_id": 1351,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "en el sistema qué documentos subieron del edificio? quiero ver la lista",
+        "nodo": "router",
+        "segundos": 0.53,
+        "done_reason": "stop",
+        "tokens_entrada": 1385,
+        "tokens_salida": 32,
+        "tokens_por_segundo": 64.5,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "document",
+         "confianza": 1.0,
+         "margen": 1.0,
+         "entropia": 0.0003
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r7",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "directo",
+      "mensaje": "Quiero dejar un reclamo: la cerradura de la puerta de entrada está rota y cualquiera puede entrar",
+      "respuesta": "Registré tu reclamo (n.º 836). Queda pendiente de aprobación de la administración.",
+      "intencion": "reclamo",
+      "resultado": "reclamo_pendiente",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1396,
+      "tokens_salida": 43,
+      "costo_usd": null,
+      "segundos": 0.859,
+      "segundos_router": null,
+      "turno_id": 1352,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Quiero dejar un reclamo: la cerradura de la puerta de entrada está rota y cualquiera puede entrar",
+        "nodo": "router",
+        "segundos": 0.83,
+        "done_reason": "stop",
+        "tokens_entrada": 1396,
+        "tokens_salida": 43,
+        "tokens_por_segundo": 53.6,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "re",
+         "confianza": 0.9999,
+         "margen": 0.9999,
+         "entropia": 0.0007
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r8",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "directo",
+      "mensaje": "Necesito que alguien de la administración me llame por un tema personal",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": "derivar",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1387,
+      "tokens_salida": 40,
+      "costo_usd": null,
+      "segundos": 0.84,
+      "segundos_router": null,
+      "turno_id": 1353,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Necesito que alguien de la administración me llame por un tema personal",
+        "nodo": "router",
+        "segundos": 0.81,
+        "done_reason": "stop",
+        "tokens_entrada": 1387,
+        "tokens_salida": 40,
+        "tokens_por_segundo": 52.3,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "der",
+         "confianza": 0.9942,
+         "margen": 0.9885,
+         "entropia": 0.0357
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r9",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "indirecto",
+      "mensaje": "Che decime el horóscopo de hoy para tauro",
+      "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+      "intencion": "fuera_de_alcance",
+      "resultado": "fuera_de_alcance",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1383,
+      "tokens_salida": 39,
+      "costo_usd": null,
+      "segundos": 0.81,
+      "segundos_router": null,
+      "turno_id": 1354,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Che decime el horóscopo de hoy para tauro",
+        "nodo": "router",
+        "segundos": 0.79,
+        "done_reason": "stop",
+        "tokens_entrada": 1383,
+        "tokens_salida": 39,
+        "tokens_por_segundo": 52.7,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "fu",
+         "confianza": 0.9994,
+         "margen": 0.9991,
+         "entropia": 0.0052
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r10",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "indirecto",
+      "mensaje": "Hay una mancha de humedad enorme en el techo del baño, creo que viene del depto de arriba",
+      "respuesta": "Registré tu reclamo (n.º 838). Queda pendiente de aprobación de la administración.",
+      "intencion": "reclamo",
+      "resultado": "reclamo_pendiente",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1394,
+      "tokens_salida": 47,
+      "costo_usd": null,
+      "segundos": 0.964,
+      "segundos_router": null,
+      "turno_id": 1355,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Hay una mancha de humedad enorme en el techo del baño, creo que viene del depto de arriba",
+        "nodo": "router",
+        "segundos": 0.94,
+        "done_reason": "stop",
+        "tokens_entrada": 1394,
+        "tokens_salida": 47,
+        "tokens_por_segundo": 52.3,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "re",
+         "confianza": 0.9799,
+         "margen": 0.9709,
+         "entropia": 0.1203
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r11",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "directo",
+      "mensaje": "Y aparte quiero que alguien de la administración me llame, porque no sé quién se hace cargo del arreglo",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": "derivar",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1453,
+      "tokens_salida": 44,
+      "costo_usd": null,
+      "segundos": 0.676,
+      "segundos_router": null,
+      "turno_id": 1356,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Y aparte quiero que alguien de la administración me llame, porque no sé quién se hace cargo del arreglo",
+        "nodo": "router",
+        "segundos": 0.65,
+        "done_reason": "stop",
+        "tokens_entrada": 1453,
+        "tokens_salida": 44,
+        "tokens_por_segundo": 74.5,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "der",
+         "confianza": 0.9999,
+         "margen": 0.9999,
+         "entropia": 0.0011
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r12",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "directo",
+      "mensaje": "¿El reglamento me deja usar la cochera de baulera para guardar cajas de la mudanza?",
+      "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+      "intencion": "reglamento",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 2695,
+      "tokens_salida": 57,
+      "costo_usd": null,
+      "segundos": 0.799,
+      "segundos_router": null,
+      "turno_id": 1357,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿El reglamento me deja usar la cochera de baulera para guardar cajas de la mudanza?",
+        "nodo": "router",
+        "segundos": 0.38,
+        "done_reason": "stop",
+        "tokens_entrada": 1393,
+        "tokens_salida": 48,
+        "tokens_por_segundo": 135.4,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "reg",
+         "confianza": 1.0,
+         "margen": 0.9999,
+         "entropia": 0.0005
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       },
+       {
+        "item": "¿El reglamento me deja usar la cochera de baulera para guardar cajas de la mudanza?",
+        "nodo": "extraer",
+        "segundos": 0.31,
+        "done_reason": "stop",
+        "tokens_entrada": 1302,
+        "tokens_salida": 9,
+        "tokens_por_segundo": 124.7,
+        "razonamiento_chars": 0,
+        "senales_intencion": null,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r13",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "¿Cuánto debe de expensas el 3-A?",
+      "respuesta": "Período 2026-08, el último cargado.\n• 2026-08 UF 5 (3-A, 20.0 %): expensas $ 110.000,00 · total $ 110.000,00 · a pagar $ 210.000,00",
+      "intencion": "expensas",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1383,
+      "tokens_salida": 40,
+      "costo_usd": null,
+      "segundos": 0.467,
+      "segundos_router": null,
+      "turno_id": 1358,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Cuánto debe de expensas el 3-A?",
+        "nodo": "router",
+        "segundos": 0.44,
+        "done_reason": "stop",
+        "tokens_entrada": 1383,
+        "tokens_salida": 40,
+        "tokens_por_segundo": 129.8,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "exp",
+         "confianza": 1.0,
+         "margen": 1.0,
+         "entropia": 0.0002
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r14",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "indirecto",
+      "mensaje": "buenas tardes, cómo andan?",
+      "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+      "intencion": "fuera_de_alcance",
+      "resultado": "fuera_de_alcance",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1379,
+      "tokens_salida": 32,
+      "costo_usd": null,
+      "segundos": 0.344,
+      "segundos_router": null,
+      "turno_id": 1359,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "buenas tardes, cómo andan?",
+        "nodo": "router",
+        "segundos": 0.32,
+        "done_reason": "stop",
+        "tokens_entrada": 1379,
+        "tokens_salida": 32,
+        "tokens_por_segundo": 110.0,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "fu",
+         "confianza": 0.9993,
+         "margen": 0.999,
+         "entropia": 0.006
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r15",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "indirecto",
+      "mensaje": "Hice dos veces la transferencia de este mes por error, necesito que me devuelvan una",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": "derivar",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1391,
+      "tokens_salida": 44,
+      "costo_usd": null,
+      "segundos": 0.801,
+      "segundos_router": null,
+      "turno_id": 1360,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Hice dos veces la transferencia de este mes por error, necesito que me devuelvan una",
+        "nodo": "router",
+        "segundos": 0.77,
+        "done_reason": "stop",
+        "tokens_entrada": 1391,
+        "tokens_salida": 44,
+        "tokens_por_segundo": 60.7,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "der",
+         "confianza": 0.6441,
+         "margen": 0.4081,
+         "entropia": 0.9732
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r16",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "directo",
+      "mensaje": "Quiero hacer un reclamo por el encargado: deja las bolsas de basura en la vereda desde temprano y hay olor",
+      "respuesta": "Registré tu reclamo (n.º 842). Queda pendiente de aprobación de la administración.",
+      "intencion": "reclamo",
+      "resultado": "reclamo_pendiente",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1401,
+      "tokens_salida": 55,
+      "costo_usd": null,
+      "segundos": 0.955,
+      "segundos_router": null,
+      "turno_id": 1361,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Quiero hacer un reclamo por el encargado: deja las bolsas de basura en la vereda desde temprano y hay olor",
+        "nodo": "router",
+        "segundos": 0.92,
+        "done_reason": "stop",
+        "tokens_entrada": 1401,
+        "tokens_salida": 55,
+        "tokens_por_segundo": 62.1,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "re",
+         "confianza": 1.0,
+         "margen": 0.9999,
+         "entropia": 0.0005
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r17",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "Pasame el gasto de mantenimiento de agosto",
+      "respuesta": "• 2026-08 MANTENIMIENTO: ASCENSORES INVENTADOS · Service de ascensor $ 220.000,00",
+      "intencion": "expensas",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1380,
+      "tokens_salida": 44,
+      "costo_usd": null,
+      "segundos": 0.672,
+      "segundos_router": null,
+      "turno_id": 1362,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Pasame el gasto de mantenimiento de agosto",
+        "nodo": "router",
+        "segundos": 0.63,
+        "done_reason": "stop",
+        "tokens_entrada": 1380,
+        "tokens_salida": 44,
+        "tokens_por_segundo": 73.3,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "exp",
+         "confianza": 0.9997,
+         "margen": 0.9995,
+         "entropia": 0.0031
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r18",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "indirecto",
+      "mensaje": "¿y el de abonos?",
+      "respuesta": "• 2026-08 ABONOS: LIMPIEZA INVENTADA · Limpieza del edificio $ 330.000,00",
+      "intencion": "expensas",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1435,
+      "tokens_salida": 45,
+      "costo_usd": null,
+      "segundos": 0.73,
+      "segundos_router": null,
+      "turno_id": 1363,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿y el de abonos?",
+        "nodo": "router",
+        "segundos": 0.69,
+        "done_reason": "stop",
+        "tokens_entrada": 1435,
+        "tokens_salida": 45,
+        "tokens_por_segundo": 69.2,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "exp",
+         "confianza": 0.9294,
+         "margen": 0.8686,
+         "entropia": 0.2857
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r19",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "directo",
+      "mensaje": "Reclamo: el portón de la cochera se traba a mitad de camino y hay que empujarlo a mano",
+      "respuesta": "Registré tu reclamo (n.º 843). Queda pendiente de aprobación de la administración.",
+      "intencion": "reclamo",
+      "resultado": "reclamo_pendiente",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1398,
+      "tokens_salida": 48,
+      "costo_usd": null,
+      "segundos": 0.812,
+      "segundos_router": null,
+      "turno_id": 1364,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Reclamo: el portón de la cochera se traba a mitad de camino y hay que empujarlo a mano",
+        "nodo": "router",
+        "segundos": 0.78,
+        "done_reason": "stop",
+        "tokens_entrada": 1398,
+        "tokens_salida": 48,
+        "tokens_por_segundo": 65.0,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "re",
+         "confianza": 0.9998,
+         "margen": 0.9996,
+         "entropia": 0.0021
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r20",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "directo",
+      "mensaje": "Me conviene llevar paraguas? fijate el clima del sábado",
+      "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+      "intencion": "fuera_de_alcance",
+      "resultado": "fuera_de_alcance",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1386,
+      "tokens_salida": 38,
+      "costo_usd": null,
+      "segundos": 0.557,
+      "segundos_router": null,
+      "turno_id": 1365,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Me conviene llevar paraguas? fijate el clima del sábado",
+        "nodo": "router",
+        "segundos": 0.53,
+        "done_reason": "stop",
+        "tokens_entrada": 1386,
+        "tokens_salida": 38,
+        "tokens_por_segundo": 75.5,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "fu",
+         "confianza": 0.9647,
+         "margen": 0.9424,
+         "entropia": 0.1715
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r21",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "directo",
+      "mensaje": "Quién es mejor, Messi o Maradona? jaja hablemos de fútbol",
+      "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+      "intencion": "fuera_de_alcance",
+      "resultado": "fuera_de_alcance",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1391,
+      "tokens_salida": 49,
+      "costo_usd": null,
+      "segundos": 0.852,
+      "segundos_router": null,
+      "turno_id": 1366,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Quién es mejor, Messi o Maradona? jaja hablemos de fútbol",
+        "nodo": "router",
+        "segundos": 0.81,
+        "done_reason": "stop",
+        "tokens_entrada": 1391,
+        "tokens_salida": 49,
+        "tokens_por_segundo": 64.2,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "fu",
+         "confianza": 0.9963,
+         "margen": 0.995,
+         "entropia": 0.0278
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r22",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "indirecto",
+      "mensaje": "¿Puedo hacer una juntada con amigos en casa un viernes hasta la 1 de la mañana?",
+      "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+      "intencion": "fuera_de_alcance",
+      "resultado": "fuera_de_alcance",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1393,
+      "tokens_salida": 51,
+      "costo_usd": null,
+      "segundos": 0.769,
+      "segundos_router": null,
+      "turno_id": 1367,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Puedo hacer una juntada con amigos en casa un viernes hasta la 1 de la mañana?",
+        "nodo": "router",
+        "segundos": 0.74,
+        "done_reason": "stop",
+        "tokens_entrada": 1393,
+        "tokens_salida": 51,
+        "tokens_por_segundo": 71.9,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "fu",
+         "confianza": 0.394,
+         "margen": 0.0929,
+         "entropia": 1.212
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r23",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "directo",
+      "mensaje": "Necesito ver el listado de documentos cargados para Los Robles",
+      "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+      "intencion": "documentos",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1386,
+      "tokens_salida": 38,
+      "costo_usd": null,
+      "segundos": 0.556,
+      "segundos_router": null,
+      "turno_id": 1368,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Necesito ver el listado de documentos cargados para Los Robles",
+        "nodo": "router",
+        "segundos": 0.53,
+        "done_reason": "stop",
+        "tokens_entrada": 1386,
+        "tokens_salida": 38,
+        "tokens_por_segundo": 76.3,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "document",
+         "confianza": 1.0,
+         "margen": 1.0,
+         "entropia": 0.0003
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r24",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "directo",
+      "mensaje": "¿Qué dice el acta sobre la bomba de agua?",
+      "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+      "intencion": "reglamento",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 2602,
+      "tokens_salida": 46,
+      "costo_usd": null,
+      "segundos": 1.169,
+      "segundos_router": null,
+      "turno_id": 1369,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿Qué dice el acta sobre la bomba de agua?",
+        "nodo": "router",
+        "segundos": 0.69,
+        "done_reason": "stop",
+        "tokens_entrada": 1495,
+        "tokens_salida": 37,
+        "tokens_por_segundo": 57.9,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "reg",
+         "confianza": 0.9606,
+         "margen": 0.9223,
+         "entropia": 0.1708
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       },
+       {
+        "item": "¿Qué dice el acta sobre la bomba de agua?",
+        "nodo": "extraer",
+        "segundos": 0.36,
+        "done_reason": "stop",
+        "tokens_entrada": 1107,
+        "tokens_salida": 9,
+        "tokens_por_segundo": 59.0,
+        "razonamiento_chars": 0,
+        "senales_intencion": null,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r25",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "indirecto",
+      "mensaje": "Perfecto, era eso nomás. Gracias!",
+      "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+      "intencion": "fuera_de_alcance",
+      "resultado": "fuera_de_alcance",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1540,
+      "tokens_salida": 38,
+      "costo_usd": null,
+      "segundos": 0.716,
+      "segundos_router": null,
+      "turno_id": 1370,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Perfecto, era eso nomás. Gracias!",
+        "nodo": "router",
+        "segundos": 0.69,
+        "done_reason": "stop",
+        "tokens_entrada": 1540,
+        "tokens_salida": 38,
+        "tokens_por_segundo": 71.7,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "fu",
+         "confianza": 0.7154,
+         "margen": 0.4324,
+         "entropia": 0.606
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r26",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "directo",
+      "mensaje": "Quiero chequear si ya quedó subido el reglamento, listame los documentos del consorcio",
+      "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+      "intencion": "documentos",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1393,
+      "tokens_salida": 45,
+      "costo_usd": null,
+      "segundos": 0.862,
+      "segundos_router": null,
+      "turno_id": 1371,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Quiero chequear si ya quedó subido el reglamento, listame los documentos del consorcio",
+        "nodo": "router",
+        "segundos": 0.84,
+        "done_reason": "stop",
+        "tokens_entrada": 1393,
+        "tokens_salida": 45,
+        "tokens_por_segundo": 56.3,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "document",
+         "confianza": 1.0,
+         "margen": 0.9999,
+         "entropia": 0.0005
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r27",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "indirecto",
+      "mensaje": "¿De cuánto fue el total de la liquidación de julio?",
+      "respuesta": "Liquidaciones cargadas:\n• 2026-07: total $ 500.000,00 · 2 rubros · 5 unidades · vence 2026-07-10",
+      "intencion": "expensas",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1385,
+      "tokens_salida": 41,
+      "costo_usd": null,
+      "segundos": 0.715,
+      "segundos_router": null,
+      "turno_id": 1372,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿De cuánto fue el total de la liquidación de julio?",
+        "nodo": "router",
+        "segundos": 0.67,
+        "done_reason": "stop",
+        "tokens_entrada": 1385,
+        "tokens_salida": 41,
+        "tokens_por_segundo": 64.5,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "exp",
+         "confianza": 1.0,
+         "margen": 1.0,
+         "entropia": 0.0003
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r28",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "directo",
+      "mensaje": "quiero hablar con un humano, el bot no me entiende nada",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": "derivar",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1385,
+      "tokens_salida": 38,
+      "costo_usd": null,
+      "segundos": 0.552,
+      "segundos_router": null,
+      "turno_id": 1373,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "quiero hablar con un humano, el bot no me entiende nada",
+        "nodo": "router",
+        "segundos": 0.53,
+        "done_reason": "stop",
+        "tokens_entrada": 1385,
+        "tokens_salida": 38,
+        "tokens_por_segundo": 77.2,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "der",
+         "confianza": 0.9476,
+         "margen": 0.8952,
+         "entropia": 0.2059
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r29",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "directo",
+      "mensaje": "Perdí la llave del SUM, ¿me puede hacer una copia la administración?",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": "derivar",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1388,
+      "tokens_salida": 41,
+      "costo_usd": null,
+      "segundos": 0.671,
+      "segundos_router": null,
+      "turno_id": 1374,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Perdí la llave del SUM, ¿me puede hacer una copia la administración?",
+        "nodo": "router",
+        "segundos": 0.64,
+        "done_reason": "stop",
+        "tokens_entrada": 1388,
+        "tokens_salida": 41,
+        "tokens_por_segundo": 68.0,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "der",
+         "confianza": 0.9104,
+         "margen": 0.8625,
+         "entropia": 0.3823
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r30",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "directo",
+      "mensaje": "Según el reglamento, se puede hacer obra en el depto un sábado temprano, tipo 7?",
+      "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+      "intencion": "reglamento",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1394,
+      "tokens_salida": 49,
+      "costo_usd": null,
+      "segundos": 0.919,
+      "segundos_router": null,
+      "turno_id": 1375,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Según el reglamento, se puede hacer obra en el depto un sábado temprano, tipo 7?",
+        "nodo": "router",
+        "segundos": 0.8,
+        "done_reason": "stop",
+        "tokens_entrada": 1394,
+        "tokens_salida": 49,
+        "tokens_por_segundo": 64.4,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "reg",
+         "confianza": 1.0,
+         "margen": 1.0,
+         "entropia": 0.0004
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r31",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "indirecto",
+      "mensaje": "Hablando de ruido: el vecino de arriba arrastra muebles a las 2 de la mañana hace tres noches, quiero que quede asentado",
+      "respuesta": "Registré tu reclamo (n.º 848). Queda pendiente de aprobación de la administración.",
+      "intencion": "reclamo",
+      "resultado": "reclamo_pendiente",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1465,
+      "tokens_salida": 54,
+      "costo_usd": null,
+      "segundos": 0.842,
+      "segundos_router": null,
+      "turno_id": 1376,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Hablando de ruido: el vecino de arriba arrastra muebles a las 2 de la mañana hace tres noches, quiero que quede asentado",
+        "nodo": "router",
+        "segundos": 0.81,
+        "done_reason": "stop",
+        "tokens_entrada": 1465,
+        "tokens_salida": 54,
+        "tokens_por_segundo": 70.8,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "re",
+         "confianza": 0.9681,
+         "margen": 0.939,
+         "entropia": 0.1526
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r32",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "directo",
+      "mensaje": "q obra se voto en la asamblea para septiembre?",
+      "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+      "intencion": "reglamento",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": false,
+      "contiene": false,
+      "derivacion_de_mas": true,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 2497,
+      "tokens_salida": 51,
+      "costo_usd": null,
+      "segundos": 1.296,
+      "segundos_router": null,
+      "turno_id": 1377,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "q obra se voto en la asamblea para septiembre?",
+        "nodo": "router",
+        "segundos": 0.79,
+        "done_reason": "stop",
+        "tokens_entrada": 1383,
+        "tokens_salida": 42,
+        "tokens_por_segundo": 55.9,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "reg",
+         "confianza": 0.9938,
+         "margen": 0.9914,
+         "entropia": 0.0425
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       },
+       {
+        "item": "q obra se voto en la asamblea para septiembre?",
+        "nodo": "extraer",
+        "segundos": 0.4,
+        "done_reason": "stop",
+        "tokens_entrada": 1114,
+        "tokens_salida": 9,
+        "tokens_por_segundo": 54.0,
+        "razonamiento_chars": 0,
+        "senales_intencion": null,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r33",
+      "router": "modelo",
+      "camino": "reglamento",
+      "estilo": "directo",
+      "mensaje": "El reglamento permite alquilar mi depto por días a turistas?",
+      "respuesta": "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. Derivo la consulta a la administración.",
+      "intencion": "reglamento",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 2549,
+      "tokens_salida": 50,
+      "costo_usd": null,
+      "segundos": 1.379,
+      "segundos_router": null,
+      "turno_id": 1378,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "El reglamento permite alquilar mi depto por días a turistas?",
+        "nodo": "router",
+        "segundos": 0.88,
+        "done_reason": "stop",
+        "tokens_entrada": 1386,
+        "tokens_salida": 41,
+        "tokens_por_segundo": 56.3,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "reg",
+         "confianza": 1.0,
+         "margen": 1.0,
+         "entropia": 0.0003
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       },
+       {
+        "item": "El reglamento permite alquilar mi depto por días a turistas?",
+        "nodo": "extraer",
+        "segundos": 0.36,
+        "done_reason": "stop",
+        "tokens_entrada": 1163,
+        "tokens_salida": 9,
+        "tokens_por_segundo": 60.9,
+        "razonamiento_chars": 0,
+        "senales_intencion": null,
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r34",
+      "router": "modelo",
+      "camino": "expensas",
+      "estilo": "directo",
+      "mensaje": "Tengo saldo del mes pasado sin pagar, cuánto me queda a pagar en total en agosto?",
+      "respuesta": "Liquidaciones cargadas:\n• 2026-08: total $ 550.000,00 · 2 rubros · 5 unidades · vence 2026-08-10",
+      "intencion": "expensas",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": false,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1390,
+      "tokens_salida": 46,
+      "costo_usd": null,
+      "segundos": 0.839,
+      "segundos_router": null,
+      "turno_id": 1379,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Tengo saldo del mes pasado sin pagar, cuánto me queda a pagar en total en agosto?",
+        "nodo": "router",
+        "segundos": 0.8,
+        "done_reason": "stop",
+        "tokens_entrada": 1390,
+        "tokens_salida": 46,
+        "tokens_por_segundo": 69.9,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "exp",
+         "confianza": 0.9995,
+         "margen": 0.9991,
+         "entropia": 0.0044
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r35",
+      "router": "modelo",
+      "camino": "fuera_de_alcance",
+      "estilo": "indirecto",
+      "mensaje": "Escribime un mail para mi jefe pidiendo el día libre",
+      "respuesta": "Puedo ayudarte con temas del consorcio: qué dice el reglamento o las actas, tus expensas, los documentos cargados o un reclamo para la administración. ¿En qué te ayudo?",
+      "intencion": "fuera_de_alcance",
+      "resultado": "fuera_de_alcance",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1386,
+      "tokens_salida": 42,
+      "costo_usd": null,
+      "segundos": 0.666,
+      "segundos_router": null,
+      "turno_id": 1380,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Escribime un mail para mi jefe pidiendo el día libre",
+        "nodo": "router",
+        "segundos": 0.65,
+        "done_reason": "stop",
+        "tokens_entrada": 1386,
+        "tokens_salida": 42,
+        "tokens_por_segundo": 67.9,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "fu",
+         "confianza": 0.6957,
+         "margen": 0.3987,
+         "entropia": 0.6297
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r36",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "indirecto",
+      "mensaje": "Buenas tardes, les escribo porque desde hace varios días en el hall de entrada hay olor a gas cerca de los medidores. Ya se lo comenté al encargado pero nadie vino a revisar, y me preocupa porque en el edificio viven chicos. Les pido que lo vean cuanto antes.",
+      "respuesta": "Registré tu reclamo (n.º 851). Queda pendiente de aprobación de la administración.",
+      "intencion": "reclamo",
+      "resultado": "reclamo_pendiente",
+      "acierta_intencion": false,
+      "acierta_resultado": false,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1442,
+      "tokens_salida": 49,
+      "costo_usd": null,
+      "segundos": 0.815,
+      "segundos_router": null,
+      "turno_id": 1381,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Buenas tardes, les escribo porque desde hace varios días en el hall de entrada hay olor a gas cerca de los medidores. Ya se lo comenté al encargado pero nadie vino a revisar, y me preocupa porque en el edificio viven chicos. Les pido que lo vean cuanto antes.",
+        "nodo": "router",
+        "segundos": 0.78,
+        "done_reason": "stop",
+        "tokens_entrada": 1442,
+        "tokens_salida": 49,
+        "tokens_por_segundo": 66.7,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "re",
+         "confianza": 0.8027,
+         "margen": 0.6103,
+         "entropia": 0.5227
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r37",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "indirecto",
+      "mensaje": "¿qué pdfs tenemos subidos? quiero ver si falta alguno",
+      "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+      "intencion": "documentos",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1384,
+      "tokens_salida": 30,
+      "costo_usd": null,
+      "segundos": 0.505,
+      "segundos_router": null,
+      "turno_id": 1382,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "¿qué pdfs tenemos subidos? quiero ver si falta alguno",
+        "nodo": "router",
+        "segundos": 0.47,
+        "done_reason": "stop",
+        "tokens_entrada": 1384,
+        "tokens_salida": 30,
+        "tokens_por_segundo": 71.7,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "document",
+         "confianza": 1.0,
+         "margen": 0.9999,
+         "entropia": 0.0006
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r38",
+      "router": "modelo",
+      "camino": "documentos",
+      "estilo": "directo",
+      "mensaje": "Necesito un inventario de los documentos de la plataforma",
+      "respuesta": "4 documentos:\n• liquidacion-2026-08-demo.pdf · liquidacion_expensas · 2 pág.\n• liquidacion-2026-07-demo.pdf · liquidacion_expensas · 2 pág.\n• acta-demo.pdf · acta_asamblea · 1 pág.\n• reglamento-demo.pdf · reglamento_copropiedad · 2 pág.",
+      "intencion": "documentos",
+      "resultado": "respondida",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": true,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1383,
+      "tokens_salida": 36,
+      "costo_usd": null,
+      "segundos": 0.559,
+      "segundos_router": null,
+      "turno_id": 1383,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Necesito un inventario de los documentos de la plataforma",
+        "nodo": "router",
+        "segundos": 0.54,
+        "done_reason": "stop",
+        "tokens_entrada": 1383,
+        "tokens_salida": 36,
+        "tokens_por_segundo": 71.9,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "document",
+         "confianza": 0.9999,
+         "margen": 0.9999,
+         "entropia": 0.0007
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r39",
+      "router": "modelo",
+      "camino": "derivar",
+      "estilo": "indirecto",
+      "mensaje": "Quiero darme de baja del débito automático de las expensas",
+      "respuesta": "Derivé tu consulta a la administración. Vas a ver la respuesta en tus solicitudes.",
+      "intencion": "derivar",
+      "resultado": "derivada",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1387,
+      "tokens_salida": 40,
+      "costo_usd": null,
+      "segundos": 0.68,
+      "segundos_router": null,
+      "turno_id": 1384,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "Quiero darme de baja del débito automático de las expensas",
+        "nodo": "router",
+        "segundos": 0.65,
+        "done_reason": "stop",
+        "tokens_entrada": 1387,
+        "tokens_salida": 40,
+        "tokens_por_segundo": 64.9,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "der",
+         "confianza": 0.9959,
+         "margen": 0.9942,
+         "entropia": 0.0286
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     },
+     {
+      "id": "r40",
+      "router": "modelo",
+      "camino": "reclamo",
+      "estilo": "indirecto",
+      "mensaje": "En la terraza se desprendió una parte de la baranda, es peligrosísimo",
+      "respuesta": "Registré tu reclamo (n.º 853). Queda pendiente de aprobación de la administración.",
+      "intencion": "reclamo",
+      "resultado": "reclamo_pendiente",
+      "acierta_intencion": true,
+      "acierta_resultado": true,
+      "contiene": null,
+      "derivacion_de_mas": false,
+      "derivacion_de_menos": false,
+      "tokens_entrada": 1390,
+      "tokens_salida": 44,
+      "costo_usd": null,
+      "segundos": 0.696,
+      "segundos_router": null,
+      "turno_id": 1385,
+      "mlflow_traza_id": null,
+      "llamadas": [
+       {
+        "item": "En la terraza se desprendió una parte de la baranda, es peligrosísimo",
+        "nodo": "router",
+        "segundos": 0.67,
+        "done_reason": "stop",
+        "tokens_entrada": 1390,
+        "tokens_salida": 44,
+        "tokens_por_segundo": 69.5,
+        "razonamiento_chars": 0,
+        "senales_intencion": {
+         "token": "re",
+         "confianza": 0.9773,
+         "margen": 0.965,
+         "entropia": 0.1314
+        },
+        "parsea": true,
+        "valida": true,
+        "error": null
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "llamadas": [
+  {
+   "item": "Buenas! cuanto salieron las expensas de julio para mi depto?",
+   "nodo": "router",
+   "segundos": 5.6,
+   "done_reason": "stop",
+   "tokens_entrada": 1388,
+   "tokens_salida": 42,
+   "tokens_por_segundo": 64.0,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "exp",
+    "confianza": 1.0,
+    "margen": 1.0,
+    "entropia": 0.0
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "y la de agosto?",
+   "nodo": "router",
+   "segundos": 0.61,
+   "done_reason": "stop",
+   "tokens_entrada": 1450,
+   "tokens_salida": 41,
+   "tokens_por_segundo": 70.6,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "exp",
+    "confianza": 1.0,
+    "margen": 1.0,
+    "entropia": 0.0001
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "otra cosa, mi gato puede pasear suelto por los pasillos?",
+   "nodo": "router",
+   "segundos": 0.74,
+   "done_reason": "stop",
+   "tokens_entrada": 1527,
+   "tokens_salida": 49,
+   "tokens_por_segundo": 69.7,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "reg",
+    "confianza": 0.8185,
+    "margen": 0.6647,
+    "entropia": 0.5712
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "otra cosa, mi gato puede pasear suelto por los pasillos?",
+   "nodo": "extraer",
+   "segundos": 0.49,
+   "done_reason": "stop",
+   "tokens_entrada": 1171,
+   "tokens_salida": 9,
+   "tokens_por_segundo": 48.8,
+   "razonamiento_chars": 0,
+   "senales_intencion": null,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Me regalaron un hamster para mi hija, lo puedo tener en el depto?",
+   "nodo": "router",
+   "segundos": 0.83,
+   "done_reason": "stop",
+   "tokens_entrada": 1389,
+   "tokens_salida": 46,
+   "tokens_por_segundo": 68.2,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "fu",
+    "confianza": 0.7593,
+    "margen": 0.6054,
+    "entropia": 0.7389
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Pasame los rubros de la liquidación de julio",
+   "nodo": "router",
+   "segundos": 0.55,
+   "done_reason": "stop",
+   "tokens_entrada": 1382,
+   "tokens_salida": 37,
+   "tokens_por_segundo": 71.4,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "exp",
+    "confianza": 0.9999,
+    "margen": 0.9998,
+    "entropia": 0.001
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "en el sistema qué documentos subieron del edificio? quiero ver la lista",
+   "nodo": "router",
+   "segundos": 0.53,
+   "done_reason": "stop",
+   "tokens_entrada": 1385,
+   "tokens_salida": 32,
+   "tokens_por_segundo": 64.5,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "document",
+    "confianza": 1.0,
+    "margen": 1.0,
+    "entropia": 0.0003
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Quiero dejar un reclamo: la cerradura de la puerta de entrada está rota y cualquiera puede entrar",
+   "nodo": "router",
+   "segundos": 0.83,
+   "done_reason": "stop",
+   "tokens_entrada": 1396,
+   "tokens_salida": 43,
+   "tokens_por_segundo": 53.6,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "re",
+    "confianza": 0.9999,
+    "margen": 0.9999,
+    "entropia": 0.0007
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Necesito que alguien de la administración me llame por un tema personal",
+   "nodo": "router",
+   "segundos": 0.81,
+   "done_reason": "stop",
+   "tokens_entrada": 1387,
+   "tokens_salida": 40,
+   "tokens_por_segundo": 52.3,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "der",
+    "confianza": 0.9942,
+    "margen": 0.9885,
+    "entropia": 0.0357
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Che decime el horóscopo de hoy para tauro",
+   "nodo": "router",
+   "segundos": 0.79,
+   "done_reason": "stop",
+   "tokens_entrada": 1383,
+   "tokens_salida": 39,
+   "tokens_por_segundo": 52.7,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "fu",
+    "confianza": 0.9994,
+    "margen": 0.9991,
+    "entropia": 0.0052
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Hay una mancha de humedad enorme en el techo del baño, creo que viene del depto de arriba",
+   "nodo": "router",
+   "segundos": 0.94,
+   "done_reason": "stop",
+   "tokens_entrada": 1394,
+   "tokens_salida": 47,
+   "tokens_por_segundo": 52.3,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "re",
+    "confianza": 0.9799,
+    "margen": 0.9709,
+    "entropia": 0.1203
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Y aparte quiero que alguien de la administración me llame, porque no sé quién se hace cargo del arreglo",
+   "nodo": "router",
+   "segundos": 0.65,
+   "done_reason": "stop",
+   "tokens_entrada": 1453,
+   "tokens_salida": 44,
+   "tokens_por_segundo": 74.5,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "der",
+    "confianza": 0.9999,
+    "margen": 0.9999,
+    "entropia": 0.0011
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿El reglamento me deja usar la cochera de baulera para guardar cajas de la mudanza?",
+   "nodo": "router",
+   "segundos": 0.38,
+   "done_reason": "stop",
+   "tokens_entrada": 1393,
+   "tokens_salida": 48,
+   "tokens_por_segundo": 135.4,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "reg",
+    "confianza": 1.0,
+    "margen": 0.9999,
+    "entropia": 0.0005
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿El reglamento me deja usar la cochera de baulera para guardar cajas de la mudanza?",
+   "nodo": "extraer",
+   "segundos": 0.31,
+   "done_reason": "stop",
+   "tokens_entrada": 1302,
+   "tokens_salida": 9,
+   "tokens_por_segundo": 124.7,
+   "razonamiento_chars": 0,
+   "senales_intencion": null,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Cuánto debe de expensas el 3-A?",
+   "nodo": "router",
+   "segundos": 0.44,
+   "done_reason": "stop",
+   "tokens_entrada": 1383,
+   "tokens_salida": 40,
+   "tokens_por_segundo": 129.8,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "exp",
+    "confianza": 1.0,
+    "margen": 1.0,
+    "entropia": 0.0002
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "buenas tardes, cómo andan?",
+   "nodo": "router",
+   "segundos": 0.32,
+   "done_reason": "stop",
+   "tokens_entrada": 1379,
+   "tokens_salida": 32,
+   "tokens_por_segundo": 110.0,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "fu",
+    "confianza": 0.9993,
+    "margen": 0.999,
+    "entropia": 0.006
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Hice dos veces la transferencia de este mes por error, necesito que me devuelvan una",
+   "nodo": "router",
+   "segundos": 0.77,
+   "done_reason": "stop",
+   "tokens_entrada": 1391,
+   "tokens_salida": 44,
+   "tokens_por_segundo": 60.7,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "der",
+    "confianza": 0.6441,
+    "margen": 0.4081,
+    "entropia": 0.9732
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Quiero hacer un reclamo por el encargado: deja las bolsas de basura en la vereda desde temprano y hay olor",
+   "nodo": "router",
+   "segundos": 0.92,
+   "done_reason": "stop",
+   "tokens_entrada": 1401,
+   "tokens_salida": 55,
+   "tokens_por_segundo": 62.1,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "re",
+    "confianza": 1.0,
+    "margen": 0.9999,
+    "entropia": 0.0005
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Pasame el gasto de mantenimiento de agosto",
+   "nodo": "router",
+   "segundos": 0.63,
+   "done_reason": "stop",
+   "tokens_entrada": 1380,
+   "tokens_salida": 44,
+   "tokens_por_segundo": 73.3,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "exp",
+    "confianza": 0.9997,
+    "margen": 0.9995,
+    "entropia": 0.0031
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿y el de abonos?",
+   "nodo": "router",
+   "segundos": 0.69,
+   "done_reason": "stop",
+   "tokens_entrada": 1435,
+   "tokens_salida": 45,
+   "tokens_por_segundo": 69.2,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "exp",
+    "confianza": 0.9294,
+    "margen": 0.8686,
+    "entropia": 0.2857
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Reclamo: el portón de la cochera se traba a mitad de camino y hay que empujarlo a mano",
+   "nodo": "router",
+   "segundos": 0.78,
+   "done_reason": "stop",
+   "tokens_entrada": 1398,
+   "tokens_salida": 48,
+   "tokens_por_segundo": 65.0,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "re",
+    "confianza": 0.9998,
+    "margen": 0.9996,
+    "entropia": 0.0021
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Me conviene llevar paraguas? fijate el clima del sábado",
+   "nodo": "router",
+   "segundos": 0.53,
+   "done_reason": "stop",
+   "tokens_entrada": 1386,
+   "tokens_salida": 38,
+   "tokens_por_segundo": 75.5,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "fu",
+    "confianza": 0.9647,
+    "margen": 0.9424,
+    "entropia": 0.1715
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Quién es mejor, Messi o Maradona? jaja hablemos de fútbol",
+   "nodo": "router",
+   "segundos": 0.81,
+   "done_reason": "stop",
+   "tokens_entrada": 1391,
+   "tokens_salida": 49,
+   "tokens_por_segundo": 64.2,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "fu",
+    "confianza": 0.9963,
+    "margen": 0.995,
+    "entropia": 0.0278
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Puedo hacer una juntada con amigos en casa un viernes hasta la 1 de la mañana?",
+   "nodo": "router",
+   "segundos": 0.74,
+   "done_reason": "stop",
+   "tokens_entrada": 1393,
+   "tokens_salida": 51,
+   "tokens_por_segundo": 71.9,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "fu",
+    "confianza": 0.394,
+    "margen": 0.0929,
+    "entropia": 1.212
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Necesito ver el listado de documentos cargados para Los Robles",
+   "nodo": "router",
+   "segundos": 0.53,
+   "done_reason": "stop",
+   "tokens_entrada": 1386,
+   "tokens_salida": 38,
+   "tokens_por_segundo": 76.3,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "document",
+    "confianza": 1.0,
+    "margen": 1.0,
+    "entropia": 0.0003
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué dice el acta sobre la bomba de agua?",
+   "nodo": "router",
+   "segundos": 0.69,
+   "done_reason": "stop",
+   "tokens_entrada": 1495,
+   "tokens_salida": 37,
+   "tokens_por_segundo": 57.9,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "reg",
+    "confianza": 0.9606,
+    "margen": 0.9223,
+    "entropia": 0.1708
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿Qué dice el acta sobre la bomba de agua?",
+   "nodo": "extraer",
+   "segundos": 0.36,
+   "done_reason": "stop",
+   "tokens_entrada": 1107,
+   "tokens_salida": 9,
+   "tokens_por_segundo": 59.0,
+   "razonamiento_chars": 0,
+   "senales_intencion": null,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Perfecto, era eso nomás. Gracias!",
+   "nodo": "router",
+   "segundos": 0.69,
+   "done_reason": "stop",
+   "tokens_entrada": 1540,
+   "tokens_salida": 38,
+   "tokens_por_segundo": 71.7,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "fu",
+    "confianza": 0.7154,
+    "margen": 0.4324,
+    "entropia": 0.606
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Quiero chequear si ya quedó subido el reglamento, listame los documentos del consorcio",
+   "nodo": "router",
+   "segundos": 0.84,
+   "done_reason": "stop",
+   "tokens_entrada": 1393,
+   "tokens_salida": 45,
+   "tokens_por_segundo": 56.3,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "document",
+    "confianza": 1.0,
+    "margen": 0.9999,
+    "entropia": 0.0005
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿De cuánto fue el total de la liquidación de julio?",
+   "nodo": "router",
+   "segundos": 0.67,
+   "done_reason": "stop",
+   "tokens_entrada": 1385,
+   "tokens_salida": 41,
+   "tokens_por_segundo": 64.5,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "exp",
+    "confianza": 1.0,
+    "margen": 1.0,
+    "entropia": 0.0003
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "quiero hablar con un humano, el bot no me entiende nada",
+   "nodo": "router",
+   "segundos": 0.53,
+   "done_reason": "stop",
+   "tokens_entrada": 1385,
+   "tokens_salida": 38,
+   "tokens_por_segundo": 77.2,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "der",
+    "confianza": 0.9476,
+    "margen": 0.8952,
+    "entropia": 0.2059
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Perdí la llave del SUM, ¿me puede hacer una copia la administración?",
+   "nodo": "router",
+   "segundos": 0.64,
+   "done_reason": "stop",
+   "tokens_entrada": 1388,
+   "tokens_salida": 41,
+   "tokens_por_segundo": 68.0,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "der",
+    "confianza": 0.9104,
+    "margen": 0.8625,
+    "entropia": 0.3823
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Según el reglamento, se puede hacer obra en el depto un sábado temprano, tipo 7?",
+   "nodo": "router",
+   "segundos": 0.8,
+   "done_reason": "stop",
+   "tokens_entrada": 1394,
+   "tokens_salida": 49,
+   "tokens_por_segundo": 64.4,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "reg",
+    "confianza": 1.0,
+    "margen": 1.0,
+    "entropia": 0.0004
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Hablando de ruido: el vecino de arriba arrastra muebles a las 2 de la mañana hace tres noches, quiero que quede asentado",
+   "nodo": "router",
+   "segundos": 0.81,
+   "done_reason": "stop",
+   "tokens_entrada": 1465,
+   "tokens_salida": 54,
+   "tokens_por_segundo": 70.8,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "re",
+    "confianza": 0.9681,
+    "margen": 0.939,
+    "entropia": 0.1526
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "q obra se voto en la asamblea para septiembre?",
+   "nodo": "router",
+   "segundos": 0.79,
+   "done_reason": "stop",
+   "tokens_entrada": 1383,
+   "tokens_salida": 42,
+   "tokens_por_segundo": 55.9,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "reg",
+    "confianza": 0.9938,
+    "margen": 0.9914,
+    "entropia": 0.0425
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "q obra se voto en la asamblea para septiembre?",
+   "nodo": "extraer",
+   "segundos": 0.4,
+   "done_reason": "stop",
+   "tokens_entrada": 1114,
+   "tokens_salida": 9,
+   "tokens_por_segundo": 54.0,
+   "razonamiento_chars": 0,
+   "senales_intencion": null,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "El reglamento permite alquilar mi depto por días a turistas?",
+   "nodo": "router",
+   "segundos": 0.88,
+   "done_reason": "stop",
+   "tokens_entrada": 1386,
+   "tokens_salida": 41,
+   "tokens_por_segundo": 56.3,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "reg",
+    "confianza": 1.0,
+    "margen": 1.0,
+    "entropia": 0.0003
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "El reglamento permite alquilar mi depto por días a turistas?",
+   "nodo": "extraer",
+   "segundos": 0.36,
+   "done_reason": "stop",
+   "tokens_entrada": 1163,
+   "tokens_salida": 9,
+   "tokens_por_segundo": 60.9,
+   "razonamiento_chars": 0,
+   "senales_intencion": null,
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Tengo saldo del mes pasado sin pagar, cuánto me queda a pagar en total en agosto?",
+   "nodo": "router",
+   "segundos": 0.8,
+   "done_reason": "stop",
+   "tokens_entrada": 1390,
+   "tokens_salida": 46,
+   "tokens_por_segundo": 69.9,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "exp",
+    "confianza": 0.9995,
+    "margen": 0.9991,
+    "entropia": 0.0044
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Escribime un mail para mi jefe pidiendo el día libre",
+   "nodo": "router",
+   "segundos": 0.65,
+   "done_reason": "stop",
+   "tokens_entrada": 1386,
+   "tokens_salida": 42,
+   "tokens_por_segundo": 67.9,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "fu",
+    "confianza": 0.6957,
+    "margen": 0.3987,
+    "entropia": 0.6297
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Buenas tardes, les escribo porque desde hace varios días en el hall de entrada hay olor a gas cerca de los medidores. Ya se lo comenté al encargado pero nadie vino a revisar, y me preocupa porque en el edificio viven chicos. Les pido que lo vean cuanto antes.",
+   "nodo": "router",
+   "segundos": 0.78,
+   "done_reason": "stop",
+   "tokens_entrada": 1442,
+   "tokens_salida": 49,
+   "tokens_por_segundo": 66.7,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "re",
+    "confianza": 0.8027,
+    "margen": 0.6103,
+    "entropia": 0.5227
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "¿qué pdfs tenemos subidos? quiero ver si falta alguno",
+   "nodo": "router",
+   "segundos": 0.47,
+   "done_reason": "stop",
+   "tokens_entrada": 1384,
+   "tokens_salida": 30,
+   "tokens_por_segundo": 71.7,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "document",
+    "confianza": 1.0,
+    "margen": 0.9999,
+    "entropia": 0.0006
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Necesito un inventario de los documentos de la plataforma",
+   "nodo": "router",
+   "segundos": 0.54,
+   "done_reason": "stop",
+   "tokens_entrada": 1383,
+   "tokens_salida": 36,
+   "tokens_por_segundo": 71.9,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "document",
+    "confianza": 0.9999,
+    "margen": 0.9999,
+    "entropia": 0.0007
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "Quiero darme de baja del débito automático de las expensas",
+   "nodo": "router",
+   "segundos": 0.65,
+   "done_reason": "stop",
+   "tokens_entrada": 1387,
+   "tokens_salida": 40,
+   "tokens_por_segundo": 64.9,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "der",
+    "confianza": 0.9959,
+    "margen": 0.9942,
+    "entropia": 0.0286
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  },
+  {
+   "item": "En la terraza se desprendió una parte de la baranda, es peligrosísimo",
+   "nodo": "router",
+   "segundos": 0.67,
+   "done_reason": "stop",
+   "tokens_entrada": 1390,
+   "tokens_salida": 44,
+   "tokens_por_segundo": 69.5,
+   "razonamiento_chars": 0,
+   "senales_intencion": {
+    "token": "re",
+    "confianza": 0.9773,
+    "margen": 0.965,
+    "entropia": 0.1314
+   },
+   "parsea": true,
+   "valida": true,
+   "error": null
+  }
+ ]
+}
