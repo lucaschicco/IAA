@@ -185,11 +185,11 @@ def _tiene_imagen(contenido: Any) -> bool:
 # --------------------------------------------------------------------------- real
 
 
-def obtener_llm(modelo: str | None = None, max_tokens: int | None = None) -> BaseChatModel:
+def obtener_llm(modelo: str | None = None, max_tokens: int | None = None, proveedor: str | None = None) -> BaseChatModel:
     """Devuelve el chat model configurado. `modelo` permite pedir otro (p. ej. visión);
     `max_tokens` acota la salida (por defecto `max_tokens_salida` de la config): es el freno
     a los bucles de repetición, que sin tope cuestan cientos de miles de tokens."""
-    proveedor = config.llm_provider
+    proveedor = proveedor or config.llm_provider
     modelo = modelo or config.modelo
     if proveedor == "fake":
         return _FakeChatModel()
@@ -236,11 +236,16 @@ def invocar_texto(
     usuario: str | list,
     modelo: str | None = None,
     max_tokens: int | None = None,
+    formato: dict | None = None,
 ) -> str:
-    """Una llamada de texto (o multimodal si `usuario` es una lista de bloques)."""
+    """Una llamada de texto (o multimodal si `usuario` es una lista de bloques). `formato` (JSON Schema) fuerza
+    la salida en Ollama con OLLAMA_SALIDA_FORZADA."""
     contador.verificar_presupuesto()
-    modelo = modelo or config.modelo
-    llm = obtener_llm(modelo, max_tokens)
+    proveedor, modelo_nodo = config.para_nodo(nodo)
+    modelo = modelo or modelo_nodo
+    if formato and proveedor == "ollama" and config.ollama_salida_forzada:
+        return _ollama_forzado(contador, nodo, sistema, usuario, modelo, max_tokens, formato)
+    llm = obtener_llm(modelo, max_tokens, proveedor)
     t0 = time.perf_counter()
     resp = llm.invoke([SystemMessage(content=sistema), HumanMessage(content=usuario)])
     contador.registrar(nodo, modelo, getattr(resp, "usage_metadata", None), time.perf_counter() - t0)
@@ -263,10 +268,11 @@ def invocar_estructurado[T: BaseModel](
     (decisión 26/10/2026, al agotarse las cuotas gratuitas de Gemini).
     """
     contador.verificar_presupuesto()
-    modelo = modelo or config.modelo
-    if config.llm_provider in ESTRUCTURADO_POR_PROMPT:
+    proveedor, modelo_nodo = config.para_nodo(nodo)
+    modelo = modelo or modelo_nodo
+    if proveedor in ESTRUCTURADO_POR_PROMPT:
         return _estructurado_por_prompt(contador, nodo, sistema, usuario, esquema, modelo)
-    llm = obtener_llm(modelo).with_structured_output(esquema, include_raw=True)
+    llm = obtener_llm(modelo, proveedor=proveedor).with_structured_output(esquema, include_raw=True)
     t0 = time.perf_counter()
     resp = llm.invoke([SystemMessage(content=sistema), HumanMessage(content=usuario)])
     segundos = time.perf_counter() - t0
@@ -297,7 +303,7 @@ def _estructurado_por_prompt[T: BaseModel](
         "Los campos opcionales que no figuren van en null; las listas vacías, como [].\n"
         + json.dumps(esquema.model_json_schema(), ensure_ascii=False)
     )
-    crudo = invocar_texto(contador, nodo, sistema + instrucciones, usuario, modelo)
+    crudo = invocar_texto(contador, nodo, sistema + instrucciones, usuario, modelo, formato=esquema.model_json_schema())
     try:
         # strict=False tolera saltos de línea y tabs crudos dentro de las cadenas (gpt-oss los manda)
         return esquema.model_validate(json.loads(_extraer_json(crudo), strict=False))
@@ -305,6 +311,27 @@ def _estructurado_por_prompt[T: BaseModel](
         raise ValueError(
             f"El modelo no devolvió un JSON válido para {esquema.__name__}: {e}. Inicio de la respuesta: {crudo[:200]!r}"
         ) from e
+
+
+def _ollama_forzado(contador: Contador, nodo: str, sistema: str, usuario: str, modelo: str,
+                    max_tokens: int | None, formato: dict) -> str:
+    """Ollama por la API nativa (`/api/chat`), como la variante forzada del benchmark (experimentos/benchmark/correr.py):
+    el schema va como `format` y `think` apagado. La compatible con OpenAI no deja fijar ninguna de las dos."""
+    import urllib.request
+
+    cuerpo = {
+        "model": modelo, "stream": False, "think": False, "format": formato,
+        "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
+        "options": {"temperature": 0, "num_predict": max_tokens or config.max_tokens_salida},
+    }
+    url = config.ollama_base_url.removesuffix("/").removesuffix("/v1") + "/api/chat"
+    pedido = urllib.request.Request(url, json.dumps(cuerpo).encode(), {"Content-Type": "application/json"})
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(pedido, timeout=300) as r:
+        resp = json.load(r)
+    uso = {"input_tokens": resp.get("prompt_eval_count", 0), "output_tokens": resp.get("eval_count", 0)}
+    contador.registrar(nodo, modelo, uso, time.perf_counter() - t0)
+    return resp["message"].get("content") or ""
 
 
 def _extraer_json(texto: str) -> str:

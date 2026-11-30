@@ -219,3 +219,31 @@ def test_la_respuesta_puede_retomar_la_pregunta_y_hablar_de_las_citas():
     assert verificar_respuesta(respuesta, fuente, fuente, "¿A qué hora empezó la asamblea? ¿estaba convocada?")[0]
     # los números siguen teniendo que estar en las fuentes, aunque los diga la pregunta
     assert not verificar_respuesta("Empezó a las 20:15 en el hall.", fuente, fuente, "¿Empezó a las 20:15?")[0]
+
+
+def test_extraer_reranker_elige_las_3_mejores_sobre_el_umbral_o_deriva(monkeypatch):
+    from consorcio.config import config
+    from consorcio.consulta import reranker
+
+    monkeypatch.setattr(config, "consulta_extraer", "reranker")
+    usuario = ("Pregunta del vecino: ¿Puedo tener un perro?\n\nFuentes:\n\n[Fuente 1] Documento: R\nTexto de las páginas:\n"
+               "=== Página 4 ===\nSe prohíbe tener animales en las unidades. La cochera cierra a las 22 horas. "
+               "Las expensas vencen el día 10. Los perros deben circular con correa.")
+    puntajes = {"Se prohíbe": 3.0, "La cochera": -5.0, "Las expensas": -1.0, "Los perros": 1.0}
+    monkeypatch.setattr(reranker, "puntuar", lambda pares: [next(v for k, v in puntajes.items() if f.startswith(k))
+                                                            for _, f in pares])
+    estado = {"pregunta": "¿Puedo tener un perro?", "contexto": usuario.split("Fuentes:\n\n", 1)[1]}
+    citas = grafo_consulta.nodo_extraer(estado)["extraidas"]["citas"]
+    assert [c["cita"][:10] for c in citas] == ["Se prohíbe", "Los perros", "Las expens"]  # −5 queda bajo −2,2
+    assert citas[0] == {"fuente": 1, "pagina": 4, "cita": "Se prohíbe tener animales en las unidades."}
+    monkeypatch.setattr(config, "reranker_umbral", 10.0)
+    assert grafo_consulta.nodo_extraer(estado)["extraidas"]["puede_responder"] is False
+
+
+def test_modelo_por_nodo_pisa_al_general(monkeypatch):
+    from consorcio.config import config
+
+    monkeypatch.setattr(config, "llm_provider_redactar", "ollama")
+    monkeypatch.setattr(config, "llm_model_redactar", "qwen")
+    assert config.para_nodo("redactar") == ("ollama", "qwen")
+    assert config.para_nodo("extraer") == (config.llm_provider, config.modelo)

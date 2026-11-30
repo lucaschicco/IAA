@@ -80,6 +80,10 @@ def hay_resultados(estado: EstadoConsulta) -> Literal["extraer", "derivar"]:
 
 def nodo_extraer(estado: EstadoConsulta) -> dict:
     usuario = f"Pregunta del vecino: {estado['pregunta']}\n\nFuentes:\n\n{estado['contexto']}"
+    if config.consulta_extraer == "reranker":
+        from .reranker import extraer
+
+        return {"extraidas": extraer(usuario).model_dump()}
     resp = invocar_estructurado(
         estado["_contador"], "extraer", cargar_skill("extraer", "consulta"), usuario, CitasExtraidas
     )

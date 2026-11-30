@@ -52,6 +52,17 @@ class Config(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     ollama_api_key: str = ""
     ollama_base_url: str = "https://ollama.com/v1"
+    # Modelo por nodo (POC, docs/evaluaciones/2026-11-30-informe-tecnico-modelos.md). Vacío = el de LLM_PROVIDER/LLM_MODEL
+    llm_provider_router: str = ""
+    llm_model_router: str = ""
+    llm_provider_redactar: str = ""
+    llm_model_redactar: str = ""
+    # Ollama: pasa el schema como `format` por la API nativa (salida forzada por gramática), sin razonamiento
+    ollama_salida_forzada: bool = False
+    # `extraer` de la consulta: llm (modelo de chat) o reranker (cross-encoder ONNX int8, sin chat)
+    consulta_extraer: str = "llm"
+    reranker_umbral: float = -2.2  # logit del cross-encoder, ajustado en dev
+    reranker_dir: Path = Field(default=RAIZ_REPO / "experimentos" / "benchmark" / "sin_chat" / "onnx" / "modelos" / "mmarco-minilm")
 
     # OCR
     ocr_umbral_texto_chars: int = 200
@@ -119,6 +130,13 @@ class Config(BaseSettings):
     @property
     def modelo(self) -> str:
         return self.llm_model or MODELOS_POR_DEFECTO.get(self.llm_provider, "")
+
+    def para_nodo(self, nodo: str) -> tuple[str, str]:
+        """(proveedor, modelo) de un nodo: los LLM_*_<NODO> pisan a los generales."""
+        proveedor = getattr(self, f"llm_provider_{nodo}", "") or self.llm_provider
+        modelo = getattr(self, f"llm_model_{nodo}", "") or (
+            self.llm_model if proveedor == self.llm_provider else "") or MODELOS_POR_DEFECTO.get(proveedor, "")
+        return proveedor, modelo
 
     @property
     def modelo_vision(self) -> str:
