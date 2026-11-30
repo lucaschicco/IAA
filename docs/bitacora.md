@@ -178,3 +178,7 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   contra 37 de e5, y en el híbrido decide 12 contra 15: no pasa a test. El finalista 100 % local en CPU (4 CPU, 8 GB):
   misma calidad, 3,3 GB de RAM, p50 2,8 s y p95 6,6 s del turno, así que no cumple el p95 ≤ 5 s por poco. Finalistas
   de test fijados en `2026-11-29-papers-router.md` §4d.
+- 30/11 – **Test del router v2, una corrida por finalista** (`2026-11-29-papers-router.md` §4e). Haiku 39/36. e5 → Haiku
+  38/35 con un 26 % menos de gasto, pero 1 derivación de menos (r49: "pasame con una persona real", que e5 manda a fuera
+  de alcance): no cumple el criterio 3. El 100 % local cae a 35/31 con 2 derivaciones de menos; cumple formato y
+  latencia en CPU (p95 4,5 s). Ninguno reemplaza a Haiku: el router sigue igual.

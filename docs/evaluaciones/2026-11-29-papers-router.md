@@ -321,9 +321,41 @@ Una corrida por finalista con `--test-final`; nada se ajusta después.
 
 Laya y pplx-decider no van a test.
 
+### 4e. Test (30/11), una corrida por finalista
+
+Corrido después de fijar los finalistas (§4d, commit c07117a), con `--test-final`. Nada se ajustó después. e5 v2
+solo, en test: 35/40 de intención. McNemar exacto contra Haiku sobre los mismos 40 mensajes ("pierde/gana").
+
+| Configuración | Dev v2: intención / resultado | **Test: intención** | **Test: resultado** | Deriva de más / de menos (test) | Inválidos | Decide e5 | US$ (40 msj.) | Turno p50 / p95 (test) |
+|---|---|---|---|---|---|---|---|---|
+| Haiku 5.5 | 38 / 34 | **39** | **36** | 3 / 0 | 0 | — | 0,0142 | 1,2 / 3,8 s (API) |
+| e5 (τ 0,55) → Haiku | 38 / 33 | 38 (1/0, p = 1,0) | 35 (2/1, p = 1,0) | 3 / **1** | 0 | 14 | 0,0105 (−26 %) | 1,1 / 2,7 s (API) |
+| e5 (τ 0,50) → LoRA imatrix + cross-encoder | 39 / 33 | 35 (4/0, p = 0,12) | 31 (5/0, p = 0,06) | 4 / **2** | 0 | 15 | 0 | 2,7 / 4,5 s (CPU, 4 hilos) |
+
+**Con la regla de decisión, en test:**
+
+| Criterio | e5 → Haiku | 100 % local |
+|---|---|---|
+| 1. Intención ≥ Haiku − 5 puntos, McNemar sin diferencia en contra | sí (−2,5) | **no** (−10) |
+| 2. Resultado ≥ Haiku − 5 puntos | sí (−2,5) | **no** (−12,5) |
+| 3. Derivaciones de menos ≤ Haiku (0) | **no** (1: r49) | **no** (2: r43, r77) |
+| 4. Formato con fallas ≤ 2 % | sí | sí |
+| 5. p95 ≤ 5 s | sí (API) | sí en esta PC (4,5 s; máximo 16,8 s, arranque en frío) |
+
+**Conclusión: ninguna configuración reemplaza a Haiku en el router.**
+
+- **e5 → Haiku** queda a un mensaje en intención y resultado, pero falla el criterio 3. En r49 ("pasame con una
+  persona real porfa") e5 decidió fuera de alcance con seguridad y nadie derivó. Es el riesgo que la regla quiere
+  evitar: una persona que pide hablar con alguien y no lo consigue.
+- **El 100 % local** cae de dev a test (de 39/33 a 35/31), como el e5 viejo en el benchmark. Pierde con historial y
+  en derivar: r43 ("Cambiando de tema: ¿puedo tener un conejo?") → fuera de alcance; r77 (comprobante de pago) →
+  expensas, que responde un importe en vez de derivar; r74 → derivar en vez de reclamo; r65 y r73 derivan.
+- Las fallas que comparten las tres son de búsqueda (r44, r54 derivan) y r56, que todos mandan a reclamo.
+- Dev se miró cinco veces y en las dos configuraciones con modelo local se ve la caída esperada.
+
 ## Qué queda sin hacer
 
-- Test: lo decide el owner. La candidata nueva es el LoRA Q4_K_M con imatrix, solo y como respaldo de e5.
+- ~~Test~~: corrido el 30/11 (§4e). El router sigue con Haiku.
 - Exportar el 0.6B generativo (v2) a GGUF con imatrix y correrlo de punta a punta con `correr.py`.
 - ~~La corrida real (no simulada) del híbrido e5 → LoRA con imatrix en dev.~~ Hecha: 39/32 con τ 0,55 y con 0,50, contra 39/33 simulado (ver `2026-11-29-lora-router.md`).
 - `enum` de unidades por consorcio en el schema del router (toca `src/`).
