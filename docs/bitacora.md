@@ -168,3 +168,8 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
 - 29/11 – **Híbrido e5 → LoRA con imatrix, corrida real en dev v2:** 39 de intención y 32 de resultado (simulado: 39/33),
   igual con τ 0,55 y con 0,50, 0 routers inválidos. Cumple en dev los criterios 1 a 4, con el de resultado justo en
   −5 puntos. Las fallas son reglamento que deriva por la reescritura. Test no se corrió.
+- 30/11 – **e5 → LoRA imatrix con `extraer` por cross-encoder, en dev v2 (cuarta mirada a dev):** 39/33 contra 39/32
+  con el LoRA en `extraer`, y contra 38/34 de Haiku. Se vio que las fallas no venían de la reescritura: en r12, r24 y
+  r32 la búsqueda encuentra la sección y el LoRA del router devolvía 0 citas en `extraer`. Por eso no se reentrenó.
+  Cumple en dev los criterios 1 a 4, con 1 mensaje de margen en el resultado. Queda como finalista 100 % local; test
+  no se corrió.

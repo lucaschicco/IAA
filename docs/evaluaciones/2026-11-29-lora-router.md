@@ -87,6 +87,32 @@ inválidos y 37/32 solo. Con ese respaldo se corrió el híbrido de verdad en de
 - Es la única configuración 100 % local que cumple en dev. No cambia los finalistas fijados antes de abrir test; si
   se suma a test, lo decide el owner.
 
+## Cuarta mirada a dev: `extraer` con el cross-encoder (30/11)
+
+**Aviso de método:** dev v2 ya se usó cuatro veces para elegir (finalistas, cuantización, τ y esta). Lo que se mide
+acá en dev está sesgado a favor y la única medida limpia va a ser test.
+
+En la corrida anterior, 7 de las 8 fallas parecían venir de la reescritura. Con `BENCH_ENTRADAS` se vio que no:
+en r12, r24 y r32 la búsqueda encuentra la sección y la consulta deriva porque `extraer` lo hace el mismo LoRA (en
+la tarea router el harness usa el modelo de la configuración para toda la consulta), que devuelve 0 citas. Por eso
+no se reentrenó la reescritura. Esta corrida pone el cross-encoder en `extraer` (ONNX, umbral −2,2, el de la
+consulta), que es el flujo local que ya pasó en consulta. Sin entrenar nada.
+
+| Configuración | Intención | Resultado | Deriva de más | Deriva de menos | Router inválido | p95 (GPU) |
+|---|---|---|---|---|---|---|
+| Haiku 5.5 | 38 | 34 | 4 | 0 | 0 | — |
+| e5 → LoRA imatrix, `extraer` con el LoRA | 39 | 32 | 7 | 0 | 0 | — |
+| **e5 → LoRA imatrix, `extraer` con el cross-encoder** | **39** | **33** | 6 | 0 | 0 | 0,47 s |
+
+- Gana r32: el cross-encoder cita el acta y el LoRA redacta. En r3, r12 y r24 ninguna frase pasa el umbral de
+  −2,2 y la consulta deriva. En r4 y r22 la búsqueda no encuentra nada con el mensaje tal cual (los decide e5, sin
+  reescritura), y Haiku también los deriva.
+- **Con la regla, en dev:** intención 39 contra 38 (1); resultado 33 contra 34, −2,5 puntos, con 1 mensaje de margen
+  (2); 0 derivaciones de menos (3); 0 % de formato inválido (4); la latencia en la VM falta (5). Cumple de 1 a 4.
+- **Finalista 100 % local fijado antes de test:** e5 (`clasificador-v2.joblib`, τ 0,50) → Qwen3 1.7B + LoRA en
+  Q4_K_M con imatrix (`qwen3-1.7b-lora-router-imat`), con `extraer` por cross-encoder (umbral −2,2). Se suma a los
+  finalistas de arriba; el resto no cambia. Si se corre test, lo decide el owner.
+
 ## Lectura con la regla de decisión (en dev; la que vale es la de test)
 
 | Criterio | e5 → Haiku | LoRA forzado | e5 → LoRA |
