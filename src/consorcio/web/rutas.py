@@ -360,8 +360,8 @@ def inicio_del_rol(es_administracion: bool) -> str:
 # Desde el panel y desde la barra se entra a un consorcio directo a una pantalla: solo rutas propias, nunca
 # una URL externa
 DESTINO_VALIDO = re.compile(
-    r"/(chat|documentos|mis-solicitudes|bandeja|revisar|panel|invitaciones|consultar)(\?(solicitud|turno|ver)=[a-z0-9]{1,20})?")
-SOLO_ADMINISTRACION = {"/bandeja", "/revisar", "/invitaciones", "/consultar"}
+    r"/(chat|documentos|mis-solicitudes|bandeja|revisar|panel|invitaciones|consultar|mantenimiento/proveedores|mantenimiento/planes)(\?(solicitud|turno|ver)=[a-z0-9]{1,20})?")
+SOLO_ADMINISTRACION = {"/bandeja", "/revisar", "/invitaciones", "/consultar", "/mantenimiento/proveedores", "/mantenimiento/planes"}
 SOLO_VECINOS = {"/chat", "/mis-solicitudes"}
 
 

@@ -8,6 +8,8 @@ y distintos en cada consorcio, para que un cruce entre ellos se note.
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,6 +18,8 @@ from ..almacen.postgres import (
     Administracion,
     Consorcio,
     Membresia,
+    PlanMantenimiento,
+    Proveedor,
     UnidadFuncional,
     Usuario,
     asegurar_consorcio,
@@ -64,6 +68,22 @@ EDIFICIOS = {
         "unidades": ["PB-A", "1-A", "1-B"], "base": 170_000.0,
     },
 }
+
+
+# Mantenimiento preventivo, igual en los dos consorcios: (nombre, rubro, contacto)
+PROVEEDORES = [
+    ("Ascensores Inventados (demo)", "ascensores", "ascensores@demo.test"),
+    ("Matafuegos Inventados (demo)", "matafuegos", "matafuegos@demo.test"),
+    ("Higiene Inventada (demo)", "desinfección y tanques", "higiene@demo.test"),
+]
+# equipo, tipo, meses, días hasta el vencimiento (desde el día en que se siembra), proveedor, minutos, avisa a los
+# vecinos. El ascensor ya está dentro del plazo de coordinación (7 días)
+PLANES = [
+    ("Ascensor", "Mantenimiento mensual", 1, 5, "Ascensores Inventados (demo)", 60, False),
+    ("Matafuegos", "Control y recarga anual", 12, 90, "Matafuegos Inventados (demo)", 120, False),
+    ("Espacios comunes", "Desinfección trimestral", 3, 20, "Higiene Inventada (demo)", 90, True),
+    ("Tanques de agua", "Limpieza semestral", 6, 45, "Higiene Inventada (demo)", 240, True),
+]
 
 
 def _secciones(*filas: tuple[str, str, str, int]) -> list[Seccion]:
@@ -193,6 +213,33 @@ def _administracion() -> None:
             s.get(Consorcio, cid).administracion_id = adm.id
 
 
+def _mantenimiento() -> None:
+    """Proveedores y planes de cada consorcio. Se buscan por nombre y por equipo y tipo: sembrar dos veces no
+    duplica, y a un plan que ya existe no se le cambia la fecha. El acceso lo da el encargado y siempre se le avisa.
+    "Hoy" es en Buenos Aires, como en el resto del mantenimiento."""
+    hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
+    with Session(engine()) as s, s.begin():
+        for cid in CONSORCIOS:
+            ids = {}
+            for nombre, rubro, contacto in PROVEEDORES:
+                proveedor = s.scalars(select(Proveedor).where(Proveedor.consorcio_id == cid,
+                                                              Proveedor.nombre == nombre)).first()
+                if proveedor is None:
+                    proveedor = Proveedor(consorcio_id=cid, nombre=nombre, rubro=rubro, contacto=contacto, habitual=True)
+                    s.add(proveedor)
+                    s.flush()
+                ids[nombre] = proveedor.id
+            for equipo, tipo, meses, dias, proveedor, minutos, vecinos in PLANES:
+                existe = s.scalars(select(PlanMantenimiento.id).where(
+                    PlanMantenimiento.consorcio_id == cid, PlanMantenimiento.equipo == equipo,
+                    PlanMantenimiento.tipo == tipo)).first()
+                if existe is None:
+                    s.add(PlanMantenimiento(consorcio_id=cid, equipo=equipo, tipo=tipo, frecuencia_meses=meses,
+                                            proximo_vencimiento=hoy + timedelta(days=dias), proveedor_id=ids[proveedor],
+                                            duracion_minutos=minutos, requiere_acceso=True, acceso_lo_da="encargado",
+                                            avisar_encargado=True, avisar_vecinos=vecinos))
+
+
 def sembrar_demo() -> dict:
     crear_tablas()
     for cid, nombre in CONSORCIOS.items():
@@ -200,4 +247,5 @@ def sembrar_demo() -> dict:
         _documentos(cid)
     _administracion()
     _usuarios()
+    _mantenimiento()
     return {"consorcios": list(CONSORCIOS), "administracion": ADMINISTRACION, "usuarios": [u[0] for u in USUARIOS]}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% block titulo %}Proveedores{% endblock %}
+{% block tema %}claro{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <div>
+    <h1>Proveedores de {{ consorcio }}</h1>
+    <p class="nota">Los que hacen los mantenimientos periódicos del edificio. Un proveedor dado de baja no se borra: deja de aparecer al armar un plan. <a href="/mantenimiento/planes">Ver los planes</a>.</p>
+  </div>
+</header>
+{% if aviso %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ aviso }}</span></p>{% endif %}
+
+<section class="tabla-marco">
+  {% if lista %}
+  <table>
+    <thead><tr><th>Nombre</th><th>Rubro</th><th>Contacto</th><th>Habitual</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+      {% for p in lista %}
+      <tr>
+        <td><a href="/mantenimiento/proveedores/{{ p.id }}">{{ p.nombre }}</a></td>
+        <td>{{ p.rubro }}</td>
+        <td>{{ p.contacto }}</td>
+        <td>{{ "Sí" if p.habitual else "No" }}</td>
+        <td><span class="estado">{{ "Activo" if p.activo else "Dado de baja" }}</span></td>
+        <td>
+          <form method="post" action="/mantenimiento/proveedores/{{ p.id }}/activo">
+            {% include "_csrf.html" %}
+            <input type="hidden" name="activo" value="{{ 'no' if p.activo else 'si' }}">
+            <button type="submit" class="enlace">{{ "Dar de baja" if p.activo else "Reactivar" }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">Todavía no hay proveedores en {{ consorcio }}.</p>
+  {% endif %}
+</section>
+
+<section class="tarjeta">
+  <h2>{{ "Editar proveedor" if editando else "Nuevo proveedor" }}</h2>
+  <form method="post" action="/mantenimiento/proveedores{% if editando %}/{{ editando }}{% endif %}" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Nombre <input type="text" name="nombre" value="{{ valores.nombre or '' }}" required maxlength="200" autocomplete="off"></label>
+    <label>Rubro <input type="text" name="rubro" value="{{ valores.rubro or '' }}" required maxlength="200" autocomplete="off" placeholder="ascensores"></label>
+    <label>Contacto (opcional) <input type="text" name="contacto" value="{{ valores.contacto or '' }}" maxlength="200" autocomplete="off"></label>
+    <label><span><input type="checkbox" name="habitual" value="si"{% if valores.habitual %} checked{% endif %}> Es un proveedor habitual</span></label>
+    {% if error %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error }}</span></p>{% endif %}
+    <button type="submit">{{ i.icono("listo") }}{{ "Guardar cambios" if editando else "Agregar proveedor" }}</button>
+    {% if editando %}<a href="/mantenimiento/proveedores" class="volver">{{ i.icono("flecha") }}Volver sin guardar</a>{% endif %}
+  </form>
+</section>
+
+{% if para_copiar %}
+<section class="tarjeta">
+  <h2>Copiar de otro consorcio que administro</h2>
+  <p class="nota">Crea una copia en {{ consorcio }}. Los cambios que le hagas después no tocan el original.</p>
+  <form method="post" action="/mantenimiento/proveedores/copiar" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Proveedor
+      <select name="proveedor_id" required>
+        <option value="">Elegí uno</option>
+        {% for p in para_copiar %}<option value="{{ p.id }}">{{ p.nombre }} ({{ p.rubro }}) · {{ p.consorcio }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="secundario">{{ i.icono("nuevo") }}Copiar</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

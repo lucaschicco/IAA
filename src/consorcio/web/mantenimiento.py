@@ -1,0 +1,181 @@
+"""Rutas de la configuración del mantenimiento: proveedores y planes. Solo la administración del consorcio elegido;
+el resto recibe 403, como en las otras pantallas de administración. Un id de otro consorcio da 404.
+
+La lógica y las validaciones están en `mantenimiento/configuracion.py`: acá solo se lee el formulario y se elige
+la pantalla.
+"""
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import Response
+from starlette.datastructures import FormData
+
+from ..identidad import Identidad
+from ..mantenimiento import configuracion
+from .rutas import (
+    POST_ADMINISTRADOR,
+    Administrador,
+    Formulario,
+    _campo,
+    _id,
+    _ir_a,
+    pagina,
+)
+from .sesion import Sesion, SesionActual
+
+router = APIRouter()
+
+CAMPOS_PROVEEDOR = ("nombre", "rubro", "contacto", "habitual")
+CAMPOS_PLAN = ("equipo", "tipo", "frecuencia_meses", "proximo_vencimiento", "proveedor_id", "duracion_minutos",
+               "requiere_acceso", "acceso_lo_da", "acceso_unidad_id", "plazo_coordinacion_dias", "plazo_aviso_horas",
+               "plazo_escalado_dias", "avisar_encargado", "avisar_vecinos", "avisar_consejo")
+
+
+def _activo(datos: FormData) -> bool:
+    valor = _campo(datos, "activo")
+    if valor not in ("si", "no"):
+        raise HTTPException(status_code=422)
+    return valor == "si"
+
+
+# ------------------------------------------------------------------ proveedores
+
+
+def _pantalla_proveedores(request: Request, sesion: Sesion, identidad: Identidad, status_code: int = 200,
+                          editando: int | None = None, valores: dict | None = None, error: str = "",
+                          aviso: str = "") -> Response:
+    """`error` es del formulario de alta o edición; `aviso`, de dar de baja o copiar."""
+    return pagina(request, "mantenimiento_proveedores.html", sesion, identidad, status_code=status_code,
+                  lista=configuracion.proveedores(identidad), para_copiar=configuracion.proveedores_para_copiar(identidad),
+                  editando=editando, valores=valores or {}, error=error, aviso=aviso)
+
+
+def _datos_proveedor(datos: FormData) -> dict:
+    return {campo: _campo(datos, campo) for campo in CAMPOS_PROVEEDOR}
+
+
+@router.get("/mantenimiento/proveedores")
+def proveedores(request: Request, sesion: SesionActual, identidad: Administrador) -> Response:
+    return _pantalla_proveedores(request, sesion, identidad)
+
+
+@router.post("/mantenimiento/proveedores", dependencies=POST_ADMINISTRADOR)
+def proveedores_alta(request: Request, sesion: SesionActual, identidad: Administrador, datos: Formulario) -> Response:
+    valores = _datos_proveedor(datos)
+    try:
+        configuracion.guardar_proveedor(identidad, valores)
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_proveedores(request, sesion, identidad, 422, valores=valores, error=str(e))
+    return _ir_a("/mantenimiento/proveedores")
+
+
+@router.post("/mantenimiento/proveedores/copiar", dependencies=POST_ADMINISTRADOR)
+def proveedores_copiar(request: Request, sesion: SesionActual, identidad: Administrador,
+                       datos: Formulario) -> Response:
+    """El proveedor de origen se valida contra las membresías de la persona, no contra el formulario."""
+    try:
+        copia = configuracion.copiar_proveedor(identidad, _id(_campo(datos, "proveedor_id")))
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_proveedores(request, sesion, identidad, 422, aviso=str(e))
+    if copia is None:
+        raise HTTPException(status_code=404)
+    return _ir_a("/mantenimiento/proveedores")
+
+
+@router.get("/mantenimiento/proveedores/{proveedor_id}")
+def proveedor_editar(request: Request, proveedor_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    valores = configuracion.proveedor(identidad, _id(proveedor_id))
+    if valores is None:
+        raise HTTPException(status_code=404)
+    return _pantalla_proveedores(request, sesion, identidad, editando=valores["id"], valores=valores)
+
+
+@router.post("/mantenimiento/proveedores/{proveedor_id}", dependencies=POST_ADMINISTRADOR)
+def proveedor_guardar(request: Request, proveedor_id: str, sesion: SesionActual, identidad: Administrador,
+                      datos: Formulario) -> Response:
+    if configuracion.proveedor(identidad, _id(proveedor_id)) is None:
+        raise HTTPException(status_code=404)
+    valores = _datos_proveedor(datos)
+    try:
+        configuracion.guardar_proveedor(identidad, valores, _id(proveedor_id))
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_proveedores(request, sesion, identidad, 422, editando=_id(proveedor_id), valores=valores,
+                                     error=str(e))
+    return _ir_a("/mantenimiento/proveedores")
+
+
+@router.post("/mantenimiento/proveedores/{proveedor_id}/activo", dependencies=POST_ADMINISTRADOR)
+def proveedor_activo(request: Request, proveedor_id: str, sesion: SesionActual, identidad: Administrador,
+                     datos: Formulario) -> Response:
+    try:
+        cambiado = configuracion.cambiar_activo_proveedor(identidad, _id(proveedor_id), _activo(datos))
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_proveedores(request, sesion, identidad, 422, aviso=str(e))
+    if not cambiado:
+        raise HTTPException(status_code=404)
+    return _ir_a("/mantenimiento/proveedores")
+
+
+# ------------------------------------------------------------------ planes
+
+
+def _pantalla_plan(request: Request, sesion: Sesion, identidad: Identidad, valores: dict, plan_id: int | None = None,
+                   status_code: int = 200, error: str = "") -> Response:
+    return pagina(request, "mantenimiento_plan.html", sesion, identidad, status_code=status_code,
+                  plan_id=plan_id, valores=valores, error=error, quien_da_acceso=configuracion.QUIEN_DA_ACCESO,
+                  proveedores=[p for p in configuracion.proveedores(identidad) if p["activo"]],
+                  unidades=configuracion.unidades(identidad))
+
+
+def _datos_plan(datos: FormData) -> dict:
+    return {**{campo: _campo(datos, campo) for campo in CAMPOS_PLAN},
+            "unidades": [u for u in datos.getlist("unidades") if isinstance(u, str)]}
+
+
+@router.get("/mantenimiento/planes")
+def planes(request: Request, sesion: SesionActual, identidad: Administrador) -> Response:
+    return pagina(request, "mantenimiento_planes.html", sesion, identidad, lista=configuracion.planes(identidad))
+
+
+@router.get("/mantenimiento/planes/nuevo")
+def plan_nuevo(request: Request, sesion: SesionActual, identidad: Administrador) -> Response:
+    valores = {campo: str(valor) for campo, valor in configuracion.PLAZOS_POR_DEFECTO.items()}
+    return _pantalla_plan(request, sesion, identidad, valores)
+
+
+@router.post("/mantenimiento/planes", dependencies=POST_ADMINISTRADOR)
+def plan_alta(request: Request, sesion: SesionActual, identidad: Administrador, datos: Formulario) -> Response:
+    valores = _datos_plan(datos)
+    try:
+        configuracion.guardar_plan(identidad, valores)
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_plan(request, sesion, identidad, valores, status_code=422, error=str(e))
+    return _ir_a("/mantenimiento/planes")
+
+
+@router.get("/mantenimiento/planes/{plan_id}")
+def plan_editar(request: Request, plan_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    valores = configuracion.plan(identidad, _id(plan_id))
+    if valores is None:
+        raise HTTPException(status_code=404)
+    return _pantalla_plan(request, sesion, identidad, valores, _id(plan_id))
+
+
+@router.post("/mantenimiento/planes/{plan_id}", dependencies=POST_ADMINISTRADOR)
+def plan_guardar(request: Request, plan_id: str, sesion: SesionActual, identidad: Administrador,
+                 datos: Formulario) -> Response:
+    if configuracion.plan(identidad, _id(plan_id)) is None:
+        raise HTTPException(status_code=404)
+    valores = _datos_plan(datos)
+    try:
+        configuracion.guardar_plan(identidad, valores, _id(plan_id))
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_plan(request, sesion, identidad, valores, _id(plan_id), 422, str(e))
+    return _ir_a("/mantenimiento/planes")
+
+
+@router.post("/mantenimiento/planes/{plan_id}/activo", dependencies=POST_ADMINISTRADOR)
+def plan_activo(plan_id: str, identidad: Administrador, datos: Formulario) -> Response:
+    if not configuracion.cambiar_activo_plan(identidad, _id(plan_id), _activo(datos)):
+        raise HTTPException(status_code=404)
+    return _ir_a("/mantenimiento/planes")
