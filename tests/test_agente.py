@@ -36,7 +36,7 @@ def RespuestaConCita(puede_responder: bool, respuesta: str, fuente: int | None =
         if esquema is CitasExtraidas:
             citas = [CitaTextual(fuente=fuente, pagina=pagina, cita=cita)] if cita and fuente else []
             return CitasExtraidas(puede_responder=puede_responder, citas=citas)
-        return RespuestaRedactada(respuesta=respuesta)
+        return RespuestaRedactada(respuesta=respuesta, alcanza=True)
     return segun_esquema
 
 
@@ -922,7 +922,7 @@ def _modelo_en_dos_pasos(monkeypatch, citas: list[CitaTextual], respuesta: str =
         recibido.append((nodo, usuario))
         if esquema is CitasExtraidas:
             return CitasExtraidas(puede_responder=True, citas=citas)
-        return RespuestaRedactada(respuesta=respuesta)
+        return RespuestaRedactada(respuesta=respuesta, alcanza=True)
 
     monkeypatch.setattr(grafo_consulta, "invocar_estructurado", invocar)
     return recibido
@@ -1001,3 +1001,43 @@ def test_el_router_separa_gasto_recurrente_de_obra():
     assert len(recurrente) == 2, "falta la regla de los gastos que se repiten todos los meses"
     regla = recurrente[1][:400]
     assert "es `expensas`" in regla and "cuánto salió" in regla and "sigue en `reglamento`" in regla
+
+
+def test_los_avisos_de_mlflow_no_ensucian_el_json_de_la_cli(monkeypatch, capsys, tmp_path):
+    """29/11: con MLflow levantado, `end_run` escribe «🏃 View run …» en stdout y el JSON de
+    `evaluar-consultas` no se podía leer con `json.loads`."""
+    import json
+
+    from consorcio import cli
+    from consorcio.consulta import evaluar
+
+    mlflow, _ = _mlflow_de_mentira()
+    cerrar = mlflow.end_run
+
+    def end_run(status=None):
+        cerrar(status)
+        sys.stdout.write("🏃 View run evaluacion-consultas at: http://mlflow:5000/#/experiments/1/runs/x\n")
+        sys.stdout.write("🧪 View experiment at: http://mlflow:5000/#/experiments/1\n")
+
+    mlflow.end_run = end_run
+    abrir = mlflow.start_run
+
+    def start_run(*a, **k):
+        abrir(*a, **k)
+        sys.stdout.write("aviso al abrir\n")
+
+    mlflow.start_run = start_run
+    monkeypatch.setitem(sys.modules, "mlflow", mlflow)
+    monkeypatch.setattr(observabilidad, "_autolog_prendido", False)
+    monkeypatch.setattr(observabilidad, "_mlflow_caido_hasta", 0.0)
+    monkeypatch.setattr(config, "mlflow_tracking_uri", "http://mlflow-de-mentira")
+    monkeypatch.setattr(observabilidad, "_alcanzable", lambda _uri: True)
+    monkeypatch.setattr(evaluar, "evaluar_retrieval", lambda *a, **k: {"k": 3, "por_metodo": {}, "detalle": []})
+    csv = tmp_path / "preguntas.csv"
+    csv.write_text("id,particion,pregunta,documento,seccion_clave,debe_derivar,respuesta_esperada\n", encoding="utf-8")
+
+    assert cli.main(["evaluar-consultas", str(csv), "--particion", "dev"]) == 0
+
+    salida = capsys.readouterr()
+    assert json.loads(salida.out)["particion"] == "dev"
+    assert "View run" in salida.err and "aviso al abrir" in salida.err

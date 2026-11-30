@@ -1,5 +1,9 @@
 # Calibración de la cuota de palabras ajenas con Claude Haiku 5.5 (30/11/2026)
 
+> **Nota del 30/11, al unir `main`.** El 0,40 se probó en dev, pero no quedó aplicado. En `main`, Lucas cambió el
+> control para que cuente solo palabras de contenido, y en lo superpuesto quedó su versión, con el umbral en 0,25.
+> Esta medición se hizo con el control anterior: para mover el umbral hay que repetirla con el actual.
+
 Lo pidió Jess después de la corrida de test de consultas. El control de la respuesta (`verificar_respuesta`, en
 `consulta/buscador.py`) deriva una respuesta si más del 25 % de sus palabras no aparece en las fuentes ni en la
 pregunta (`MAX_PALABRAS_SIN_RESPALDO = 0.25`). El código dice que ese valor se fijó "sin calibrar contra un

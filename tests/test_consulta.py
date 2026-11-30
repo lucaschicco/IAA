@@ -2,7 +2,9 @@
 Corren sin modelo (fake) y sin bases de datos salvo donde se indica."""
 from __future__ import annotations
 
+import csv
 import os
+from decimal import Decimal
 
 import pytest
 
@@ -37,9 +39,7 @@ FILA_SIN_REDONDEO = (
 
 def test_skill_consulta_existe_y_tiene_version():
     assert "cita" in cargar_skill("extraer", "consulta").lower() and "citas" in cargar_skill("redactar", "consulta").lower()
-    # Que exista y sea x.y.z; que se suba al cambiar el prompt lo controla scripts/revisar_cambio.py.
-    partes = version_skill("consulta").split(".")
-    assert len(partes) == 3 and all(p.isdigit() for p in partes)
+    assert version_skill("consulta") == "0.4.0"
     assert len(cargar_skill("liquidacion")) > 100
 
 
@@ -223,13 +223,290 @@ def test_la_respuesta_puede_retomar_la_pregunta_y_hablar_de_las_citas():
     assert not verificar_respuesta("Empezó a las 20:15 en el hall.", fuente, fuente, "¿Empezó a las 20:15?")[0]
 
 
-def test_la_cuota_tolera_un_tercio_de_palabras_de_redaccion():
-    """Calibración con Haiku 5.5 (`docs/evaluaciones/2026-11-30-calibracion-cuota.md`): con 0,25 se frenaban 9 de 40
-    respuestas fieles, casi todas por una frase de redacción. Una respuesta fiel con un tercio de palabras ajenas
-    pasa; una inventada se sigue frenando."""
-    fuente = "El reglamento prohíbe la tenencia de animales en las unidades, salvo los de asistencia."
-    fiel = ("No: el reglamento prohíbe tener animales en las unidades, salvo los de asistencia; "
-            "conviene consultarlo con la administración.")
-    assert verificar_respuesta(fiel, fuente, fuente)[0]
-    ok, motivo = verificar_respuesta("Podés tener perros y gatos chicos sin pedir permiso a nadie.", fuente, fuente)
-    assert not ok and motivo.startswith("respuesta sin respaldo")
+def test_es_acierto_busca_la_clave_tambien_en_el_texto_de_la_seccion(monkeypatch):
+    """Pregunta 13 de dev: la sección correcta del acta del 3/12/2025 resume "12 D" y no "5C", pero su
+    página sí dice "5C". La clave se busca en título, resumen y texto; el archivo se sigue exigiendo."""
+    from consorcio.consulta import evaluar
+
+    pedidas = []
+
+    def paginas(documento_id, desde, hasta, consorcio_id):
+        pedidas.append((documento_id, desde, hasta, consorcio_id))
+        return [{"numero": 1, "texto": "196\n12\"D\" 5C Reparo Balcón.\nEnvío de carta documento"}]
+
+    monkeypatch.setattr(evaluar, "paginas_de", paginas)
+    esperado = {"documento": "ACTA MERCEDES 3-12-2025", "seccion_clave": "5c"}
+    seccion = {"nombre_archivo": "ACTA MERCEDES 3-12-2025_251204_181602.pdf", "documento_id": "c:acta",
+               "titulo": "Seguimiento de reparaciones y reclamos", "resumen": "Reparación de balcón en la unidad 12 D.",
+               "pagina_inicio": 1, "pagina_fin": 1}
+
+    assert evaluar.es_acierto(seccion, esperado, "c")
+    assert pedidas == [("c:acta", 1, 1, "c")]
+
+    # otro archivo con la clave en el texto: no es acierto, y ni siquiera se leen sus páginas
+    pedidas.clear()
+    otro = {**seccion, "nombre_archivo": "REGLAMENTO COCHERAS.pdf"}
+    assert not evaluar.es_acierto(otro, esperado, "c")
+    assert pedidas == []
+
+    # el archivo correcto sin la clave en ningún lado tampoco es acierto
+    monkeypatch.setattr(evaluar, "paginas_de", lambda *a: [{"numero": 1, "texto": "Convocatoria a asamblea"}])
+    assert not evaluar.es_acierto(seccion, esperado, "c")
+
+    # si la clave está en el título o el resumen no hace falta leer las páginas
+    def no_llamar(*a):
+        raise AssertionError("no debía leer páginas")
+
+    monkeypatch.setattr(evaluar, "paginas_de", no_llamar)
+    assert evaluar.es_acierto({**seccion, "resumen": "Carta documento a la 5C."}, esperado, "c")
+
+
+@pytest.mark.parametrize(("pregunta", "esperado"), [
+    ("¿Cuánto se pagó de seguro en las expensas de julio de 2026?", (7, 2026)),
+    ("¿Cuánto se gastó en sueldos en la liquidación de febrero?", (2, None)),
+    ("¿Cuál fue el rubro más caro en abril 2026?", (4, 2026)),
+    ("Gastos de setiembre del 2025", (9, 2025)),
+    ("¿Cuánto cobra la fumigación por mes?", None),
+    ("¿Qué se pagó entre marzo y abril?", None),  # dos meses: no se elige
+    ("¿Se puede fumar en el hall?", None),
+])
+def test_mes_nombrado(pregunta, esperado):
+    assert buscador.mes_nombrado(pregunta) == esperado
+
+
+def test_periodo_elegido_con_y_sin_anio():
+    periodos = ["2025-07", "2026-06", "2026-07", "julio"]  # «julio» no está normalizado: no cuenta
+    assert buscador.periodo_elegido(periodos, 7, 2026) == "2026-07"
+    assert buscador.periodo_elegido(periodos, 7, 2025) == "2025-07"
+    assert buscador.periodo_elegido(periodos, 7, None) == "2026-07"  # sin año, el más reciente
+    assert buscador.periodo_elegido(periodos, 7, 2024) is None
+    assert buscador.periodo_elegido(periodos, 3, None) is None
+
+
+def test_priorizar_periodo_descarta_las_liquidaciones_de_otro_mes():
+    def r(i, doc):
+        return {"seccion_id": i, "documento_id": doc}
+
+    generales = [r(1, "liq-junio"), r(2, "acta"), r(3, "liq-julio")]
+    del_periodo = [r(3, "liq-julio"), r(4, "liq-julio")]
+    salida = buscador.priorizar_periodo(generales, del_periodo, {"liq-junio", "liq-julio"}, 3)
+    assert [x["seccion_id"] for x in salida] == [3, 4, 2]
+
+
+@pytest.mark.skipif(not _hay_postgres(), reason="sin Postgres")
+@pytest.mark.parametrize("metodo", ["tsvector", "palabras"])
+def test_la_busqueda_prioriza_la_liquidacion_del_mes_nombrado(metodo):
+    """La liquidación de julio es el PDF de agosto: el período sale de `liquidaciones`, no del archivo."""
+    from consorcio.almacen import postgres
+    from consorcio.ingesta import esquemas
+
+    cid = "prueba-periodo"
+    postgres.crear_tablas()
+    postgres.asegurar_consorcio(cid, "Prueba de períodos")
+
+    def guardar(archivo, tipo, titulo, resumen, periodo=None):
+        postgres.guardar_documento(
+            documento_id=f"{cid}:{archivo}", nombre_archivo=archivo, ruta=archivo,
+            clasificacion={"metodo": "texto", "confianza": 1, "total_paginas": 1},
+            paginas=[{"numero": 1, "texto": resumen, "metodo": "texto", "confianza": 100}],
+            doc=esquemas.DocumentoExtraido(
+                metadatos=esquemas.MetadatosDocumento(tipo_documento=tipo, titulo=titulo, resumen=resumen),
+                secciones=[esquemas.Seccion(titulo=titulo, tema="expensas", resumen=resumen, pagina_inicio=1, pagina_fin=1)]),
+            costo={}, llamadas=[], segundos_total=0.1, consorcio_id=cid,
+            liquidacion={"periodo": periodo} if periodo else None,
+        )
+
+    guardar("2026-07-07-junio.pdf", "liquidacion_expensas", "Expensas 2026-06 · rubro 8 SEGUROS",
+            "Seguros del período 2026-06: póliza integral del edificio, Federación Patronal Seguros.", "2026-06")
+    guardar("2026-08-09-julio.pdf", "liquidacion_expensas", "Expensas 2026-07 · rubro 8 SEGUROS",
+            "Seguros del período 2026-07: póliza integral, Federación Patronal.", "2026-07")
+    guardar("acta-abril.pdf", "acta_asamblea", "Asamblea de abril: renovación de la póliza de seguro",
+            "La asamblea aprobó renovar el seguro integral del edificio.")
+
+    def archivos(pregunta):
+        return [r["nombre_archivo"] for r in buscador.buscar_secciones(pregunta, 3, metodo, consorcio_id=cid)]
+
+    for pregunta in ("¿Cuánto se pagó de seguro en las expensas de julio de 2026?", "¿Cuánto se pagó de seguro en julio?"):
+        res = archivos(pregunta)
+        assert res[0] == "2026-08-09-julio.pdf" and "2026-07-07-junio.pdf" not in res
+    assert archivos("¿Cuánto se pagó de seguro en junio?")[0] == "2026-07-07-junio.pdf"
+    # sin mes, o con un mes sin liquidación cargada, la búsqueda es la de siempre
+    buscar = buscador._buscar_tsvector if metodo == "tsvector" else buscador._buscar_palabras
+    for pregunta in ("¿Cuánto se pagó de seguro?", "¿Cuánto se pagó de seguro en marzo?"):
+        assert archivos(pregunta) == [r["nombre_archivo"] for r in buscar(pregunta, 3, cid)]
+    # si la búsqueda normal no trae ninguna liquidación, el mes nombrado no cambia nada
+    assert archivos("¿Qué aprobó la asamblea de junio?") == ["acta-abril.pdf"]
+
+
+def test_retrieval_informa_criterio_estricto_y_por_pagina(monkeypatch):
+    """Dos rubros en la misma página de la liquidación: por página, el de gastos bancarios ya cuenta porque la
+    página nombra «mantenimiento»; estricto, solo cuenta el rubro de mantenimiento, que está segundo."""
+    from consorcio.consulta import evaluar
+
+    pagina = {"numero": 7, "texto": "4 MANTENIMIENTO DE PARTES COMUNES 5.758.813,61 · 6 GASTOS BANCARIOS 98.000"}
+
+    def seccion(i, titulo, resumen):
+        return {"seccion_id": i, "documento_id": "c:abril", "nombre_archivo": "2026-05-08-210305-MERCEDES_274.pdf",
+                "titulo": titulo, "resumen": resumen, "pagina_inicio": 7, "pagina_fin": 7}
+
+    secciones = [seccion(1, "Expensas 2026-04 · rubro 6 GASTOS BANCARIOS", "Comisiones bancarias del período."),
+                 seccion(2, "Expensas 2026-04 · rubro 4 MANTENIMIENTO DE PARTES COMUNES", "Ascensores y bombas.")]
+    monkeypatch.setattr(evaluar, "buscar_secciones", lambda *a: secciones)
+    monkeypatch.setattr(evaluar, "paginas_de", lambda *a: [pagina])
+    preguntas = [
+        {"id": "36", "pregunta": "¿rubro más caro de abril?", "documento": "2026-05-08", "seccion_clave": "mantenimiento"},
+        {"id": "90", "pregunta": "¿gastos bancarios?", "documento": "2026-05-08", "seccion_clave": "98 000"},  # solo en la página
+        {"id": "91", "pregunta": "¿y el seguro?", "documento": "2026-05-08", "seccion_clave": "seguros"},  # en ningún lado
+    ]
+
+    res = evaluar.evaluar_retrieval(preguntas, k=3, consorcio_id="c")
+
+    t = res["por_metodo"]["tsvector"]
+    assert t["n"] == 3
+    assert t["estricta"] == {"recall_at_k": 0.333, "mrr": 0.167, "aciertos": 1}
+    assert t["por_pagina"] == {"recall_at_k": 0.667, "mrr": 0.667, "aciertos": 2}
+    rangos = {d["id"]: (d["rango_estricta"], d["rango_por_pagina"]) for d in res["detalle"] if d["metodo"] == "tsvector"}
+    assert rangos == {"36": (2, 1), "90": (None, 1), "91": (None, None)}
+    tabla = evaluar.tabla_retrieval(res)
+    assert "tsvector   estricta      0.333  0.167 1/3" in tabla and "por_pagina" in tabla
+
+
+def _estado_para_redactar() -> dict:
+    from consorcio.llm import Contador
+
+    cita = {"fuente": 1, "pagina": 2, "cita": "2) Presidente de asamblea, Horacio Betti", "documento": "Acta",
+            "titulo": "Orden del día", "fecha_documento": "2026-04-29"}
+    return {"pregunta": "¿Quién presidió la asamblea?", "citas": [cita], "_contador": Contador(consorcio_id="c"),
+            "resultados": [{"documento": "Acta", "titulo": "Orden del día"}], "_paginas_por_fuente": {1: []},
+            "validar_respuesta": False}
+
+
+@pytest.mark.parametrize(("alcanza", "derivada", "motivo"), [
+    (True, False, "citas encontradas en el texto original"),
+    (False, True, "las citas no alcanzan para responder"),
+    (None, True, "el modelo no indicó si las citas alcanzan para responder"),  # lo omitió: lado seguro
+])
+def test_redactar_deriva_si_las_citas_no_alcanzan(monkeypatch, alcanza, derivada, motivo):
+    from consorcio.consulta.esquemas import RespuestaRedactada
+
+    texto = "Horacio Betti." if alcanza else "Las citas no indican quién presidió."
+    monkeypatch.setattr(grafo_consulta, "invocar_estructurado",
+                        lambda *a, **k: RespuestaRedactada(respuesta=texto, alcanza=alcanza))
+    final = grafo_consulta.nodo_redactar(_estado_para_redactar())
+    assert (final["derivada"], final["motivo"]) == (derivada, motivo)
+    assert final["respuesta"]["respuesta"] == texto  # la descartada queda para revisarla
+    assert (final["fuente"] is None) == derivada
+
+
+def test_csv_de_correccion_humana(tmp_path):
+    from consorcio.consulta import evaluar
+
+    preguntas = tmp_path / "preguntas.csv"
+    preguntas.write_text(
+        "id,particion,pregunta,documento,seccion_clave,debe_derivar,respuesta_esperada\n"
+        "41,dev,¿Quién presidió?,ACTA,presidente,no,Horacio Betti\n"
+        "44,dev,¿Y la basura?,,,si,Debe derivar\n", encoding="utf-8")
+    salida = {"particion": "dev", "generacion": {"detalle": [
+        {"id": "41", "pregunta": "¿Quién presidió?", "derivada": False, "motivo": "ok", "respuesta": "Horacio Betti.",
+         "fuente_citada": "ACTA.pdf · Orden del día, pág. 1"},
+        {"id": "44", "pregunta": "¿Y la basura?", "derivada": True, "motivo": "las citas no alcanzan para responder",
+         "respuesta": "Las citas no indican el horario.", "fuente_citada": ""},
+    ]}}
+
+    ruta = evaluar.guardar_correccion(salida, str(preguntas), carpeta=tmp_path / "correcciones")
+
+    assert ruta.name.endswith("-dev.csv") and ruta.read_bytes().startswith(b"\xef\xbb\xbf")  # BOM para Excel
+    with open(ruta, encoding="utf-8-sig", newline="") as f:
+        filas = list(csv.DictReader(f))
+    assert list(filas[0]) == ["id", "pregunta", "respuesta_esperada", "respuesta_del_sistema", "derivo",
+                              "fuente_citada", "veredicto"]
+    assert filas[0] == {"id": "41", "pregunta": "¿Quién presidió?", "respuesta_esperada": "Horacio Betti",
+                             "respuesta_del_sistema": "Horacio Betti.", "derivo": "no",
+                             "fuente_citada": "ACTA.pdf · Orden del día, pág. 1", "veredicto": ""}
+    assert filas[1]["derivo"] == "si" and filas[1]["veredicto"] == ""
+    assert filas[1]["respuesta_del_sistema"] == ("(derivada: las citas no alcanzan para responder; "
+                                                 "texto descartado: Las citas no indican el horario.)")
+    assert evaluar.guardar_correccion({"particion": "dev"}, str(preguntas)) is None  # sin modelo, no hay CSV
+
+
+# Respuestas de la corrida de dev con modelo del 29/11 que el control de palabras derivaba siendo correctas.
+# Las fuentes son extractos de las secciones recuperadas: cabeceras y los renglones que retoma la respuesta.
+_FRENADAS_POR_ENLACE = {
+    "17": ("¿Cuánto se gastó en sueldos en la liquidación de febrero de 2026?",
+           "En la liquidación de expensas de febrero de 2026 figura un total de sueldos de $3,568,001.00, que equivale "
+           "al 19.42%. La cita corresponde al rubro 1 SUELDOS de la liquidación.",
+           "Total sueldos 19.42% $3,568,001.00",
+           "Liquidación de expensas febrero 2026 – Mercedes 274 2026-03-12-150356-MERCEDES_274.pdf "
+           "Expensas 2026-02 · rubro 1 SUELDOS expensas"),
+    "41": ("¿Quién presidió la asamblea de abril de 2026?",
+           "Según el orden del día de la asamblea ordinaria del 29/04/2026, el presidente de la asamblea fue Horacio "
+           "Betti, que también figura como secretario de actos. La cita corresponde a la lista de temas de la "
+           "convocatoria, así que no confirma que la asamblea haya tenido lugar tal como se planificó.",
+           "2) Presidente de asamblea, Horacio Betti: presidente y secretario de actos.",
+           "Acta de asamblea ordinaria 29/04/2026 – Mercedes 274 Asamblea ordinaria 29/04/2026: orden del día "
+           "Convocatoria a asamblea ordinaria. El acto tendrá lugar el día lunes 5 de mayo de 2025. "
+           "Se informa la lista de trabajos."),
+    "42": ("¿Qué se les exigió a los encargados sobre la ropa de trabajo?",
+           "El acta de asamblea ordinaria del 29/04/2026 incluye, dentro de las instrucciones a encargados, el punto "
+           "\"Uso de la ropa y zapatos obligatorios\". Las citas no detallan qué ropa ni qué calzado exactamente "
+           "debían usar.",
+           "1) Uso de la ropa y zapatos obligatorios",
+           "Acta de asamblea ordinaria 29/04/2026 – Mercedes 274 Instrucciones a encargados encargados "
+           "6) Se pone a consideración el punto de los encargados."),
+}
+
+
+@pytest.mark.parametrize("id_", sorted(_FRENADAS_POR_ENLACE))
+def test_el_control_de_palabras_no_frena_por_palabras_de_enlace(id_):
+    pregunta, respuesta, cita, fuentes = _FRENADAS_POR_ENLACE[id_]
+    assert verificar_respuesta(respuesta, cita, f"{cita} {fuentes}", pregunta) == (
+        True, "cita encontrada y respuesta respaldada por las fuentes")
+
+
+@pytest.mark.parametrize(("id_", "invento"), [
+    ("41", " Después renunció y lo reemplazó Marta Gómez, elegida por los consejeros."),
+    ("42", " Además se les prohibió atender a proveedores con bermudas, gorras y ojotas."),
+])
+def test_el_control_de_palabras_sigue_frenando_lo_inventado(id_, invento):
+    pregunta, respuesta, cita, fuentes = _FRENADAS_POR_ENLACE[id_]
+    ok, motivo = verificar_respuesta(respuesta + invento, cita, f"{cita} {fuentes}", pregunta)
+    assert not ok and motivo == "respuesta sin respaldo: habla de cosas que no están en las fuentes"
+
+
+def test_palabras_de_contenido_saca_enlaces_auxiliares_y_adverbios():
+    texto = "La cita corresponde al rubro y figura el monto; no confirma que haya tenido lugar, exactamente."
+    assert buscador.palabras_de_contenido(texto) == ["rubro", "monto", "lugar"]
+
+
+@pytest.mark.parametrize(("argentino", "anglosajon"), [
+    ("408.523,62", "408,523.62"), ("75.156,00", "75,156.00"), ("3.568.001,00", "3,568,001.00"),
+    ("1.500.000", "1,500,000"), ("19,42", "19.42"), ("1.500,5", "1,500.5"),
+])
+def test_un_numero_vale_lo_mismo_en_los_dos_formatos(argentino, anglosajon):
+    assert buscador._numeros(argentino) == buscador._numeros(anglosajon)
+    assert all(isinstance(v, Decimal) for v in buscador._numeros(argentino))
+
+
+@pytest.mark.parametrize(("texto", "valor"), [
+    ("408.523,62", "408523.62"), ("408,523.62", "408523.62"), ("1.500", "1500"), ("1,500", "1.5"),
+    ("2,01", "2.01"), ("10.5", "10.5"), ("1500", "1500"),
+])
+def test_valor_segun_la_forma(texto, valor):
+    assert buscador._numeros(texto) == {Decimal(valor)}
+
+
+def test_lo_que_no_esta_agrupado_de_a_tres_no_es_un_numero():
+    assert buscador._numeros("29.04.2026") == {"29.04.2026"}  # fecha con puntos: se compara tal cual
+    assert buscador._numeros("1.50,00") == {"1.50,00"}
+
+
+def test_respuesta_en_formato_argentino_con_cita_de_la_liquidacion():
+    """Pregunta 35 de dev: la liquidación escribe los montos en formato anglosajón y el modelo los pasa al argentino."""
+    cita = "SEGUROS 2.01% $408,523.62 FEDERACIÓN PATRONAL SEGUROS - Deb. Autom. De Serv. 75,156.00 0.37% $ 75,156.00"
+    respuesta = "En julio de 2026 el total de seguros es $408.523,62; un débito de $75.156,00 a Federación Patronal."
+    fuentes = f"{cita} Expensas 2026-07 · rubro 8 SEGUROS: total del rubro y débitos automáticos."
+    assert verificar_respuesta(respuesta, cita, fuentes, "¿Cuánto se pagó de seguro en julio de 2026?")[0]
+    # el monto sigue teniendo que ser el mismo: otro valor, en cualquiera de los dos formatos, deriva
+    for otro in ("$408.523,26", "$408,532.62", "$40.852,36"):
+        ok, motivo = verificar_respuesta(f"El total de seguros es {otro}.", cita, fuentes)
+        assert not ok and motivo == "respuesta sin respaldo: trae montos que no están en la cita"

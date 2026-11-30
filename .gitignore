@@ -39,6 +39,9 @@ datos/procesados/*
 !datos/procesados/LEEME.md
 datos/documentos/contrato edificio cabrera.*
 
+# CSV de corrección humana de evaluar-consultas: traen preguntas y respuestas
+datos/evaluacion/correcciones/
+
 # Documentos personales de cada integrante (no van al repo, que es público)
 Mi_parte_TP_workflow_agentico.docx
 

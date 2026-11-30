@@ -338,7 +338,9 @@ def _exactitud_evaluacion() -> dict:
     try:
         corrida = json.loads(ultimo.read_text(encoding="utf-8"))
         generacion = corrida.get("generacion") or {}
-        valor, n, particion = generacion.get("tasa_correctas"), generacion.get("n"), corrida.get("particion")
+        # `tasa_correctas` es el nombre que tenía hasta el 29/11: lo traen las corridas guardadas antes
+        valor = generacion.get("tasa_fuente_correcta_y_respondida", generacion.get("tasa_correctas"))
+        n, particion = generacion.get("n"), corrida.get("particion")
     except (OSError, ValueError, AttributeError) as e:
         log.warning("no se pudo leer la evaluación %s: %s", ultimo.name, type(e).__name__)
         return sin_corrida

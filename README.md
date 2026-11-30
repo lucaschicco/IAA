@@ -312,7 +312,7 @@ buscar (Postgres tsvector 'spanish', sin modelo) → extraer (≤ 3 citas textua
 - **`redactar`:** una segunda llamada que ve solo la pregunta y las citas verificadas.
 - **`verificar_respuesta`:** la piden el agente y la evaluación.
   - ningún número del texto libre puede faltar en las citas o las fuentes;
-  - hay una cuota de palabras ajenas del 40 %, sin contar las de la pregunta (calibrada con Haiku el 30/11);
+  - hay una cuota de palabras ajenas del 25 %, sin contar las de la pregunta;
   - la página se calcula desde el texto.
 - **`evaluar.py`:** recall@k y calidad de las respuestas contra `datos/evaluacion/preguntas.csv`. Los resultados
   están en `docs/evaluaciones/`.

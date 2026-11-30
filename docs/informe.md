@@ -131,10 +131,15 @@ Conclusión: el umbral es frágil con este modelo.
 
 **Calibración del umbral, después de los tests** (30/11, `docs/evaluaciones/2026-11-30-calibracion-cuota.md`).
 Con 4 corridas de dev se midió la cuota de 44 respuestas de Haiku: 40 fieles y 4 infieles. Con 0,25 se frenaban
-9 de las fieles; con 0,40, 1. Las dos infieles de cuota alta se siguen frenando. El umbral pasó a 0,40. En dev,
-las consultas correctas subieron de 6 a 9 de 13, sin ninguna que empeorara, y el agente no cambió. Uno de los
-aciertos nuevos repite una lectura equivocada de la cita: es el costo de aflojar el control. **Los números de
-test de esta sección y de la 8.2 son con 0,25**, porque test se corre una sola vez.
+9 de las fieles; con 0,40, 1. Las dos infieles de cuota alta se siguen frenando. Se probó 0,40 en dev: las consultas correctas subieron de 6 a 9 de 13, sin ninguna que empeorara, y el agente
+no cambió. Uno de los aciertos nuevos repetía una lectura equivocada de la cita. **No quedó aplicado:** al unir
+`main` se conservó el control de Lucas, que cuenta solo palabras de contenido con el umbral en 0,25, y con ese
+control la calibración hay que repetirla.
+
+**La corrida oficial de test de consultas es la de Lucas** (`docs/evaluaciones/2026-11-29-consultas-test.json`:
+21 preguntas, set ampliado con preguntas escritas sin mirar el sistema, sistema congelado en `dda6b71`, con
+veredictos humanos). Los números de test de esta sección son de una corrida anterior con el set de 13 preguntas
+(`2026-11-29-consultas-test-set-anterior.json`) y quedan como referencia.
 
 ### 8.2 Agente: el router
 
@@ -265,9 +270,10 @@ No hace: asesoramiento legal, pagos ni cobranzas.
   favorece las secciones largas de las actas sobre el artículo puntual. En test recupera la sección correcta
   en 6 de 12 preguntas, y es lo que más limita las respuestas.
 - **Control de palabras ajenas.** El umbral del 25 % se fijó sin un modelo real, y con Haiku derivaba
-  respuestas correctas (en el test del agente, las 3 preguntas de reglamento). Se calibró en dev y pasó a 40 %.
-  Igual es un filtro burdo: no detecta un error de contenido escrito con palabras de la fuente, y con 40 % pasan
-  algunas lecturas equivocadas.
+  respuestas correctas (en el test del agente, las 3 preguntas de reglamento). Desde el 29/11 cuenta solo
+  palabras de contenido. La calibración del 30/11, hecha con el control anterior, sugería 0,40: falta repetirla
+  con el control actual. Igual es un filtro burdo: no detecta un error de contenido escrito con palabras de la
+  fuente.
 - **Escaneos.** El OCR corta palabras con guiones al final de la línea, y eso deja citas incompletas.
 - **Medidor.** La sección esperada se busca en el resumen que escribe el modelo de la ingesta. Con otro
   modelo, una respuesta correcta puede no contar.

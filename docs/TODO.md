@@ -133,7 +133,7 @@ descripción de cada caso va acá.
 - [x] **P1. Evaluación de consultas en test** con un modelo real: corrida única con Haiku 5.5 el 29/11, sobre
   Mercedes 274 ingerido con Gemini (`docs/evaluaciones/2026-11-29-consultas-test.md`). Recall@3 0,50 contra
   0,58 del baseline y 3 de 13 correctas según el medidor. Informe §8.1.
-- [x] **P1. Calibrar la cuota de palabras ajenas (25 %) con Haiku.** Hecho el 30/11: pasó a 40 % (`2026-11-30-calibracion-cuota.md`). Deriva respuestas correctas por un par de
+- [ ] **P1. Calibrar la cuota de palabras ajenas (25 %) con Haiku.** Medida el 30/11 con el control anterior: sugería 0,40, no aplicado (`2026-11-30-calibracion-cuota.md`). Hay que repetirla con el control de palabras de contenido que quedó en `main`.
   palabras (test del agente: 3 de 3 en reglamento). La regla 0.3.1 de `redactar` se probó y se revirtió
   (`2026-11-29-diagnostico-consultas-dev.md`). Hacen falta varias corridas de dev con y sin el cambio. Es un
   umbral con historia: lo decide Jess.
