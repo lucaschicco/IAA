@@ -52,6 +52,10 @@ CONFIGS: dict[str, dict] = {
     "qwen3-1.7b": {"proveedor": "ollama", "modelo": "hf.co/unsloth/Qwen3-1.7B-GGUF:Q4_K_M", "parametros_b": 1.7, "think": False},
     # El LoRA del router (experimentos/lora-router), exportado a Q4_K_M y creado en Ollama con ese nombre
     "qwen3-1.7b-lora": {"proveedor": "ollama", "modelo": "qwen3-1.7b-lora-router", "parametros_b": 1.7, "think": False},
+    # Cuantizaciones del mismo adaptador y el base por el mismo camino (experimentos/lora-router/papers/cuantizar.sh)
+    "qwen3-1.7b-lora-imat": {"proveedor": "ollama", "modelo": "qwen3-1.7b-lora-router-imat", "parametros_b": 1.7, "think": False},
+    "qwen3-1.7b-lora-q8": {"proveedor": "ollama", "modelo": "qwen3-1.7b-lora-router-q8", "parametros_b": 1.7, "think": False},
+    "qwen3-1.7b-propio": {"proveedor": "ollama", "modelo": "qwen3-1.7b-base-propio", "parametros_b": 1.7, "think": False},
     "qwen3-0.6b": {"proveedor": "ollama", "modelo": "hf.co/unsloth/Qwen3-0.6B-GGUF:Q4_K_M", "parametros_b": 0.6, "think": False},
     "lfm2-700m": {"proveedor": "ollama", "modelo": "hf.co/LiquidAI/LFM2-700M-GGUF:Q4_K_M", "parametros_b": 0.7, "think": None},
     "lfm2-350m": {"proveedor": "ollama", "modelo": "hf.co/LiquidAI/LFM2-350M-GGUF:Q4_K_M", "parametros_b": 0.35, "think": None},
@@ -87,6 +91,12 @@ def _ollama_texto(cfg: dict, forzada: bool):
             cuerpo["think"] = cfg["think"]
         if forzada and _esquema.get() is not None:
             cuerpo["format"] = _esquema.get().model_json_schema()
+            if UNIDAD_MAX and "unidad" in cuerpo["format"]["properties"]:
+                # Acota unidad en la gramática, no en pydantic. Ollama 0.40 ignora pattern siempre y maxLength dentro
+                # de anyOf (papers/gramatica.py): va como tipo lista, sin anyOf
+                cuerpo["format"]["properties"]["unidad"] = {"type": ["string", "null"], "maxLength": UNIDAD_MAX, "default": None}
+        if LOGPROBS:
+            cuerpo |= {"logprobs": True, "top_logprobs": 5}
         t0 = time.perf_counter()
         pedido = urllib.request.Request(f"{OLLAMA}/api/chat", json.dumps(cuerpo).encode(),
                                         {"Content-Type": "application/json"})
@@ -109,10 +119,28 @@ def _ollama_texto(cfg: dict, forzada: bool):
             "tokens_por_segundo": round(resp["eval_count"] / (resp["eval_duration"] / 1e9), 1)
             if resp.get("eval_duration") else None,
             "razonamiento_chars": len(resp["message"].get("thinking") or ""),
-        })
+        } | ({"senales_intencion": _senales(resp.get("logprobs") or [])} if LOGPROBS else {}))
         return resp["message"].get("content") or ""
 
     llm.invocar_texto = invocar_texto
+
+
+UNIDAD_MAX = int(os.environ.get("BENCH_UNIDAD_MAX", "0"))  # 0: el schema de producción tal cual
+LOGPROBS = os.environ.get("BENCH_LOGPROBS") == "1"
+
+
+def _senales(logprobs: list[dict]) -> dict | None:
+    """Confianza, margen y entropía (sobre el top 5) del primer token del valor de `intencion`."""
+    import math
+
+    texto = ""
+    for t in logprobs:
+        if texto.replace(" ", "").endswith('"intencion":"'):
+            p = [math.exp(x["logprob"]) for x in t["top_logprobs"]]
+            return {"token": t["token"], "confianza": round(p[0], 4), "margen": round(p[0] - (p[1] if len(p) > 1 else 0), 4),
+                    "entropia": round(-sum(x * math.log(x) for x in p if x > 0), 4)}
+        texto += t["token"]
+    return None
 
 
 def _guardar_entrada(nodo: str, usuario: str, salida) -> None:
@@ -308,18 +336,20 @@ def main() -> int:
 
     t0 = time.perf_counter()
     res = correr_consulta(args.particion, args.limite) if args.tarea == "consulta" else correr_router(args.particion)
-    variante = args.variante + ("-reranker" if args.extraer == "reranker" else "") + ("-hibrido" if TAU_HIBRIDO is not None else "")
+    variante = (args.variante + ("-reranker" if args.extraer == "reranker" else "") + ("-hibrido" if TAU_HIBRIDO is not None else "")
+                + (f"-unidad{UNIDAD_MAX}" if UNIDAD_MAX else ""))
     salida = {
         "config": args.config, "modelo": cfg["modelo"], "parametros_b": cfg["parametros_b"],
         "variante": variante, "tarea": args.tarea, "particion": args.particion,
         "fecha": datetime.now(UTC).isoformat(timespec="seconds"), "segundos_corrida": round(time.perf_counter() - t0, 1),
         "extraer": args.extraer, "umbral_reranker": float(os.environ.get("BENCH_UMBRAL", "0")) if args.extraer == "reranker" else None,
         "max_tokens": MAX_TOKENS, "hilos": HILOS, "num_ctx": NUM_CTX, "think": cfg.get("think"),
-        "tau_hibrido": TAU_HIBRIDO, "decide_e5": len(DECIDE_E5) if TAU_HIBRIDO is not None else None,
+        "unidad_max": UNIDAD_MAX or None, "logprobs": LOGPROBS, "tau_hibrido": TAU_HIBRIDO, "decide_e5": len(DECIDE_E5) if TAU_HIBRIDO is not None else None,
         "hardware": (hardware := _hardware(cfg)), "resultado": res, "llamadas": LLAMADAS,
     }
     # Lo medido en GPU va aparte: sirve para la calidad, no para la latencia de la VM
     destino = SALIDA / "humo" if args.limite else SALIDA / "gpu" if hardware == "gpu" else SALIDA
+    destino = destino / "senales" if LOGPROBS else destino  # misma configuración, con logprobs: no pisa la corrida original
     destino.mkdir(parents=True, exist_ok=True)
     ruta = destino / f"{args.config}-{variante}-{args.tarea}-{args.particion}.json"
     ruta.write_text(json.dumps(salida, ensure_ascii=False, indent=1, default=str), encoding="utf-8")

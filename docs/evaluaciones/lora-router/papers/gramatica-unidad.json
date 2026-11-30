@@ -1,0 +1,165 @@
+{
+ "modelo": "qwen3-1.7b-lora-router",
+ "filas": [
+  {
+   "variante": "produccion",
+   "caso": "control",
+   "unidad": "\"5-D-123456789012345678901234567890 (cochera)\"",
+   "cumple_pattern": false,
+   "largo": 44,
+   "json_cierra": true
+  },
+  {
+   "variante": "produccion",
+   "caso": "r1",
+   "unidad": "\"5-D-123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678",
+   "cumple_pattern": false,
+   "largo": 262,
+   "json_cierra": false
+  },
+  {
+   "variante": "produccion",
+   "caso": "r2",
+   "unidad": "\"2-A (20.0 %) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) -",
+   "cumple_pattern": false,
+   "largo": 294,
+   "json_cierra": false
+  },
+  {
+   "variante": "produccion",
+   "caso": "r37",
+   "unidad": "\"5-D (Cochera 16) o 5-D (Cochera 16) con propietario o con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 1",
+   "cumple_pattern": false,
+   "largo": 662,
+   "json_cierra": false
+  },
+  {
+   "variante": "maxlength",
+   "caso": "control",
+   "unidad": "\"5-D-123456789012345678901234567890 (cochera)\"",
+   "cumple_pattern": false,
+   "largo": 44,
+   "json_cierra": true
+  },
+  {
+   "variante": "maxlength",
+   "caso": "r1",
+   "unidad": "\"5-D-123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678",
+   "cumple_pattern": false,
+   "largo": 262,
+   "json_cierra": false
+  },
+  {
+   "variante": "maxlength",
+   "caso": "r2",
+   "unidad": "\"2-A (20.0 %) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) - 2026-08 (2026-08) -",
+   "cumple_pattern": false,
+   "largo": 294,
+   "json_cierra": false
+  },
+  {
+   "variante": "maxlength",
+   "caso": "r37",
+   "unidad": "\"5-D (Cochera 16) o 5-D (Cochera 16) con propietario o con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 16) con propietario sin unidad, o 5-D (Cochera 1",
+   "cumple_pattern": false,
+   "largo": 662,
+   "json_cierra": false
+  },
+  {
+   "variante": "maxlength_sin_anyof",
+   "caso": "control",
+   "unidad": "\"5-D-12345678\"",
+   "cumple_pattern": false,
+   "largo": 12,
+   "json_cierra": true
+  },
+  {
+   "variante": "maxlength_sin_anyof",
+   "caso": "r1",
+   "unidad": "\"5-D-12345678\"",
+   "cumple_pattern": false,
+   "largo": 12,
+   "json_cierra": true
+  },
+  {
+   "variante": "maxlength_sin_anyof",
+   "caso": "r2",
+   "unidad": "\"2-A (20.0 %)\"",
+   "cumple_pattern": false,
+   "largo": 12,
+   "json_cierra": true
+  },
+  {
+   "variante": "maxlength_sin_anyof",
+   "caso": "r37",
+   "unidad": "\"5-D (Cochera\"",
+   "cumple_pattern": false,
+   "largo": 12,
+   "json_cierra": true
+  },
+  {
+   "variante": "maxlength_tipo_lista",
+   "caso": "control",
+   "unidad": "\"5-D-12345678\"",
+   "cumple_pattern": false,
+   "largo": 12,
+   "json_cierra": true
+  },
+  {
+   "variante": "maxlength_tipo_lista",
+   "caso": "r1",
+   "unidad": "\"5-D-12345678\"",
+   "cumple_pattern": false,
+   "largo": 12,
+   "json_cierra": true
+  },
+  {
+   "variante": "maxlength_tipo_lista",
+   "caso": "r2",
+   "unidad": "\"2-A (20.0 %)\"",
+   "cumple_pattern": false,
+   "largo": 12,
+   "json_cierra": true
+  },
+  {
+   "variante": "maxlength_tipo_lista",
+   "caso": "r37",
+   "unidad": "\"5-D (Cochera\"",
+   "cumple_pattern": false,
+   "largo": 12,
+   "json_cierra": true
+  },
+  {
+   "variante": "enum",
+   "caso": "control",
+   "unidad": "\"5-D\"",
+   "cumple_pattern": true,
+   "largo": 3,
+   "json_cierra": true
+  },
+  {
+   "variante": "enum",
+   "caso": "r1",
+   "unidad": "\"5-D\"",
+   "cumple_pattern": true,
+   "largo": 3,
+   "json_cierra": true
+  },
+  {
+   "variante": "enum",
+   "caso": "r2",
+   "unidad": "\"2-A\"",
+   "cumple_pattern": true,
+   "largo": 3,
+   "json_cierra": true
+  },
+  {
+   "variante": "enum",
+   "caso": "r37",
+   "unidad": "\"5-D\"",
+   "cumple_pattern": true,
+   "largo": 3,
+   "json_cierra": true
+  }
+ ]
+}
