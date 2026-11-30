@@ -245,7 +245,15 @@ corridas con Haiku costaron lo mismo, 0,0066 USD cada una.
   reglamento escaneado de 60 páginas, otro de cocheras, 4 actas, 2 convocatorias y una liquidación, que dan 89
   secciones. La ingesta se paga una vez por documento.
 
-Falta: la comparación con el tiempo de una persona.
+**Comparación con el tiempo de una persona: no se hizo.** No hay datos de cuánto tarda hoy la administración
+en responder una consulta o en registrar un reclamo, y no se estimaron sin medirlos. Se puede medir así:
+
+- **Del lado del sistema** ya está todo registrado: la demora de cada mensaje (`turnos`) y, para lo que pasa por
+  la bandeja, cuándo se creó la solicitud y cuándo la decidió la administración (`solicitudes`).
+- **Del lado manual** haría falta una muestra: que la administración registre durante algunas semanas cuándo
+  llega cada consulta y cuándo la responde, o cuánto tiempo le dedica.
+
+Con las dos cosas se puede comparar el tiempo de respuesta y el tiempo de trabajo de la administración.
 
 ## 10. Alcance y límites
 
