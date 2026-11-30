@@ -129,6 +129,13 @@ correctas cuando el modelo agrega comentarios sobre las citas. Una regla nueva e
 3 respuestas, pero otras 2 que estaban bien pasaron a derivar con casi la misma redacción. Se revirtió.
 Conclusión: el umbral es frágil con este modelo.
 
+**Calibración del umbral, después de los tests** (30/11, `docs/evaluaciones/2026-11-30-calibracion-cuota.md`).
+Con 4 corridas de dev se midió la cuota de 44 respuestas de Haiku: 40 fieles y 4 infieles. Con 0,25 se frenaban
+9 de las fieles; con 0,40, 1. Las dos infieles de cuota alta se siguen frenando. El umbral pasó a 0,40. En dev,
+las consultas correctas subieron de 6 a 9 de 13, sin ninguna que empeorara, y el agente no cambió. Uno de los
+aciertos nuevos repite una lectura equivocada de la cita: es el costo de aflojar el control. **Los números de
+test de esta sección y de la 8.2 son con 0,25**, porque test se corre una sola vez.
+
 ### 8.2 Agente: el router
 
 Detalle en `docs/evaluaciones/2026-11-21-plan-agente.md` (plan, fijado antes de correr),
@@ -249,8 +256,10 @@ No hace: asesoramiento legal, pagos ni cobranzas.
 - **Búsqueda por palabras.** No relaciona sinónimos ("perro" no encuentra "animales"), y `ts_rank_cd`
   favorece las secciones largas de las actas sobre el artículo puntual. En test recupera la sección correcta
   en 6 de 12 preguntas, y es lo que más limita las respuestas.
-- **Control de palabras ajenas.** El umbral del 25 % se fijó sin un modelo real. Con Haiku deriva respuestas
-  correctas por un par de palabras de redacción: en el test del agente, las 3 preguntas de reglamento.
+- **Control de palabras ajenas.** El umbral del 25 % se fijó sin un modelo real, y con Haiku derivaba
+  respuestas correctas (en el test del agente, las 3 preguntas de reglamento). Se calibró en dev y pasó a 40 %.
+  Igual es un filtro burdo: no detecta un error de contenido escrito con palabras de la fuente, y con 40 % pasan
+  algunas lecturas equivocadas.
 - **Escaneos.** El OCR corta palabras con guiones al final de la línea, y eso deja citas incompletas.
 - **Medidor.** La sección esperada se busca en el resumen que escribe el modelo de la ingesta. Con otro
   modelo, una respuesta correcta puede no contar.
@@ -262,6 +271,6 @@ No hace: asesoramiento legal, pagos ni cobranzas.
 **Próximos pasos**, en orden:
 
 1. Búsqueda con embeddings, o al menos con pesos por título, medida con `evaluar-consultas` en dev.
-2. Calibrar la cuota de palabras ajenas con Haiku, con varias corridas de dev, antes de cambiarla.
+2. Un control de contenido más fino que la cuota de palabras, por ejemplo que un modelo verifique que la respuesta se sigue de la cita.
 3. Unir las palabras partidas por guion al guardar el texto de los escaneos.
 4. Que la consulta derive cuando lo que se pide es un dato personal, aunque encuentre algo relacionado.
