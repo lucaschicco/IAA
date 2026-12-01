@@ -15,7 +15,7 @@ RAIZ_REPO = Path(__file__).resolve().parents[2]
 # Modelo por defecto de cada proveedor cuando LLM_MODEL está vacío.
 MODELOS_POR_DEFECTO = {
     "google_genai": "gemini-2.5-flash",
-    "anthropic": "claude-opus-5-5",
+    "anthropic": "claude-haiku-5-5",  # Opus cuesta 40 veces más: una carga de PDF podía comerse el tope
     "openai": "gpt-5",
     # Endpoints compatibles con OpenAI: el modelo se elige con LLM_MODEL según el catálogo de cada uno
     "openrouter": "google/gemini-2.5-flash",
