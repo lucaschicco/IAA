@@ -334,6 +334,30 @@ def _ollama_forzado(contador: Contador, nodo: str, sistema: str, usuario: str, m
     return resp["message"].get("content") or ""
 
 
+def verificar_modelos_locales() -> None:
+    """Frena al arrancar si falta una pieza local de la POC: sin esto, cada pregunta de reglamento se deriva sin aviso.
+    Con CONSULTA_EXTRAER=reranker carga el ONNX (y queda cargado); con redactar en Ollama, pide la lista de modelos."""
+    import urllib.request
+
+    if config.consulta_extraer == "reranker":
+        from .consulta.reranker import _cargar
+
+        try:
+            _cargar()
+        except Exception as e:
+            raise RuntimeError(f"CONSULTA_EXTRAER=reranker y no se pudo cargar el ONNX de {config.reranker_dir}: {e}") from e
+    proveedor, modelo = config.para_nodo("redactar")
+    if proveedor == "ollama":
+        url = config.ollama_base_url.removesuffix("/").removesuffix("/v1") + "/api/tags"
+        try:
+            with urllib.request.urlopen(url, timeout=10) as r:
+                nombres = {m.get("name") for m in json.load(r).get("models", [])}
+        except Exception as e:
+            raise RuntimeError(f"redactar va por Ollama y {url} no responde: {e}") from e
+        if modelo not in nombres:
+            raise RuntimeError(f"Ollama no tiene el modelo {modelo!r}: hacer `ollama pull {modelo}`")
+
+
 def _extraer_json(texto: str) -> str:
     """Tolera un bloque ```json ... ``` o texto alrededor: se queda con el primer objeto {...}."""
     t = texto.strip()

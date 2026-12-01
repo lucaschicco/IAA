@@ -4,7 +4,7 @@ RUN = $(COMPOSE) exec app
 # Base propia de los tests: varios la borran, y solo corren sobre esta (BASES_DESCARTABLES)
 TEST_POSTGRES_URL = postgresql+psycopg://consorcio:consorcio@postgres:5432/consorcio_test
 
-.PHONY: build up down logs shell ingestar preguntar expensas evaluar-consultas evaluar-agente diagnosticar-agente test lint evaluar-ocr psql bot bot-logs bot-down respaldar restaurar consorcios asignar migrar consultas
+.PHONY: build up down logs shell ingestar preguntar calentar expensas evaluar-consultas evaluar-agente diagnosticar-agente test lint evaluar-ocr psql bot bot-logs bot-down respaldar restaurar consorcios asignar migrar consultas
 
 build:        ## Construye la imagen de la app
 	$(COMPOSE) build
@@ -29,6 +29,9 @@ evaluar-ocr:  ## Compara la transcripción de un PDF contra un .md de referencia
 
 preguntar:    ## make preguntar Q="¿Puedo tener dos autos en mi cochera?"
 	$(RUN) consorcio preguntar "$(Q)"
+
+calentar:     ## Antes de la demo: verifica ONNX y Ollama y carga Qwen con una pregunta. make calentar [Q="¿...?"]
+	$(RUN) consorcio calentar $(if $(Q),"$(Q)")
 
 expensas:     ## make expensas QUE=rubros PERIODO=2026-07  (QUE=resumen|rubros|gastos|unidades)
 	$(RUN) consorcio expensas $(or $(QUE),resumen) $(if $(PERIODO),--periodo $(PERIODO)) $(if $(UNIDAD),--unidad "$(UNIDAD)") $(if $(TEXTO),--texto "$(TEXTO)")
