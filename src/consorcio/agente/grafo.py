@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import functools
 import logging
 import time
 import uuid
@@ -184,6 +185,7 @@ def nodo_registrar(estado: EstadoAgente) -> dict:
     return {"turno_id": turno_id, "conversacion_id": conversacion_id, "certeza": valor_certeza}
 
 
+@functools.cache  # se compila una vez por proceso, no en cada turno
 def construir_grafo():
     g = StateGraph(EstadoAgente)
     g.add_node("preparar", nodo_preparar)

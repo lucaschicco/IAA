@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+import functools
 import time
 from typing import Literal, TypedDict
 
@@ -165,6 +166,7 @@ def _cierre(estado: EstadoConsulta) -> dict:
     return {"costo": contador.resumen(), "_costo_usd": contador.costo_total(), "segundos": round(time.perf_counter() - t0, 2)}
 
 
+@functools.cache  # se compila una vez por proceso, no en cada turno
 def construir_grafo():
     g = StateGraph(EstadoConsulta)
     g.add_node("buscar", nodo_buscar)

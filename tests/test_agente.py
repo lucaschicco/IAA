@@ -675,11 +675,19 @@ def test_costo_del_turno_es_none_si_ningun_tramo_tiene_precio(monkeypatch):
     assert turno(r["turno_id"]).costo_usd is None
 
 
+def test_los_grafos_se_compilan_una_vez():
+    """Auditoría #16: antes se compilaban el del agente y el de la consulta en cada turno."""
+    from consorcio.consulta import grafo as grafo_consulta
+
+    assert grafo.construir_grafo() is grafo.construir_grafo()
+    assert grafo_consulta.construir_grafo() is grafo_consulta.construir_grafo()
+
+
 def test_fallo_del_grafo_deja_turno_de_error_y_no_propaga(monkeypatch):
-    def explota(_estado):
+    def explota(*_a, **_k):
         raise RuntimeError("texto interno")
 
-    monkeypatch.setattr(grafo, "nodo_preparar", explota)
+    monkeypatch.setattr(grafo, "Contador", explota)  # el grafo está compilado: falla adentro de `preparar`
     r = atender("hola", yo(), None, "web")
     assert r["resultado"] == "error" and r["mensaje"] == nodos.MENSAJE_ERROR
     assert contar(Turno) == 1 and turno(r["turno_id"]).error == "RuntimeError"
@@ -706,10 +714,10 @@ def test_fallo_al_registrar_deja_un_solo_turno(monkeypatch):
 
 def test_conversacion_ajena_en_un_turno_de_error_no_queda_en_el_turno(monkeypatch):
     """Si el grafo cae, el id recibido no llegó a validarse: no se lo escribe en `turnos`."""
-    def explota(_estado):
+    def explota(*_a, **_k):
         raise RuntimeError("x")
 
-    monkeypatch.setattr(grafo, "nodo_preparar", explota)
+    monkeypatch.setattr(grafo, "Contador", explota)
     r = atender("hola", yo(), uuid.uuid4().hex, "web")
     assert turno(r["turno_id"]).conversacion_id is None
 
