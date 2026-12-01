@@ -136,6 +136,24 @@ def test_pagina_de_cita_sale_del_texto():
     assert pagina_de_cita("texto de la pagina. La cita", paginas, None) is None
 
 
+def test_extraer_liquidacion_con_el_modelo_fake(monkeypatch):
+    """Hueco de `red_seguridad.md`: el modelo no ve el prorrateo ni los sueldos, y la llamada queda contada."""
+    from consorcio import llm
+    from consorcio.ingesta.liquidacion import extraer_liquidacion
+
+    vistos = []
+    monkeypatch.setattr(llm._FakeEstructurado, "_guionado", lambda self, entrada: vistos.append(entrada[-1].content))
+    paginas = [{"numero": 1, "texto": "LIQUIDACION DE EXPENSAS julio 2026"},
+               {"numero": 2, "texto": "ESTADO DE CUENTAS Y PRORRATEO\n" + FILA_PRORRATEO},
+               {"numero": 3, "texto": "DETALLE DE SUELDOS encargado"},
+               {"numero": 4, "texto": "Rubro 2 Limpieza $ 1.000,00"}]
+    contador = llm.Contador()
+    liq = extraer_liquidacion(paginas, contador)
+    assert isinstance(liq, LiquidacionExpensas)
+    assert vistos == ["=== Página 1 ===\nLIQUIDACION DE EXPENSAS julio 2026\n\n=== Página 4 ===\nRubro 2 Limpieza $ 1.000,00"]
+    assert [(c.nodo, c.modelo) for c in contador.llamadas] == [("liquidacion", "fake")]
+
+
 def test_parsear_prorrateo_fila_completa_y_sin_redondeo():
     paginas = [{"numero": 12, "texto": "ESTADO DE CUENTAS Y PRORRATEO\n" + FILA_PRORRATEO + "\n" + FILA_SIN_REDONDEO + "\nTotal $ 1.00 x"}]
     r = parsear_prorrateo(paginas)

@@ -618,6 +618,25 @@ def test_derivacion_se_resuelve_con_respuesta():
     assert "Te llamo hoy" in prop.get("/mis-solicitudes").text
 
 
+def test_resolver_una_derivacion_exige_respuesta_admin_del_consorcio_y_una_sola_vez():
+    """Hueco de `red_seguridad.md`: `bandeja_resolver` tenía un solo test, el del camino feliz."""
+    prop, admin = cliente_como(PROP, PALMERAS), cliente_como(ADMIN, PALMERAS)
+    enviar(prop, "Quiero hablar con una persona")
+    sid = solicitudes()[0].id
+    url = f"/bandeja/{sid}/resolver"
+    assert admin.post(url, data={"respuesta": "", "csrf": admin.csrf}).status_code == 422
+    assert admin.post(url, data={"respuesta": "Te llamo hoy"}).status_code == 403  # sin CSRF
+    assert prop.post(url, data={"respuesta": "x", "csrf": prop.csrf}).status_code in (403, 404)
+    de_robles = cliente_como(MULTI, ROBLES)  # administra Robles, no Palmeras
+    assert de_robles.post(url, data={"respuesta": "x", "csrf": de_robles.csrf}).status_code == 404
+    assert solicitudes()[0].estado == "pendiente"
+    assert admin.post(url, data={"respuesta": "Te llamo hoy", "csrf": admin.csrf}).status_code == 200
+    assert admin.post(url, data={"respuesta": "otra", "csrf": admin.csrf}).status_code == 409
+    enviar(prop, "reclamo: se rompió el portero")
+    reclamo = next(x.id for x in solicitudes() if x.tipo == "reclamo")
+    assert admin.post(f"/bandeja/{reclamo}/resolver", data={"respuesta": "x", "csrf": admin.csrf}).status_code == 404
+
+
 def test_doble_aprobacion_da_409():
     prop, admin = cliente_como(PROP, PALMERAS), cliente_como(ADMIN, PALMERAS)
     enviar(prop, "reclamo: se rompió el portero")
