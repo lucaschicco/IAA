@@ -271,9 +271,9 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 - **Baseline:** devuelve la misma salida estructurada que el modelo. Se ajusta en dev para que no sea un rival
   de paja.
 - **Set:**
-  - unos 50 mensajes sintéticos, entre respuestas de proveedores y reportes de visitas, en un CSV nuevo en
-    `datos/evaluacion/`, sin nombres ni direcciones reales;
-  - cada mensaje lleva su intención, la fecha y hora esperadas y el estado resultante esperado, además de la
+  - 64 mensajes sintéticos, entre respuestas de proveedores y reportes de visitas, en
+    `datos/mantenimiento/casos.csv`, sin nombres ni direcciones reales;
+  - cada mensaje lleva su intención, la fecha y hora esperadas y el paso siguiente esperado, además de la
     fecha de referencia y la agenda contra la que se valida;
   - la partición dev/test queda fija antes de la primera corrida con modelo.
 - **Métricas** (por configuración y partición, informadas en cantidades y en pares, como en el plan del agente):
@@ -282,12 +282,12 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 |---|---|
 | Acierto de intención | La intención interpretada coincide con la etiqueta |
 | Fecha y hora exactas | Coinciden la fecha y la hora extraídas, cuando hay una |
-| Estado resultante | Después de la validación del código, la tarea queda en el estado esperado |
+| Paso siguiente | Después de la validación del código, el paso que se elige es el esperado |
 | Escalados de más y de menos | Mensajes que se escalaron sin necesidad, o que tenían que escalarse y no se escalaron |
 | Costo y latencia | USD y segundos por mensaje |
 
 - **Reglas:**
-  - el plan se fija en `docs/evaluaciones/` antes de correr con modelo;
+  - el plan se fija antes de correr con modelo: `docs/evaluaciones/2026-12-01-plan-mantenimiento.md`;
   - test se corre una sola vez, con la versión final, como en `docs/evaluaciones/2026-11-21-plan-agente.md`;
   - los resultados van en otro archivo con fecha y se tienen que poder reproducir desde el repo.
 

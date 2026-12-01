@@ -10,6 +10,8 @@
                            (con modelo real sobre test, guarda docs/evaluaciones/<fecha>-consultas-test.json para el CRM)
   consorcio evaluar-agente <mensajes_agente.csv> [--particion dev|test] [--router modelo|palabras|ambos] [--test-final]
                            (sobre los datos de sembrar-demo; test pide --test-final; con modelo real guarda el JSON)
+  consorcio evaluar-mantenimiento [--metodo baseline] [--particion dev|test] [--confirmar-test]
+                           (el set de datos/mantenimiento/casos.csv; guarda el JSON en docs/evaluaciones)
   consorcio documentos [--desactivar X | --activar X]   # lista lo que hay en Postgres; X: id o parte del nombre
   consorcio consorcios [--asignar-chat ID --a CONSORCIO] [--crear ID --nombre "..."]   # bases y chats
   consorcio administraciones [--crear "NOMBRE"] [--asignar CONSORCIO --a ID] [--quitar CONSORCIO]   # empresas y sus consorcios
@@ -98,6 +100,11 @@ def main(argv: list[str] | None = None) -> int:
                    help="espera entre mensajes, para no pasar el límite por minuto del proveedor (Gemini gratis: 15)")
     p.add_argument("--sin-detalle", action="store_true")
     _args_modelo(p)
+
+    p = sub.add_parser("evaluar-mantenimiento", help="el set de mensajes de mantenimiento por un método de interpretación")
+    p.add_argument("--metodo", default="baseline")
+    p.add_argument("--particion", choices=["dev", "test"], default="dev")
+    p.add_argument("--confirmar-test", action="store_true", help="necesario para correr test: se corre una vez y a propósito")
 
     p = sub.add_parser("diagnosticar-agente", help="la causa de cada falla de una corrida de evaluar-agente en dev, sin modelo")
     p.add_argument("archivo", nargs="?", help="JSON de la corrida; por defecto la última de dev en docs/evaluaciones")
@@ -235,6 +242,18 @@ def main(argv: list[str] | None = None) -> int:
             for resumen in res["routers"].values():
                 resumen.pop("detalle", None)
         print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "evaluar-mantenimiento":
+        from .mantenimiento import evaluar
+
+        try:
+            res = evaluar.evaluar_mantenimiento(args.metodo, args.particion, args.confirmar_test)
+        except evaluar.EvaluacionNoPermitida as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        print(evaluar.texto_resumen(res))
+        print(f"guardada: {evaluar.guardar_evaluacion(res)}")
         return 0
 
     if args.cmd == "diagnosticar-agente":
