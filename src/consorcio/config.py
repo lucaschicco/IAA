@@ -121,7 +121,7 @@ class Config(BaseSettings):
 
     # Canales
     telegram_bot_token: str = ""
-    # Ids de chat (separados por coma) a los que el bot responde; vacío = a todos (solo para probar)
+    # Ids de chat (separados por coma) a los que el bot responde; vacío = a ninguno
     telegram_chats_permitidos: str = ""
 
     # Salidas

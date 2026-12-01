@@ -11,7 +11,7 @@ Lo que hace con cada mensaje:
 Cada número o grupo tiene su propia base (consorcio): un chat nuevo arranca con cero documentos,
 deriva todo, y "aprende" solo lo que se le sube. Varios números pueden compartir un consorcio con
 `consorcio consorcios --asignar-chat ID --a CONSORCIO`. Además, `TELEGRAM_CHATS_PERMITIDOS` limita
-quién puede hablarle (vacío = cualquiera, solo para probar).
+quién puede hablarle (vacío = nadie).
 
 En grupos, Telegram no entrega los mensajes comunes a un bot con "privacy mode" (el default de
 BotFather): o se desactiva (/setprivacy) o se usan `/preguntar ...` y el PDF se manda como respuesta
@@ -58,13 +58,13 @@ AYUDA = (
 
 
 def chats_permitidos(valor: str | None = None) -> set[int]:
-    """Parsea TELEGRAM_CHATS_PERMITIDOS ("123, -456"); vacío = sin restricción."""
+    """Parsea TELEGRAM_CHATS_PERMITIDOS ("123, -456"); vacío = ningún chat."""
     crudo = config.telegram_chats_permitidos if valor is None else valor
     return {int(x) for x in re.split(r"[,\s]+", crudo.strip()) if x and re.fullmatch(r"-?\d+", x)}
 
 
 def chat_autorizado(chat_id: int, permitidos: set[int]) -> bool:
-    return not permitidos or chat_id in permitidos
+    return chat_id in permitidos  # vacío = nadie: abierto, cualquiera cargaba PDFs y gastaba el tope
 
 
 MENSAJE_FALLA = "No pude completar el pedido. Probá de nuevo en un rato o avisale a la administración."
@@ -170,7 +170,7 @@ def correr_bot() -> int:
     crear_tablas()
     permitidos = chats_permitidos()
     if not permitidos:
-        log.warning("TELEGRAM_CHATS_PERMITIDOS vacío: el bot responde a cualquier chat (solo para probar)")
+        log.warning("TELEGRAM_CHATS_PERMITIDOS vacío: el bot no responde a ningún chat; cada uno ve su id al escribir")
     candado = asyncio.Lock()  # una tool por vez: Ollama gratuito admite un pedido a la vez
     dir_entrada = config.ruta_entrada()
     dir_entrada.mkdir(parents=True, exist_ok=True)
@@ -256,6 +256,6 @@ def correr_bot() -> int:
     app.add_handler(MessageHandler(filters.Document.ALL, documento))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, texto))
     log.info("bot de Telegram escuchando (proveedor %s:%s, chats permitidos: %s)",
-             config.llm_provider, config.modelo, sorted(permitidos) or "todos")
+             config.llm_provider, config.modelo, sorted(permitidos) or "ninguno")
     app.run_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=True)
     return 0
