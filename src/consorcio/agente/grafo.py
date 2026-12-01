@@ -15,11 +15,11 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..almacen.postgres import Conversacion, Mensaje, Turno, crear_tablas, engine
@@ -40,7 +40,19 @@ log = logging.getLogger("consorcio.agente")
 MENSAJE_INVALIDO = "No pude leer tu mensaje: tiene que tener texto y no ser demasiado largo."
 MENSAJE_CONVERSACION_INVALIDA = "Esa conversación no está disponible. Empezá una nueva."
 MENSAJE_TOPE = "Por este mes se alcanzó el límite de uso del asistente. La administración sigue atendiendo por los canales habituales."
+MENSAJE_CUPO = "Mandaste muchos mensajes en la última hora. Probá de nuevo en un rato."
 MAX_CHARS_HISTORIAL = 500
+
+
+def _cupo_excedido(identidad: Identidad) -> bool:
+    """Turnos del usuario en el chat web en la última hora: un vecino o un script en bucle no gasta el tope de todos."""
+    if not config.chat_turnos_por_hora:
+        return False
+    desde = datetime.now(UTC) - timedelta(hours=1)
+    with Session(engine()) as s:
+        n = s.scalar(select(func.count()).select_from(Turno).where(
+            Turno.usuario_id == identidad.usuario_id, Turno.canal == "web", Turno.creado_en > desde))
+    return n >= config.chat_turnos_por_hora
 
 
 def nodo_preparar(estado: EstadoAgente) -> dict:
@@ -53,11 +65,14 @@ def nodo_preparar(estado: EstadoAgente) -> dict:
         return {**base, "resultado": "mensaje_invalido", "respuesta": MENSAJE_INVALIDO}
     try:
         excedido = tope_excedido()
+        cupo = estado["canal"] == "web" and _cupo_excedido(identidad)
     except Exception as e:  # sin saber cuánto se gastó no se gasta más
         log.warning("no se pudo leer el tope de gasto: %s", type(e).__name__)
         return {**base, "resultado": "error", "respuesta": MENSAJE_ERROR, "error": type(e).__name__[:60]}
     if excedido:
         return {**base, "resultado": "tope_excedido", "respuesta": MENSAJE_TOPE}
+    if cupo:
+        return {**base, "resultado": "tope_excedido", "respuesta": MENSAJE_CUPO}
     if conversacion_id:
         base["_historial"] = ultimos_mensajes(conversacion_id, config.memoria_mensajes)
     return base

@@ -87,6 +87,7 @@ class Config(BaseSettings):
     # Agente
     memoria_mensajes: int = 6  # cuántos mensajes de la conversación ve el router
     agente_max_mensaje: int = 2000  # caracteres
+    chat_turnos_por_hora: int = 30  # por usuario, en el chat web; 0 = sin cupo
 
     # Web. Con el selector prendido cualquiera entra como usuario demo: es el modo desarrollo.
     web_selector_usuarios: bool = False

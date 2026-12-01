@@ -540,6 +540,18 @@ def test_tope_ilegible_no_llama_al_modelo(monkeypatch):
     assert r["resultado"] == "error" and turno(r["turno_id"]).error == "RuntimeError"
 
 
+def test_cupo_por_hora_del_chat_web(monkeypatch):
+    """Auditoría #10: al pasarse del cupo no llama al modelo; la CLI y la evaluación no tienen cupo."""
+    router_devuelve(monkeypatch, intencion="derivar")
+    monkeypatch.setattr(config, "chat_turnos_por_hora", 2)
+    assert [atender("hola", yo(), None, "web")["resultado"] for _ in range(2)] == ["derivada", "derivada"]
+    router_prohibido(monkeypatch)
+    r = atender("hola", yo(), None, "web")
+    assert r["resultado"] == "tope_excedido" and r["mensaje"] == grafo.MENSAJE_CUPO
+    router_devuelve(monkeypatch, intencion="derivar")
+    assert atender("hola", yo(), None, "cli")["resultado"] == "derivada"
+
+
 # ------------------------------------------------------------------ memoria
 
 
