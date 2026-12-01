@@ -80,3 +80,39 @@ def test_redactar_con_ollama_exige_que_responda_y_tenga_el_modelo(monkeypatch):
     monkeypatch.setattr(urllib.request, "urlopen", caido)
     with pytest.raises(RuntimeError, match="no responde"):
         verificar_modelos_locales()
+
+
+def test_redactar_con_ollama_forzado_arma_el_pedido_y_cuenta_los_tokens(monkeypatch):
+    """El camino de `redactar` en la POC (auditoría #9): API nativa, schema en `format`, sin razonamiento, 60 s."""
+    from consorcio.consulta.esquemas import RespuestaRedactada
+    from consorcio.llm import Contador, invocar_estructurado
+
+    monkeypatch.setattr(config, "llm_provider_redactar", "ollama")
+    monkeypatch.setattr(config, "llm_model_redactar", "qwen3:1.7b")
+    monkeypatch.setattr(config, "ollama_salida_forzada", True)
+    monkeypatch.setattr(config, "ollama_base_url", "http://ollama:11434/v1/")
+    pedidos = []
+
+    def abrir(pedido, timeout):
+        pedidos.append((pedido.full_url, json.loads(pedido.data), timeout))
+        contenido = json.dumps({"respuesta": "Sí, con correa.", "alcanza": True})
+        return _Respuesta(json.dumps({"message": {"content": contenido}, "prompt_eval_count": 120,
+                                      "eval_count": 9}).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", abrir)
+    contador = Contador()
+    r = invocar_estructurado(contador, "redactar", "sistema", "usuario", RespuestaRedactada)
+    assert r.respuesta == "Sí, con correa." and r.alcanza is True
+    url, cuerpo, timeout = pedidos[0]
+    assert url == "http://ollama:11434/api/chat" and timeout == 60
+    assert cuerpo["model"] == "qwen3:1.7b" and cuerpo["think"] is False and cuerpo["stream"] is False
+    assert cuerpo["format"] == RespuestaRedactada.model_json_schema()
+    assert (contador.llamadas[0].nodo, contador.llamadas[0].tokens_entrada, contador.llamadas[0].tokens_salida) == (
+        "redactar", 120, 9)
+
+    def vencido(pedido, timeout):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(urllib.request, "urlopen", vencido)  # sube: `protegido` deriva el turno como cualquier error
+    with pytest.raises(TimeoutError):
+        invocar_estructurado(Contador(), "redactar", "sistema", "usuario", RespuestaRedactada)
