@@ -1,8 +1,8 @@
 # Observabilidad: qué guarda MLflow y quién lo ve
 
 Punto 5 del status del equipo: "qué se guarda y cómo se accede (p. ej. traza completa de la conversación
-del usuario)". Este documento describe lo que hay al 19/11/2026, verificado en el código y en la
-documentación de MLflow, y deja planteada una decisión de privacidad que tiene que tomar el grupo.
+del usuario)". Este documento describe lo que hay, verificado en el código y en la documentación de
+MLflow, la decisión de privacidad que tomó el grupo el 27/11 y lo que esa decisión no cubre.
 
 ## Qué se guarda
 
@@ -23,6 +23,13 @@ cambia sola. Con MLflow prendido, cada corrida deja dos cosas en el experimento 
 | Turno del chat (`agente`) | canal, origen, consorcio, rol, proveedor, modelo, versión del skill. Las métricas del turno no van acá: están en la tabla `turnos` de Postgres | El mensaje del vecino; la identidad (número de usuario, consorcio, rol, unidades); los últimos 6 mensajes de la conversación (memoria del router); el prompt y la salida del router (en un reclamo, título y detalle); la respuesta |
 | Consulta de reglamento (`consulta`, anidada en el turno) | método de búsqueda, k, origen, consorcio; secciones encontradas, si se verificó la cita o se derivó, tokens, costo y segundos | La pregunta; **el texto de las páginas recuperadas de los documentos**; la respuesta y la cita |
 | Ingesta de un PDF (`ingesta`) | método (texto, Tesseract o visión), tipo de documento, páginas, tokens, costo, segundos, cuántas entidades se extrajeron | **El texto de cada página** y lo que extrajo el modelo. Además el run sube como archivos `texto.md` y `extraccion.json`, con las personas, DNI, CUIT y teléfonos que tenga el documento |
+
+**Desde el 28/11, todo ese texto se guarda tapado** (opción B, ver "Decisión del grupo"): mails, CUIT,
+teléfonos, DNI, direcciones y nombres quedan como `[MAIL]`, `[CUIT]`, `[TELEFONO]`, `[DNI]`, `[DIRECCION]`
+y `[NOMBRE]`, y la identidad del turno como `[identidad]`. Lo hace `_tapar_span` (`observabilidad.py`)
+antes de que cada span salga hacia MLflow, así que el dato original nunca llega al servidor. Los archivos
+`texto.md` y `extraccion.json` del run de ingesta siguen completos, como decidió el grupo. Las trazas
+guardadas antes de ese cambio quedan como estaban hasta borrarlas (ver "Borrar las trazas viejas").
 
 Desde el 18/11, la traza de cada turno guarda también de qué conversación es (la "sesión" de MLflow) y
 el número interno del usuario, nunca su nombre ni su mail. Con eso MLflow junta todos los mensajes de una
@@ -92,19 +99,91 @@ Verificado en la documentación de MLflow:
 En las tres, MLflow se publica solo en `127.0.0.1:5000`, como SeaweedFS. Ese cambio no dependía de la
 decisión y ya está hecho (20/11).
 
-## Para decidir en el grupo
+## Decisión del grupo (27/11)
 
-1. ¿A, B o C para las trazas del chat?
-2. ¿Quién entra a MLflow? ¿Solo el equipo de plataforma, como en el CRM, o también la administración?
-3. Ingesta: ¿se siguen subiendo `texto.md` y `extraccion.json` a MLflow? Ya están en
-   `datos/procesados/`, y en MLflow son una copia más de los datos personales.
-4. ¿Se borran las trazas viejas con datos reales de Mercedes 274 que haya en la carpeta `mlflow/` de
-   cada uno?
+1. Trazas: **opción B**, el texto con los datos personales tapados. Jess sumó que también se tapen los
+   nombres y las direcciones.
+2. Quién entra a MLflow: no se define en este trabajo. MLflow sigue publicado solo en `127.0.0.1`.
+3. Ingesta: `texto.md` y `extraccion.json` se siguen subiendo completos al run.
+4. Las trazas viejas con datos reales se borran, con un comando que corre cada integrante en su máquina.
 
-## Pendiente
+El cómo está en `docs/2026-11-27-spec-privacidad-trazas.md`, aprobada antes del código, y quedó hecho
+el 28/11:
 
-- Implementar la opción elegida, con un test contra MLflow real como los de `tests/test_observabilidad.py`.
-  Hay que comprobar en la versión que usamos si `span_processors` también tapa las salidas y el resumen
-  de la traza (la columna Input de la lista), porque la documentación solo muestra entradas y salidas de
-  cada span.
-- Usar MLflow como fuente de costo y latencia por tarea en el informe.
+- `src/consorcio/datos_personales.py` tapa por patrón y con los nombres y direcciones que ya están en
+  Postgres (`cargar_conocidos`: personas y domicilios de los documentos, direcciones, la dirección de
+  cada consorcio, propietarios de las liquidaciones y usuarios). La lista se relee cada 5 minutos.
+- `_tapar_span`, en `observabilidad.py`, lo aplica a la entrada y la salida de cada span: chat,
+  consulta, ingesta y evaluación. Si algo falla, el span se guarda con `[no se pudo tapar]`, nunca con
+  el texto original.
+- `make borrar-trazas` borra las trazas guardadas antes (ver abajo).
+
+La revisión que la administración cuelga de la traza (`registrar_revision`) no pasa por esa función,
+pero solo manda el veredicto y un motivo de una lista cerrada, sin texto libre.
+
+## Borrar las trazas viejas
+
+Cada integrante tiene su propio MLflow, así que cada uno lo corre en su máquina, una vez, después de
+actualizar el código:
+
+```bash
+make borrar-trazas HASTA=2026-11-30              # cuenta las trazas anteriores a esa fecha, sin borrar
+make borrar-trazas HASTA=2026-11-30 CONFIRMAR=1  # las borra y dice cuántas
+```
+
+La fecha se cuenta a las 00:00 UTC, que son las 21:00 del día anterior en Argentina. Para borrar todo
+lo que hay hasta ahora, conviene poner la fecha de pasado mañana. Solo borra trazas: los runs, sus
+métricas y sus archivos quedan.
+
+## Lo que no se tapa
+
+Una regla automática no detecta todo. Los casos de esta sección se comprobaron el 28/11 corriendo
+`tapar` sobre cada ejemplo, con los patrones; los nombres y direcciones conocidos se suman a eso.
+
+**Nadie avisa.** Lo que no se detecta queda en la traza como texto común, sin ninguna marca: no se
+entera quien escribió el mensaje, que no ve MLflow, ni quien mira la traza. Quien abra MLflow tiene que
+suponer que puede haber algún nombre o dirección suelto.
+
+**No tapa** (el dato queda a la vista en la traza):
+
+| Caso | Ejemplo | En la traza |
+|---|---|---|
+| Nombre sin una palabra como "Sra." o "vecino" delante | `le pregunté a Gómez`, `Juan Pérez llamó` | Igual, salvo que el nombre esté en la base |
+| Nombre conocido escrito en otro orden | `Juana Pérez` cuando la liquidación dice `PEREZ JUANA` | Igual: se busca en el orden en que está guardado |
+| Nombre en minúscula | `la sra. ana pérez` | Igual |
+| Nombre de cinco palabras con mayúscula o más | `la Sra. María del Carmen Pérez López García` | `la Sra. [NOMBRE] García`: se tapan hasta cuatro y la quinta queda a la vista |
+| Dirección sin "calle", "av." o "domicilio en" delante | `Vivo en Mercedes 274` | Igual, salvo que la dirección esté en la base |
+| Mail escrito con palabras | `ana arroba gmail punto com` | Igual |
+| DNI con espacios | `DNI 12 345 678` | Igual |
+| Fecha de nacimiento | `nací el 12/03/1980` | Igual, a propósito: una regla para fechas taparía también vencimientos y fechas de actas |
+
+Tampoco se tapan, por cómo está hecho:
+
+- el apellido solo de un nombre conocido ("Pérez" si se conoce "Juan Pérez");
+- un nombre conocido de menos de 5 letras ("Ana"): taparía cada "Ana" del texto;
+- en la ingesta, los nombres del documento que se está cargando, que todavía no están en la base; un
+  documento nuevo tarda hasta 5 minutos en sumar sus nombres a la lista;
+- la identidad, si no va bajo la clave `identidad`;
+- `texto.md` y `extraccion.json`, que suben completos al run de ingesta, como decidió el grupo.
+
+**Tapa de más** (se pierde un dato que no era personal):
+
+| Caso | Ejemplo | En la traza |
+|---|---|---|
+| Importe de 7 u 8 cifras sin `$` y sin decimales | `pagué 1.500.000 de la bomba`, `el total es 15.000.000` | `pagué [DNI] de la bomba`, `el total es [DNI]` |
+| Número de 10 cifras | `1234567890 pesos` | `[TELEFONO] pesos` |
+| Número con la forma 1234-5678 | `expediente 1234-5678` | `expediente [TELEFONO]` |
+| Cargo después de "Sr." o "Sra." | `Sr. Administrador` | `Sr. [NOMBRE]` |
+| Palabras con mayúscula después de "de" o "del", a continuación de un nombre | `la Sra. Pérez del Consejo de Administración pidió` | `la Sra. [NOMBRE] pidió` |
+
+Tapar de más solo afecta la traza. El mensaje llega completo al agente, Postgres y la web lo guardan
+entero, y la respuesta no cambia. Los importes que escribe el sistema salen siempre como `$ 1.500.000,00`
+(`canales/formato.py`), y esos no se tapan, como tampoco `$ 1.500.000`, `1.500.000,00` ni los importes
+de 6 cifras o menos. Se eligió tapar de más: si la regla del DNI pidiera la palabra "DNI" delante, un
+documento escrito solo, como `12345678`, pasaría sin tapar.
+
+## Costo y latencia en el informe
+
+El costo y la latencia por tarea están en el informe (§9, 30/11). Salen de `turnos` (agente), de
+`gastos_modelo` y de `documentos.costo_usd` (ingesta por documento).
+MLflow guarda el mismo detalle por nodo y sirve para revisar un caso puntual.

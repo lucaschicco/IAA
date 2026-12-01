@@ -269,12 +269,34 @@ Claude Haiku 5.5: fue el de mejor relación calidad/costo en `docs/evaluaciones/
 | Tabla `documentos` | `sha256` del archivo y `crudo_clave`, la clave del PDF en el bucket | `make psql` |
 | Bucket S3 | El PDF original, con clave `<consorcio>/<sha256>.pdf` | SeaweedFS, puerto 8333 en la máquina local |
 | Tabla `llamadas_modelo` | Cada llamada de una ingesta: nodo, modelo, tokens, segundos, costo | `make psql` |
-| MLflow, vista Model training | Un run por consulta o ingesta con métricas y costo | http://localhost:5000, experimento consorcio-ingesta |
-| MLflow, vista GenAI | Una traza por petición con los pasos del grafo y el prompt y la respuesta del modelo | Pestaña Traces del mismo experimento |
+| MLflow, vista Model training | Un run por turno del chat, consulta o ingesta, con etiquetas (canal, consorcio, modelo, versión del skill) y métricas | http://127.0.0.1:5000, experimento consorcio-ingesta |
+| MLflow, vista GenAI | Una traza por mensaje: cada paso del grafo (`preparar`, `router`, el camino, `registrar`) con su entrada, su salida y su demora. El texto va con los datos personales tapados | Pestaña Traces del mismo experimento; la columna Session agrupa una conversación |
 | Tablas `turnos` y `solicitudes` | Cada mensaje de la web, sin texto, y lo que quedó para una persona | `/crm`, `/bandeja` |
 | Tabla `gastos_modelo` | Libro solo-inserción con el gasto real en modelos de cualquier canal | `make gasto` |
 | Log del bot | PDFs recibidos, preguntas, resultado | `make bot-logs` |
 | `datos/procesados/` | Transcripción y extracción de cada documento | Archivos `texto.md` y `extraccion.json` |
+
+### Las trazas de MLflow
+
+Detalle en `docs/observabilidad.md`. Lo central:
+
+- **Una traza por mensaje, completa.** Cada mensaje del chat deja su propia traza, con todos sus pasos,
+  y la consulta de reglamento queda anidada adentro. Lleva la conversación como sesión de MLflow y el
+  número interno del usuario, nunca su nombre ni su mail. `turnos.mlflow_traza_id` une cada fila de
+  `turnos` con su traza. Antes del 16/11 las trazas de reglamento quedaban "In progress" y cada mensaje
+  anotaba la traza del anterior.
+- **Datos personales tapados** (decisión del grupo del 27/11): antes de que cada paso salga hacia
+  MLflow, mails, CUIT, teléfonos, DNI, direcciones y nombres se reemplazan por `[MAIL]`, `[DNI]`,
+  `[NOMBRE]` y demás, y la identidad del turno por `[identidad]`. Los límites (lo que no se tapa y lo
+  que se tapa de más) están escritos y comprobados en `docs/observabilidad.md`.
+- **Solo en la propia máquina:** MLflow no pide usuario ni contraseña, así que se publica en
+  `127.0.0.1:5000`. La versión está fija (3.18) porque los arreglos de las trazas dependen de ella.
+- **Para qué sirve:** ver por qué el router eligió un camino. Ejemplo del 29/11: en la evaluación del
+  agente, expensas daba 0 de 5, y la traza del paso `router` mostró `periodo: "2024-08"` ante
+  "agosto" (`docs/evaluaciones/2026-11-29-agente-dev.md`). `evaluar-agente` también toma de las trazas
+  cuánto tarda el router en cada mensaje.
+- **Trazas anteriores al tapado:** `make borrar-trazas HASTA=AAAA-MM-DD` las cuenta y, con
+  `CONFIRMAR=1`, las borra.
 
 ## 9. Resultados medidos
 
@@ -301,6 +323,18 @@ partido en desarrollo y prueba, con 2 preguntas trampa que deben derivarse.
 Lectura: el agente no inventa citas y deriva cuando debe. Sus fallas son de búsqueda: en la partición
 de prueba la línea de base por palabras clave encontró más que el sistema, y eso queda como hipótesis
 abierta para la próxima iteración, que se decide mirando solo la partición de desarrollo.
+
+**Router del agente** (`docs/evaluaciones/2026-11-29-agente-dev.md`). El set tiene 18 mensajes de
+desarrollo sobre la demo, y se compara el router con modelo contra uno por palabras clave. Estos
+números son provisorios: falta la partición de prueba, que se corre con Haiku 5.5.
+
+| Desarrollo, `gemini-3.5-flash-lite` | Router con modelo | Palabras clave |
+|---|---|---|
+| Intención correcta | 17 de 18 | 10 de 18 |
+| Resultado correcto | 16 de 18 | 10 de 18 |
+| Derivaciones de más / de menos | 2 / 0 | 6 / 1 |
+| Costo de los 18 mensajes | 0,0088 USD | 0,0017 USD (solo reglamento) |
+| Segundos por mensaje, mediana | 1,2 | 0,4 |
 
 ## 10. Qué no hace todavía
 

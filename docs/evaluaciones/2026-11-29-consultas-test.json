@@ -1,0 +1,51 @@
+{
+  "archivo": "preguntas.csv",
+  "particion": "test",
+  "n": 21,
+  "consorcio": "mercedes-274",
+  "retrieval": {
+    "k": 3,
+    "por_metodo": {
+      "tsvector": {
+        "n": 19,
+        "estricta": {
+          "recall_at_k": 0.632,
+          "mrr": 0.518,
+          "aciertos": 12
+        },
+        "por_pagina": {
+          "recall_at_k": 0.684,
+          "mrr": 0.57,
+          "aciertos": 13
+        }
+      },
+      "palabras": {
+        "n": 19,
+        "estricta": {
+          "recall_at_k": 0.737,
+          "mrr": 0.632,
+          "aciertos": 14
+        },
+        "por_pagina": {
+          "recall_at_k": 0.842,
+          "mrr": 0.702,
+          "aciertos": 16
+        }
+      }
+    }
+  },
+  "generacion": {
+    "n": 21,
+    "respondidas": 12,
+    "tasa_respondidas": 0.571,
+    "tasa_citas_verificadas": 0.571,
+    "tasa_fuente_correcta": 0.524,
+    "tasa_fuente_correcta_y_respondida": 0.619,
+    "derivadas_cuando_debia": 2,
+    "debian_derivar": 2,
+    "costo_usd_total": 0.02,
+    "segundos_promedio": 2.7
+  },
+  "proveedor": "anthropic",
+  "modelo": "claude-haiku-5-5"
+}

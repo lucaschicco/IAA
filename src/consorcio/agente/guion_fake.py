@@ -63,7 +63,7 @@ _CITA = re.compile(r"«(.+?)»", re.DOTALL)
 
 def respuesta_redactada(texto: str) -> RespuestaRedactada:
     cita = _CITA.search(texto)
-    return RespuestaRedactada(respuesta=f"[fake] Según el documento: {cita.group(1) if cita else ''}")
+    return RespuestaRedactada(respuesta=f"[fake] Según el documento: {cita.group(1) if cita else ''}", alcanza=True)
 
 
 GUIONES = {"SalidaRouter": router, "CitasExtraidas": citas_extraidas, "RespuestaRedactada": respuesta_redactada}

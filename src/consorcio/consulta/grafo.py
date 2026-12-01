@@ -131,6 +131,12 @@ def nodo_redactar(estado: EstadoConsulta) -> dict:
     principal = citas[0]
     r = {"puede_responder": True, "respuesta": redactada.respuesta, "fuente": principal["fuente"],
          "pagina": principal.get("pagina"), "cita": principal["cita"], "citas": citas}
+    # Que las citas existan no quiere decir que contesten: si `redactar` concluye que no alcanzan, se deriva
+    # igual que sin citas verificadas. La respuesta descartada queda en el estado para revisarla.
+    if redactada.alcanza is not True:
+        motivo = ("las citas no alcanzan para responder" if redactada.alcanza is False
+                  else "el modelo no indicó si las citas alcanzan para responder")
+        return {**_derivar(estado, motivo), "respuesta": r}
     motivo = "citas encontradas en el texto original"
     if estado.get("validar_respuesta"):
         fuentes = texto_de_fuentes(estado["resultados"], estado["_paginas_por_fuente"])

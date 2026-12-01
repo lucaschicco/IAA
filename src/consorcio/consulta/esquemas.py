@@ -31,3 +31,9 @@ class CitasExtraidas(BaseModel):
 
 class RespuestaRedactada(BaseModel):
     respuesta: str = Field(description="Respuesta en 1 a 4 oraciones, en español, solo con lo que dicen las citas")
+    # Sin default True: si el modelo lo omite, la consulta se deriva (29/11). Con «las citas no indican…» como
+    # respuesta, el vecino recibía un no-dato presentado como respuesta verificada.
+    alcanza: bool | None = Field(
+        None, description="true si las citas contestan lo que se preguntó, aunque sea en parte; false si lo "
+        "preguntado no está en las citas y la respuesta solo puede decir qué otra cosa muestran"
+    )

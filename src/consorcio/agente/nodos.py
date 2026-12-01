@@ -17,6 +17,7 @@ from ..canales.formato import (
     formatear_expensas,
     formatear_respuesta,
 )
+from ..consulta.buscador import MESES
 from ..consulta.grafo import preguntar
 from ..identidad import Identidad
 from ..llm import Contador
@@ -120,10 +121,6 @@ def nodo_reglamento(estado: EstadoAgente) -> dict:
     return {**datos, **_derivar(estado, motivo, formatear_respuesta(final))}
 
 
-MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
-         "octubre", "noviembre", "diciembre")
-
-
 def _ultimo_periodo(consorcio_id: str, mes: int | None = None) -> str | None:
     """El período cargado más reciente; con `mes`, el más reciente de ese mes."""
     periodos = [f["periodo"] for f in consultar_expensas("resumen", consorcio_id=consorcio_id)]
@@ -136,6 +133,16 @@ def _mes_nombrado(texto: str) -> int | None:
     palabras = set(re.findall(r"\w+", texto.lower().replace("setiembre", "septiembre")))
     nombrados = [i for i, mes in enumerate(MESES, 1) if mes in palabras]
     return nombrados[0] if len(nombrados) == 1 else None
+
+
+def _periodo_dicho(periodo: str | None, estado: EstadoAgente) -> str | None:
+    """El período del router solo si el año lo escribió el vecino, en el mensaje o antes en la conversación.
+    Con "agosto" a secas, gemini-3.5-flash-lite completa un año cualquiera (2024-08) y la búsqueda vuelve
+    vacía; sin el año, `_mes_nombrado` resuelve el mes contra lo cargado."""
+    if not periodo:
+        return None
+    dicho = [estado["entrada"]] + [m["texto"] for m in estado.get("_historial", []) if m.get("rol") == "usuario"]
+    return periodo if any(periodo[:4] in texto for texto in dicho) else None
 
 
 def _que_pide(salida: dict) -> str:
@@ -163,7 +170,7 @@ def nodo_expensas(estado: EstadoAgente) -> dict:
 def _expensas(estado: EstadoAgente) -> dict:
     identidad, salida = estado["identidad"], estado.get("salida_router") or {}
     cid = identidad.consorcio_id
-    que, periodo = _que_pide(salida), salida.get("periodo")
+    que, periodo = _que_pide(salida), _periodo_dicho(salida.get("periodo"), estado)
     propia = que == "unidades" and salida.get("propia")
     if propia and not identidad.unidades:
         return {"resultado": "sin_datos", "respuesta": MENSAJE_SIN_UNIDADES}

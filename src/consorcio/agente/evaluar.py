@@ -20,6 +20,7 @@ import logging
 import math
 import re
 import statistics
+import time
 from collections import defaultdict
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -206,11 +207,14 @@ def _segundos_router(detalle: list[dict]) -> None:
             log.debug("no se pudo leer la traza %s: %s", d["mlflow_traza_id"], e)
 
 
-def _correr(filas: list[dict], identidades: dict, cual: str) -> list[dict]:
+def _correr(filas: list[dict], identidades: dict, cual: str, pausa: float = 0.0) -> list[dict]:
+    """`pausa`: segundos entre mensajes. La latencia de cada uno se mide sin ella."""
     conversaciones: dict[str, str] = {}  # columna `conversacion` -> id de la conversación creada
     detalle = []
     with _con_router(cual):
-        for fila in filas:
+        for i, fila in enumerate(filas):
+            if pausa and i:
+                time.sleep(pausa)
             clave = (fila.get("conversacion") or "").strip()
             respuesta = grafo.atender(fila["mensaje"], identidades[fila["id"]], conversaciones.get(clave), "cli",
                                       origen="evaluacion")
@@ -287,17 +291,18 @@ def pares_intencion(por_router: dict[str, list[dict]]) -> dict:
     return {k: {"n": len(v), "ids": v} for k, v in pares.items()}
 
 
-def evaluar_agente(ruta_csv: str | Path, particion: str = "dev", router: str = "ambos", test_final: bool = False) -> dict:
+def evaluar_agente(ruta_csv: str | Path, particion: str = "dev", router: str = "ambos", test_final: bool = False,
+                   pausa: float = 0.0) -> dict:
     filas = leer_mensajes(ruta_csv, particion)
     identidades = _verificar(filas, particion, test_final)
     routers = ROUTERS if router == "ambos" else (router,)
     salida: dict = {
         "archivo": Path(ruta_csv).name, "particion": particion, "n": len(filas),
         "proveedor": config.llm_provider, "modelo": config.modelo, "fecha": datetime.now(UTC).isoformat(timespec="seconds"),
-        "routers": {},
+        "pausa_segundos": pausa, "routers": {},
     }
     with trazar_corrida("evaluacion-agente", {"particion": particion, "router": router}) as traza:
-        detalle = {cual: _correr(filas, identidades, cual) for cual in routers}
+        detalle = {cual: _correr(filas, identidades, cual, pausa) for cual in routers}
         for cual, filas_router in detalle.items():
             salida["routers"][cual] = {**resumir(filas_router), "detalle": filas_router}
         if router == "ambos":

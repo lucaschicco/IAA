@@ -103,7 +103,10 @@ services:
   seaweedfs:
     image: chrislusf/seaweedfs:4.50
     container_name: consorcio-seaweedfs
-    command: server -dir=/data -s3
+    # Sin límite explícito, SeaweedFS calcula unos 12 volúmenes según el disco, y cada colección nueva reserva 7.
+    # Con la de los tests y la de producción se llenan y la ingesta frena con "No writable volumes" (29/11).
+    # Volúmenes chicos y un máximo alto alcanzan para los PDFs de un consorcio.
+    command: server -dir=/data -s3 -volume.max=100 -master.volumeSizeLimitMB=256
     ports:
       - "127.0.0.1:8333:8333"
     volumes:

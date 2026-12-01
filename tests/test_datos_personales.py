@@ -1,8 +1,10 @@
 """Tapar datos personales antes de que lleguen a MLflow (docs/2026-11-27-spec-privacidad-trazas.md,
-opción B). Los patrones no necesitan base de datos ni MLflow."""
+opción B). Los patrones y los conocidos armados a mano no necesitan base de datos ni MLflow; leer los
+conocidos de Postgres sí (caso 6), y ese test borra la base de prueba."""
 import pytest
 
-from consorcio.datos_personales import tapar, tapar_valor
+from consorcio import datos_personales
+from consorcio.datos_personales import Conocidos, cargar_conocidos, tapar, tapar_valor
 
 # Caso 1: mails, CUIT, DNI y teléfonos, con el texto de alrededor intacto
 TAPA = [
@@ -39,7 +41,38 @@ PATRONES = [
     ("Lo firmó la Sra. Ana Pérez ayer", "Lo firmó la Sra. [NOMBRE] ayer"),
     ("la propietaria PEREZ JUANA pidió la palabra", "la propietaria [NOMBRE] pidió la palabra"),
     ("el vecino del 3B hace ruido", "el vecino del 3B hace ruido"),
+    # Nombres con "de", "del" o "de la" en el medio, y de cuatro palabras: antes quedaba a la vista el final
+    ("la Sra. María del Carmen Pérez firmó", "la Sra. [NOMBRE] firmó"),
+    ("el Sr. Juan de la Cruz llamó", "el Sr. [NOMBRE] llamó"),
+    ("la propietaria MARIA DEL CARMEN PEREZ pidió la palabra", "la propietaria [NOMBRE] pidió la palabra"),
+    # La unidad que sigue al nombre no es parte del nombre
+    ("la Sra. Pérez de la UF 3 reclamó", "la Sra. [NOMBRE] de la UF 3 reclamó"),
 ]
+
+
+# Caso 4: los nombres y direcciones que ya están en la base, aunque no tengan "Sra." o "calle" delante
+CONOCIDOS = Conocidos(
+    nombres=["JUAN CARLOS PEREZ", "Ana", "Ana Administradora (demo)"], direcciones=["Mercedes 274"]
+)
+CON_CONOCIDOS = [
+    ("Hablé con Juan Carlos Pérez ayer", "Hablé con [NOMBRE] ayer"),
+    ("hablé con JUAN CARLOS PÉREZ", "hablé con [NOMBRE]"),
+    ("Vivo en Mercedes 274, 3° B", "Vivo en [DIRECCION], 3° B"),
+    ("vivo en MERCEDES 274", "vivo en [DIRECCION]"),
+    ("Me atendió Ana Administradora", "Me atendió [NOMBRE]"),  # lo que va entre paréntesis no cuenta
+    # Ni los de menos de 5 letras ni una parte de otra palabra
+    ("Ana preguntó por la bomba", "Ana preguntó por la bomba"),
+    ("Mercedes 2745 es otro edificio", "Mercedes 2745 es otro edificio"),
+    ("Juan Carlos Pereyra no es él", "Juan Carlos Pereyra no es él"),
+]
+
+
+@pytest.fixture(scope="module")
+def base_demo():
+    """Borra la base de prueba y carga `sembrar-demo` (solo contra una base descartable)."""
+    from apoyo_web import vaciar_y_sembrar
+
+    vaciar_y_sembrar()
 
 
 @pytest.mark.parametrize(("texto", "esperado"), TAPA)
@@ -73,3 +106,36 @@ def test_tapar_valor_recorre_estructuras_y_deja_claves_y_numeros():
         "ok": True,
         "nada": None,
     }
+
+
+@pytest.mark.parametrize(("texto", "esperado"), CON_CONOCIDOS)
+def test_tapa_los_nombres_y_direcciones_conocidos(texto, esperado):
+    assert tapar(texto, CONOCIDOS) == esperado
+
+
+def test_tapar_valor_usa_los_conocidos():
+    assert tapar_valor({"entrada": ["Soy Juan Carlos Pérez"]}, CONOCIDOS) == {"entrada": ["Soy [NOMBRE]"]}
+
+
+def test_cargar_conocidos_trae_los_nombres_de_la_base(base_demo):
+    """Caso 6: los usuarios de la demo y los propietarios de sus liquidaciones."""
+    conocidos = cargar_conocidos()
+    assert {"ana administradora", "pablo propietario", "persona inventada 1"} <= set(conocidos.nombres)
+    assert tapar("Me atendió Pablo Propietario", conocidos) == "Me atendió [NOMBRE]"
+
+
+def test_si_la_base_no_contesta_sigue_con_la_ultima_lista(monkeypatch):
+    """Postgres caído no deja de tapar: sigue con la última lista leída y con los patrones."""
+    lista = Conocidos(nombres=["Juan Carlos Pérez"])
+    monkeypatch.setattr(datos_personales, "_cache", None)
+    monkeypatch.setattr(datos_personales, "cargar_conocidos", lambda: lista)
+    assert datos_personales.conocidos_vigentes() is lista
+
+    def sin_base():
+        raise OSError("Postgres no contesta")
+
+    monkeypatch.setattr(datos_personales, "cargar_conocidos", sin_base)
+    monkeypatch.setattr(datos_personales, "_VIGENCIA", 0.0)  # la lista ya venció: vuelve a leer y falla
+    assert datos_personales.conocidos_vigentes() is lista
+    monkeypatch.setattr(datos_personales, "_cache", None)  # sin una lista anterior quedan los patrones
+    assert datos_personales.conocidos_vigentes().nombres == ()

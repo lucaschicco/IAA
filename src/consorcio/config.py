@@ -28,6 +28,7 @@ MODELOS_POR_DEFECTO = {
 PRECIOS_USD_POR_MILLON: dict[str, tuple[float | None, float | None]] = {
     "gemini-2.5-flash": (0.30, 2.50),
     "gemini-2.5-pro": (1.25, 10.00),
+    "gemini-3.5-flash-lite": (0.30, 2.50),  # capa paga, aistudio.google.com/docs/pricing (29/11/2026)
     "claude-opus-5-5": (4.00, 20.00),
     "claude-sonnet-5-5": (2.00, 10.00),
     "claude-haiku-5-5": (0.10, 0.50),

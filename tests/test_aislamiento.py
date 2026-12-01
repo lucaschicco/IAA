@@ -288,4 +288,4 @@ def test_cli_sigue_funcionando_sin_consorcio(dos_consorcios, monkeypatch, capsys
     )
     assert cli.main(["evaluar-consultas", str(csv), "--sin-detalle"]) == 0
     res = json.loads(capsys.readouterr().out)
-    assert res["consorcio"] == B and res["retrieval"]["por_metodo"]["tsvector"]["aciertos"] == 1
+    assert res["consorcio"] == B and res["retrieval"]["por_metodo"]["tsvector"]["por_pagina"]["aciertos"] == 1

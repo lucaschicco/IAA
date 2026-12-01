@@ -30,7 +30,7 @@ escribe y se aprueba antes del código; los tests de la sección "Casos" son la 
 | Teléfonos | Con separadores (con o sin `+54`, `9`, código de área o `15`) y celulares de 10 dígitos seguidos | `[TELEFONO]` |
 | DNI | 7 u 8 dígitos, con o sin puntos, salvo que sea un importe: después de `$` o seguido de coma y decimales | `[DNI]` |
 | Direcciones | Patrón: `calle`, `av.`, `avenida`, `pasaje`, `diagonal` o `domicilio en`, seguido de un nombre y un número. Y las conocidas (abajo) | `[DIRECCION]` |
-| Nombres | Patrón: después de `Sr.`, `Sra.`, `señor`, `señora`, `Dr.`, `Dra.`, `don`, `doña`, `vecino`, `vecina`, `propietario`, `propietaria`, `inquilino` o `inquilina`, hasta tres palabras con mayúscula (la palabra de antes queda). Y los conocidos (abajo) | `[NOMBRE]` |
+| Nombres | Patrón: después de `Sr.`, `Sra.`, `señor`, `señora`, `Dr.`, `Dra.`, `don`, `doña`, `vecino`, `vecina`, `propietario`, `propietaria`, `inquilino` o `inquilina`, hasta cuatro palabras con mayúscula, con `de`, `del` o `de la` entre ellas (la palabra de antes queda). Y los conocidos (abajo) | `[NOMBRE]` |
 | Identidad del turno | La clave `identidad` de la entrada de cada span. Consorcio y rol ya están en las etiquetas de la traza, y el usuario, por su número, en la metadata | `[identidad]` |
 
 **Conocidos.** Son los nombres y direcciones que el sistema ya sacó de los documentos y de la web:
@@ -38,6 +38,12 @@ escribe y se aprueba antes del código; los tests de la sección "Casos" son la 
 `usuarios.nombre`, de todos los consorcios. Se buscan sin distinguir mayúsculas ni tildes, como palabras
 enteras, y solo los de 5 letras o más. Se leen de Postgres y se guardan 5 minutos en memoria; si
 Postgres no contesta, se sigue con la última lista leída y con los patrones.
+
+Sumado al implementar (28/11): también la calle con el número de cada fila de `direcciones` y
+`consorcios.direccion`, porque una dirección como "Mercedes 274" suele aparecer sola, sin el resto del
+texto guardado. Lo que va entre paréntesis no cuenta: "Ana Administradora (demo)" tapa "Ana
+Administradora". Si Postgres no contesta, no se vuelve a intentar hasta 5 minutos después, para que una
+base caída no demore cada span.
 
 ## Qué cambia
 
@@ -69,6 +75,8 @@ Postgres no contesta, se sigue con la última lista leída y con los patrones.
 - No tapa fechas de nacimiento: con una regla automática taparía también vencimientos y fechas de actas.
 - No toca Postgres ni la web: el texto completo sigue ahí, detrás del login y separado por consorcio.
 - No cambia quién entra a MLflow: sigue publicado solo en `127.0.0.1` (hecho el 20/11).
+- La lista completa de lo que no se tapa y de lo que se tapa de más, comprobada con el código de la
+  parte 1 el 28/11, está en `docs/observabilidad.md`, sección "Lo que no se tapa".
 
 ## Casos
 
@@ -80,7 +88,9 @@ En `tests/test_datos_personales.py`:
 2. No tapa importes, períodos ni unidades: `$ 110.000,00`, `1.100.000,00`, `$ 1.100.000`, `2026-08`,
    `vence 2026-08-10`, `UF 3`, `2-A`, `de 22 a 8`, `4,5 %`.
 3. Por patrón: `Av. Rivadavia 1234` y `calle Mercedes 274` quedan `[DIRECCION]`; `la Sra. Ana Pérez` queda
-   `la Sra. [NOMBRE]`; `el vecino del 3B` no cambia.
+   `la Sra. [NOMBRE]`; `el vecino del 3B` no cambia. Sumado el 28/11, con la aprobación de Jess: `la Sra.
+   María del Carmen Pérez`, `el Sr. Juan de la Cruz` y `la propietaria MARIA DEL CARMEN PEREZ` se tapan
+   enteros, y en `la Sra. Pérez de la UF 3` la unidad queda.
 4. Con conocidos: `JUAN CARLOS PEREZ` conocido tapa `Juan Carlos Pérez` en el texto, y una dirección
    conocida tapa esa dirección; no tapa partes de otras palabras ni los de menos de 5 letras.
 5. `tapar_valor` tapa dentro de un diccionario anidado con listas y deja igual las claves y los números.
