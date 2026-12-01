@@ -546,8 +546,12 @@ def test_cupo_por_hora_del_chat_web(monkeypatch):
     monkeypatch.setattr(config, "chat_turnos_por_hora", 2)
     assert [atender("hola", yo(), None, "web")["resultado"] for _ in range(2)] == ["derivada", "derivada"]
     router_prohibido(monkeypatch)
-    r = atender("hola", yo(), None, "web")
-    assert r["resultado"] == "tope_excedido" and r["mensaje"] == grafo.MENSAJE_CUPO
+    for _ in range(2):  # el rechazo no suma al cupo
+        r = atender("hola", yo(), None, "web")
+        assert r["resultado"] == "tope_excedido" and r["mensaje"] == grafo.MENSAJE_CUPO
+    monkeypatch.setattr(config, "chat_turnos_por_hora", 3)
+    router_devuelve(monkeypatch, intencion="derivar")
+    assert atender("hola", yo(), None, "web")["resultado"] == "derivada"
     router_devuelve(monkeypatch, intencion="derivar")
     assert atender("hola", yo(), None, "cli")["resultado"] == "derivada"
 

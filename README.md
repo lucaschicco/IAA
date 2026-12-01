@@ -222,6 +222,7 @@ Los precios por millón de tokens, usados para el costo y el tope, están en `co
 | `make test` / `make lint` | pytest sobre `consorcio_test` (la crea si falta) / `ruff check src tests` |
 | `make ingestar PDF=... [METODO=auto\|texto\|tesseract\|vision]` | Tool 1 |
 | `make preguntar Q="..."` | Tool 2: respuesta con cita verificada |
+| `make calentar [Q="..."]` | Antes de la demo: verifica el ONNX y Ollama y manda una pregunta sin guardarla, para cargar Qwen |
 | `make expensas QUE=resumen\|rubros\|gastos\|unidades [PERIODO=AAAA-MM] [UNIDAD=5-D] [TEXTO=...]` | Liquidaciones por SQL, sin modelo |
 | `make evaluar-consultas [PARTICION=dev\|test\|todas] [CON_MODELO=1]` | recall@3 del buscador y, con modelo, calidad de las respuestas |
 | `make evaluar-agente [PARTICION=dev\|test] [ROUTER=ambos\|modelo\|palabras] [DETALLE=1]` | Router del modelo contra uno por palabras clave, sobre los datos de `sembrar-demo`. Test pide `TEST_FINAL=1` |

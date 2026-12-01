@@ -52,7 +52,8 @@ def _cupo_excedido(identidad: Identidad) -> bool:
     desde = datetime.now(UTC) - timedelta(hours=1)
     with Session(engine()) as s:
         n = s.scalar(select(func.count()).select_from(Turno).where(
-            Turno.usuario_id == identidad.usuario_id, Turno.canal == "web", Turno.creado_en > desde))
+            Turno.usuario_id == identidad.usuario_id, Turno.canal == "web", Turno.creado_en > desde,
+            Turno.resultado != "tope_excedido"))  # los rechazos no cuentan: insistir no alarga el bloqueo
     return n >= config.chat_turnos_por_hora
 
 

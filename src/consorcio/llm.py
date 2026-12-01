@@ -359,7 +359,7 @@ def verificar_modelos_locales() -> None:
                 nombres = {m.get("name") for m in json.load(r).get("models", [])}
         except Exception as e:
             raise RuntimeError(f"redactar va por Ollama y {url} no responde: {e}") from e
-        if modelo not in nombres:
+        if modelo not in nombres and f"{modelo}:latest" not in nombres:
             raise RuntimeError(f"Ollama no tiene el modelo {modelo!r}: hacer `ollama pull {modelo}`")
 
 
