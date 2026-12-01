@@ -280,8 +280,10 @@ Dev de los locales en GPU. Tabla completa en `benchmark/tablas-test-gpu.md`.
 
 ## Pendiente
 
-1. El juez (Sonnet a ciegas) sobre las respuestas de dev, y la planilla de 25 respuestas para puntuar a mano y
-   medir cuánto coincide con el juez.
+1. ~~El juez (Sonnet a ciegas) sobre las respuestas de dev~~: corrido el 30/11 sobre los dos finalistas de consulta
+   (40 juicios, US$ 0,23; resultados en `2026-11-30-informe-tecnico-modelos.md`). `Juicio` pasó de `ge/le` a
+   `Literal[1..5]`, y el juez lee los originales sin tapar. Falta puntuar a mano la planilla de 25
+   (`datos/procesados/benchmark/originales/juez-manual-dev.csv`) y medir cuánto coincide con el juez.
 2. DSPy con Qwen3 1.7B y LFM2 700M (+ reranker) en redactar y en el router.
 3. Las variantes de DSPy que mejoren en dev, una vez en test.
 4. La corrida D: latencia y RAM en la VM, o en esta PC con todo lo demás quieto si no hay acceso a la VM.

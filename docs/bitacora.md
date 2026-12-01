@@ -188,3 +188,11 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   informe que decía que importaba el dominio.
 - 30/11 – Decisión: la app elige el modelo por nodo para la POC del 3/12 (`LLM_PROVIDER_ROUTER`/`LLM_MODEL_ROUTER`, `LLM_PROVIDER_REDACTAR`/`LLM_MODEL_REDACTAR`, `CONSULTA_EXTRAER=reranker`, `OLLAMA_SALIDA_FORZADA`). Router con Haiku 5.5, `extraer` con el cross-encoder ONNX int8 del benchmark (umbral −2,2) y `redactar` con Qwen3 1.7B Q4_K_M en Ollama local, con el schema como `format` por la API nativa. Vacías, todo sigue como antes. Prueba de punta a punta en demo-palmeras: reglamento respondido con cita (router 1,2 s, reranker 3,0 s con la carga, redactar 6,2 s), libre deuda derivado y expensas por SQL, los dos en 1 s.
 - 30/11 – Latencia de la POC en VM simulada (docs/evaluaciones/2026-11-30-latencia-vm.md). Por `atender`, 39 consultas y 40 mensajes de dev, en 4 y en 2 CPU con 8 GB. Cumple la regla: consulta p95 8,2 s (4 CPU) y 10,5 s (2 CPU), router p95 ~1,4 s; frío 14–17 s; RAM pico 3,5 GB. Manda `redactar` (Qwen, 20–25 tok/s). Bloqueo: Docker Desktop no deja fijar E-cores (la VM de WSL2 no expone la topología híbrida); se limitó por cpuset de vCPU y los números son optimistas. Ollama ignora el cpuset al elegir hilos (usaba 8): se fijó `num_thread` igual a las CPUs con un alias del GGUF.
+- 30/11 – **Juez Sonnet de la redacción, dev, finalistas de consulta** (respuestas ya guardadas, sin generar nuevas).
+  - `Juicio` usaba `Field(ge=1, le=5)`, que es `minimum`/`maximum` en el schema: la salida estructurada por
+    `json_schema` de Anthropic no los acepta y Ollama no los aplica. Pasó a `Literal[1, 2, 3, 4, 5]`. El juez ahora lee
+    los originales sin tapar de `datos/procesados/benchmark/originales/` y deja ahí los juicios, que llevan texto de
+    documentos.
+  - Medias de 1 a 5: Haiku (24 respuestas) pertinencia 4,12, fidelidad 2,71, claridad 3,88, coincide con la
+    referencia 3,62; Qwen3 1.7B forzado + cross-encoder (16) 4,12, 3,38, 4,25 y 2,94. US$ 0,23.
+  - La planilla de 25 para puntuar a mano no existía: se generó vacía. Hasta puntuarla, el juez no está validado.
