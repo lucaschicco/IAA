@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import base64
+import functools
 import io
 import json
 import logging
@@ -189,14 +190,17 @@ def obtener_llm(modelo: str | None = None, max_tokens: int | None = None, provee
     """Devuelve el chat model configurado. `modelo` permite pedir otro (p. ej. visión);
     `max_tokens` acota la salida (por defecto `max_tokens_salida` de la config): es el freno
     a los bucles de repetición, que sin tope cuestan cientos de miles de tokens."""
-    proveedor = proveedor or config.llm_provider
-    modelo = modelo or config.modelo
+    return _cliente(proveedor or config.llm_provider, modelo or config.modelo, max_tokens or config.max_tokens_salida)
+
+
+@functools.cache  # un cliente por (proveedor, modelo, tope): sin esto, cada llamada pagaba un handshake TLS nuevo
+def _cliente(proveedor: str, modelo: str, max_tokens: int) -> BaseChatModel:
     if proveedor == "fake":
         return _FakeChatModel()
 
     from langchain.chat_models import init_chat_model
 
-    extra: dict[str, Any] = {"max_tokens": max_tokens or config.max_tokens_salida}
+    extra: dict[str, Any] = {"max_tokens": max_tokens}
     if proveedor == "google_genai":
         if config.google_api_key:
             extra["google_api_key"] = config.google_api_key

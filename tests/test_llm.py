@@ -116,3 +116,20 @@ def test_redactar_con_ollama_forzado_arma_el_pedido_y_cuenta_los_tokens(monkeypa
     monkeypatch.setattr(urllib.request, "urlopen", vencido)  # sube: `protegido` deriva el turno como cualquier error
     with pytest.raises(TimeoutError):
         invocar_estructurado(Contador(), "redactar", "sistema", "usuario", RespuestaRedactada)
+
+
+def test_el_cliente_del_modelo_se_arma_una_vez_por_proveedor_modelo_y_tope(monkeypatch):
+    """Auditoría #15: un cliente nuevo por llamada pagaba un handshake TLS nuevo en cada turno."""
+    import langchain.chat_models
+
+    from consorcio import llm
+
+    creados = []
+    monkeypatch.setattr(langchain.chat_models, "init_chat_model", lambda *a, **k: creados.append((a, k)) or object())
+    llm._cliente.cache_clear()
+    try:
+        assert llm.obtener_llm("m", proveedor="anthropic") is llm.obtener_llm("m", proveedor="anthropic")
+        llm.obtener_llm("m", 100, proveedor="anthropic")
+        assert [k["max_tokens"] for _, k in creados] == [config.max_tokens_salida, 100]
+    finally:
+        llm._cliente.cache_clear()
