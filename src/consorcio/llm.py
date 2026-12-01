@@ -327,7 +327,8 @@ def _ollama_forzado(contador: Contador, nodo: str, sistema: str, usuario: str, m
     url = config.ollama_base_url.removesuffix("/").removesuffix("/v1") + "/api/chat"
     pedido = urllib.request.Request(url, json.dumps(cuerpo).encode(), {"Content-Type": "application/json"})
     t0 = time.perf_counter()
-    with urllib.request.urlopen(pedido, timeout=300) as r:
+    # 60 s: con Qwen colgado el chat no queda tomado 5 minutos; al vencer, el turno se deriva como cualquier error
+    with urllib.request.urlopen(pedido, timeout=60) as r:
         resp = json.load(r)
     uso = {"input_tokens": resp.get("prompt_eval_count", 0), "output_tokens": resp.get("eval_count", 0)}
     contador.registrar(nodo, modelo, uso, time.perf_counter() - t0)
