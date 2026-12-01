@@ -266,6 +266,8 @@ def trazar_corrida(nombre: str, etiquetas: dict[str, Any]):
                     "skill_version": version_skill(_skill_de(nombre)),
                     "proveedor": config.llm_provider,
                     "modelo": config.modelo,
+                    "modelos": config.modelos,  # router+extraer+redactar: con la POC, `modelo` no es lo que corre
+                    "consulta_extraer": config.consulta_extraer,
                 }
             )
     except Exception as e:  # MLflow caído no debe frenar la ingesta
@@ -276,8 +278,8 @@ def trazar_corrida(nombre: str, etiquetas: dict[str, Any]):
 
     etiquetas_traza = {
         **{k: str(v) for k, v in etiquetas.items()},
-        "proveedor": config.llm_provider, "modelo": config.modelo,
-        "endpoint": _endpoint_proveedor(), "skill_version": version_skill(_skill_de(nombre)),
+        "proveedor": config.llm_provider, "modelo": config.modelo, "modelos": config.modelos,
+        "consulta_extraer": config.consulta_extraer, "endpoint": _endpoint_proveedor(), "skill_version": version_skill(_skill_de(nombre)),
     }
     traza = _Traza(True)
     try:

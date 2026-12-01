@@ -221,7 +221,7 @@ def preguntar(
                 "pagina": r.get("pagina"), "verificada": bool(final.get("verificada")),
                 "derivada": bool(final.get("derivada")), "motivo": final.get("motivo"),
                 "metodo_busqueda": metodo_busqueda, "k": k, "proveedor": config.llm_provider,
-                "modelo": config.modelo, "skill_version": version_skill("consulta"),
+                "modelo": config.modelos, "skill_version": version_skill("consulta"),
                 "tokens_entrada": costo.get("tokens_entrada", 0), "tokens_salida": costo.get("tokens_salida", 0),
                 "costo_usd": costo.get("costo_usd"), "segundos": final.get("segundos", 0.0), "origen": origen,
                 "usuario_id": usuario_id,

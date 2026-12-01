@@ -153,7 +153,7 @@ def nodo_registrar(estado: EstadoAgente) -> dict:
             consulta_id=estado.get("consulta_id"), solicitud_id=estado.get("solicitud_id"),
             tokens_entrada=uso["tokens_entrada"] + (consulta.get("tokens_entrada") or 0),
             tokens_salida=uso["tokens_salida"] + (consulta.get("tokens_salida") or 0),
-            costo_usd=_costo_turno(estado), segundos=round(time.perf_counter() - estado["_t0"], 3), modelo=config.modelo,
+            costo_usd=_costo_turno(estado), segundos=round(time.perf_counter() - estado["_t0"], 3), modelo=config.modelos,
             skill_version=version_skill("agente"), error=estado.get("error"),
             mlflow_traza_id=traza.traza_id() if traza else None,
             certeza=valor_certeza, senales_certeza=senales,
@@ -196,7 +196,7 @@ def _turno_de_error(identidad: Identidad, canal: str, origen: str, error: str, s
         with Session(engine()) as s:
             turno = Turno(usuario_id=identidad.usuario_id, consorcio_id=identidad.consorcio_id, rol=identidad.rol,
                           canal=canal, origen=origen, resultado="error", error=error[:60], segundos=segundos,
-                          modelo=config.modelo, skill_version=version_skill("agente"))
+                          modelo=config.modelos, skill_version=version_skill("agente"))
             s.add(turno)
             s.commit()
             return turno.id

@@ -264,6 +264,20 @@ def test_el_reranker_lee_el_contexto_real_de_armar_contexto(monkeypatch):
     assert citas[2]["cita"] == "Las expensas vencen el día diez de cada mes."
 
 
+def test_modelos_anota_lo_que_corre_en_cada_nodo(monkeypatch):
+    """Auditoría #6: con la POC, `turnos`, `consultas`, MLflow y las evaluaciones anotaban LLM_MODEL."""
+    from consorcio.config import config
+
+    assert config.modelos == config.modelo == "fake"  # sin modelos por nodo, lo mismo de antes
+    monkeypatch.setattr(config, "llm_provider", "anthropic")
+    monkeypatch.setattr(config, "llm_model", "claude-haiku-5-5")
+    monkeypatch.setattr(config, "consulta_extraer", "reranker")
+    monkeypatch.setattr(config, "llm_provider_redactar", "ollama")
+    monkeypatch.setattr(config, "llm_model_redactar", "hf.co/unsloth/Qwen3-1.7B-GGUF:Q4_K_M")
+    assert config.modelos == "claude-haiku-5-5+reranker+hf.co/unsloth/Qwen3-1.7B-GGUF:Q4_K_M"
+    assert config.modelos_por_nodo["redactar"] == ("ollama", "hf.co/unsloth/Qwen3-1.7B-GGUF:Q4_K_M")
+
+
 def test_modelo_por_nodo_pisa_al_general(monkeypatch):
     from consorcio.config import config
 

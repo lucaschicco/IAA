@@ -140,6 +140,17 @@ class Config(BaseSettings):
         return proveedor, modelo
 
     @property
+    def modelos(self) -> str:
+        """Lo que corre de verdad en router, extraer y redactar, sin repetir: con modelos por nodo (POC),
+        `claude-haiku-5-5+reranker+<qwen>`; sin ellos, lo mismo que `modelo`. Cabe en `turnos.modelo` (80)."""
+        extraer = "reranker" if self.consulta_extraer == "reranker" else self.para_nodo("extraer")[1]
+        return "+".join(dict.fromkeys([self.para_nodo("router")[1], extraer, self.para_nodo("redactar")[1]]))[:80]
+
+    @property
+    def modelos_por_nodo(self) -> dict[str, tuple[str, str]]:
+        return {n: self.para_nodo(n) for n in ("router", "extraer", "redactar")}
+
+    @property
     def modelo_vision(self) -> str:
         return self.llm_model_vision or self.modelo
 

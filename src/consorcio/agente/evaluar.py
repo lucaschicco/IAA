@@ -298,7 +298,9 @@ def evaluar_agente(ruta_csv: str | Path, particion: str = "dev", router: str = "
     routers = ROUTERS if router == "ambos" else (router,)
     salida: dict = {
         "archivo": Path(ruta_csv).name, "particion": particion, "n": len(filas),
-        "proveedor": config.llm_provider, "modelo": config.modelo, "fecha": datetime.now(UTC).isoformat(timespec="seconds"),
+        "proveedor": config.llm_provider, "modelo": config.modelos,
+        "modelos_por_nodo": config.modelos_por_nodo, "consulta_extraer": config.consulta_extraer,
+        "fecha": datetime.now(UTC).isoformat(timespec="seconds"),
         "pausa_segundos": pausa, "routers": {},
     }
     with trazar_corrida("evaluacion-agente", {"particion": particion, "router": router}) as traza:
