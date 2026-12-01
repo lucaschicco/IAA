@@ -49,11 +49,11 @@
       <label>Coordinación: días antes del vencimiento <input type="number" name="plazo_coordinacion_dias" value="{{ valores.plazo_coordinacion_dias or '' }}" required min="1"></label>
       <label>Aviso: horas antes de la visita <input type="number" name="plazo_aviso_horas" value="{{ valores.plazo_aviso_horas or '' }}" required min="1"></label>
       <label>Escalado: días antes del vencimiento sin fecha confirmada <input type="number" name="plazo_escalado_dias" value="{{ valores.plazo_escalado_dias or '' }}" required min="1"></label>
+      <label>Tolerancia: días después del vencimiento en que todavía se puede hacer <input type="number" name="dias_tolerancia" value="{{ valores.dias_tolerancia or '' }}" required min="0" max="30"></label>
     </fieldset>
 
     <fieldset>
       <legend>A quién se avisa</legend>
-      <label><span><input type="checkbox" name="avisar_encargado" value="si"{% if valores.avisar_encargado %} checked{% endif %}> Encargado</span></label>
       <label><span><input type="checkbox" name="avisar_vecinos" value="si"{% if valores.avisar_vecinos %} checked{% endif %}> Todos los vecinos</span></label>
       <label><span><input type="checkbox" name="avisar_consejo" value="si"{% if valores.avisar_consejo %} checked{% endif %}> Consejo</span></label>
       {% if unidades %}

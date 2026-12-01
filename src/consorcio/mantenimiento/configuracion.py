@@ -30,6 +30,7 @@ from .tareas import MOTIVO_PLAN_DESACTIVADO, avanzar_vencimiento, cambiar_estado
 QUIEN_DA_ACCESO = {"encargado": "Encargado", "administracion": "Administración", "unidad": "Una unidad"}
 PLAZOS_POR_DEFECTO = {"plazo_coordinacion_dias": 7, "plazo_aviso_horas": 48, "plazo_escalado_dias": 3}
 MAX_TEXTO = 200
+MAX_TOLERANCIA = 30
 
 
 class DatosInvalidos(ValueError):
@@ -92,7 +93,8 @@ def guardar_proveedor(identidad: Identidad, datos: dict, proveedor_id: int | Non
 
 
 def cambiar_activo_proveedor(identidad: Identidad, proveedor_id: int, activo: bool) -> bool:
-    """False si el proveedor no es de este consorcio. No se da de baja uno que usa algún plan activo."""
+    """False si el proveedor no es de este consorcio. No se da de baja uno que usa algún plan activo o que
+    tiene alguna tarea abierta."""
     crear_tablas()
     with Session(engine()) as s:
         p = s.scalars(select(Proveedor).where(Proveedor.id == proveedor_id,
@@ -107,6 +109,16 @@ def cambiar_activo_proveedor(identidad: Identidad, proveedor_id: int, activo: bo
                 planes_activos = ", ".join(f"{equipo} ({tipo})" for equipo, tipo in usan)
                 raise DatosInvalidos(f"No se puede dar de baja a {p.nombre}: lo usan estos mantenimientos programados activos: "
                                      f"{planes_activos}.")
+            abiertas = s.execute(
+                select(PlanMantenimiento.equipo, PlanMantenimiento.tipo, Tarea.vencimiento)
+                .join(PlanMantenimiento, PlanMantenimiento.id == Tarea.plan_id)
+                .where(Tarea.proveedor_id == p.id, Tarea.estado.in_(ESTADOS_TAREA_ABIERTA))
+                .order_by(Tarea.vencimiento)).all()
+            if abiertas:
+                tareas_abiertas = ", ".join(f"{equipo} ({tipo}), con vencimiento el {vence:%d/%m/%Y}"
+                                            for equipo, tipo, vence in abiertas)
+                raise DatosInvalidos(f"No se puede dar de baja a {p.nombre}: tiene estas tareas abiertas: "
+                                     f"{tareas_abiertas}.")
         p.activo = activo
         s.commit()
         return True
@@ -196,7 +208,7 @@ def plan(identidad: Identidad, plan_id: int) -> dict | None:
             "duracion_minutos": str(p.duracion_minutos), "requiere_acceso": p.requiere_acceso,
             "acceso_lo_da": p.acceso_lo_da or "", "acceso_unidad_id": str(p.acceso_unidad_id or ""),
             "plazo_coordinacion_dias": str(p.plazo_coordinacion_dias), "plazo_aviso_horas": str(p.plazo_aviso_horas),
-            "plazo_escalado_dias": str(p.plazo_escalado_dias), "avisar_encargado": p.avisar_encargado,
+            "plazo_escalado_dias": str(p.plazo_escalado_dias), "dias_tolerancia": str(p.dias_tolerancia),
             "avisar_vecinos": p.avisar_vecinos, "avisar_consejo": p.avisar_consejo,
             "unidades": [str(u) for u in afectadas], "activo": p.activo,
         }
@@ -227,6 +239,9 @@ def guardar_plan(identidad: Identidad, datos: dict, plan_id: int | None = None) 
     duracion = _mayor_que_cero(datos, "duracion_minutos", "La duración tiene que ser un número de minutos mayor que cero.")
     plazos = {campo: _mayor_que_cero(datos, campo, "Los plazos tienen que ser números mayores que cero.")
               for campo in PLAZOS_POR_DEFECTO}
+    tolerancia = datos.get("dias_tolerancia", "")
+    if not (tolerancia.isascii() and tolerancia.isdecimal()) or int(tolerancia) > MAX_TOLERANCIA:
+        raise DatosInvalidos(f"Los días de tolerancia tienen que ser un número entre 0 y {MAX_TOLERANCIA}.")
     try:
         vencimiento = date.fromisoformat(datos.get("proximo_vencimiento", ""))
     except ValueError as e:
@@ -265,7 +280,7 @@ def guardar_plan(identidad: Identidad, datos: dict, plan_id: int | None = None) 
         p.plazo_coordinacion_dias = plazos["plazo_coordinacion_dias"]
         p.plazo_aviso_horas = plazos["plazo_aviso_horas"]
         p.plazo_escalado_dias = plazos["plazo_escalado_dias"]
-        p.avisar_encargado = bool(datos.get("avisar_encargado"))
+        p.dias_tolerancia = int(tolerancia)
         p.avisar_vecinos = bool(datos.get("avisar_vecinos"))
         p.avisar_consejo = bool(datos.get("avisar_consejo"))
         s.flush()

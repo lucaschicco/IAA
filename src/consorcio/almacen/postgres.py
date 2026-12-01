@@ -365,7 +365,7 @@ class Consulta(Base):
 
 # ---- Usuarios (ver identidad.py) y login (ver auth/). El resto del sistema solo usa `sujeto_externo`.
 
-ROLES = ("administracion", "consejo", "propietario", "inquilino", "encargado")
+ROLES = ("administracion", "consejo", "propietario", "inquilino")
 ROLES_CON_UNIDAD = ("propietario", "inquilino")
 
 
@@ -418,7 +418,7 @@ class Membresia(Base):
         CheckConstraint(f"rol IN {ROLES}", name="ck_membresias_rol"),
         CheckConstraint(
             "(rol IN ('propietario', 'inquilino') AND unidad_id IS NOT NULL) "
-            "OR (rol IN ('administracion', 'encargado') AND unidad_id IS NULL) OR rol = 'consejo'",
+            "OR (rol = 'administracion' AND unidad_id IS NULL) OR rol = 'consejo'",
             name="ck_membresias_unidad",
         ),
     )
@@ -647,9 +647,9 @@ ESTADOS_TAREA_ABIERTA = ("pendiente", "esperando_proveedor", "fecha_propuesta", 
 MOTIVOS_ESCALADO = ("proveedor_sin_respuesta", "proveedor_rechaza", "sin_fecha_confirmada", "aviso_sin_aprobar",
                     "sin_acceso", "parcial", "requiere_seguimiento", "sin_reporte", "vencimiento_siguiente",
                     "modelo_no_disponible")
-TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_encargado", "cambio_estado", "recordatorio")
-ACTORES_TAREA = ("sistema", "administracion", "encargado", "proveedor")
-TIPOS_AVISO = ("visita", "reprogramacion", "cancelacion", "recordatorio_encargado")
+TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_visita", "cambio_estado", "recordatorio")
+ACTORES_TAREA = ("sistema", "administracion", "proveedor")
+TIPOS_AVISO = ("visita", "reprogramacion", "cancelacion")
 ESTADOS_AVISO = ("borrador", "aprobado", "publicado")
 
 
@@ -681,6 +681,7 @@ class PlanMantenimiento(Base):
         CheckConstraint("requiere_acceso = (acceso_lo_da IS NOT NULL)", name="ck_planes_mantenimiento_acceso"),
         CheckConstraint("(acceso_lo_da = 'unidad') = (acceso_unidad_id IS NOT NULL)",
                         name="ck_planes_mantenimiento_acceso_unidad"),
+        CheckConstraint("dias_tolerancia >= 0", name="ck_planes_mantenimiento_tolerancia"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
@@ -696,7 +697,8 @@ class PlanMantenimiento(Base):
     plazo_coordinacion_dias: Mapped[int] = mapped_column(Integer, default=7, server_default=text("7"))
     plazo_aviso_horas: Mapped[int] = mapped_column(Integer, default=48, server_default=text("48"))
     plazo_escalado_dias: Mapped[int] = mapped_column(Integer, default=3, server_default=text("3"))
-    avisar_encargado: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    # Los horarios se ofrecen hasta el vencimiento más estos días
+    dias_tolerancia: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     avisar_vecinos: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     avisar_consejo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     activo: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
@@ -743,7 +745,7 @@ class Tarea(Base):
 
 
 class TareaEvento(Base):
-    """Historial de una tarea: pedidos, respuestas del proveedor, reportes del encargado, cambios de estado y
+    """Historial de una tarea: pedidos, respuestas del proveedor, reportes de la visita, cambios de estado y
     recordatorios. `propuesto` es lo del modelo y `final` lo que quedó, como `titulo`/`titulo_final` en
     `solicitudes`. El historial del proveedor sale de los `cambio_estado`."""
 
@@ -769,39 +771,21 @@ class TareaEvento(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
 
 
-class HorarioEncargado(Base):
-    """Una franja del horario semanal del encargado. Un día puede tener varias. `dia_semana`: 0 es lunes."""
+class HorarioVisitas(Base):
+    """El horario de un día en que el edificio recibe visitas. Un día sin fila no las recibe. `dia_semana`: 0 es
+    lunes."""
 
-    __tablename__ = "horarios_encargado"
+    __tablename__ = "horarios_visitas"
     __table_args__ = (
-        CheckConstraint("dia_semana BETWEEN 0 AND 6", name="ck_horarios_encargado_dia"),
-        CheckConstraint("desde < hasta", name="ck_horarios_encargado_franja"),
+        CheckConstraint("dia_semana BETWEEN 0 AND 6", name="ck_horarios_visitas_dia"),
+        CheckConstraint("desde < hasta", name="ck_horarios_visitas_rango"),
+        UniqueConstraint("consorcio_id", "dia_semana", name="uq_horarios_visitas_dia"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
     dia_semana: Mapped[int] = mapped_column(SmallInteger)
     desde: Mapped[time] = mapped_column(Time)
     hasta: Mapped[time] = mapped_column(Time)
-
-
-class AusenciaEncargado(Base):
-    """Días sin encargado. El reemplazo es solo un nombre, con una franja diaria; los dos son opcionales."""
-
-    __tablename__ = "ausencias_encargado"
-    __table_args__ = (
-        CheckConstraint("desde <= hasta", name="ck_ausencias_encargado_fechas"),
-        CheckConstraint("(reemplazo_desde IS NULL) = (reemplazo_hasta IS NULL)",
-                        name="ck_ausencias_encargado_franja_completa"),
-        CheckConstraint("reemplazo_desde < reemplazo_hasta", name="ck_ausencias_encargado_franja"),
-    )
-    id: Mapped[int] = mapped_column(primary_key=True)
-    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
-    desde: Mapped[date] = mapped_column(Date)
-    hasta: Mapped[date] = mapped_column(Date)
-    motivo: Mapped[str | None] = mapped_column(Text)
-    reemplazo_nombre: Mapped[str | None] = mapped_column(Text)
-    reemplazo_desde: Mapped[time | None] = mapped_column(Time)
-    reemplazo_hasta: Mapped[time | None] = mapped_column(Time)
 
 
 class Aviso(Base):

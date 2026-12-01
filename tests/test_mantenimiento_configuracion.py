@@ -51,7 +51,7 @@ def _datos_plan(cliente, **cambios) -> dict:
     datos = {"equipo": "Bomba de agua", "tipo": "Revisión trimestral", "frecuencia_meses": "3",
              "proximo_vencimiento": "2027-02-01", "proveedor_id": str(_proveedor(PALMERAS)), "duracion_minutos": "45",
              "requiere_acceso": "si", "acceso_lo_da": "encargado", "plazo_coordinacion_dias": "7",
-             "plazo_aviso_horas": "48", "plazo_escalado_dias": "3", "avisar_vecinos": "si", "csrf": cliente.csrf}
+             "plazo_aviso_horas": "48", "plazo_escalado_dias": "3", "dias_tolerancia": "0", "avisar_vecinos": "si", "csrf": cliente.csrf}
     return {**datos, **cambios}
 
 
@@ -123,10 +123,10 @@ def test_alta_y_edicion_de_proveedor_y_de_plan():
     assert _uno("SELECT unidad_id FROM planes_unidades WHERE plan_id = :p", p=plan) == unidad
     r = admin.post(f"/mantenimiento/planes/{plan}", data=_datos_plan(
         admin, proveedor_id=str(nuevo), frecuencia_meses="6", plazo_aviso_horas="24", acceso_lo_da="unidad",
-        acceso_unidad_id=str(unidad)))
+        acceso_unidad_id=str(unidad), dias_tolerancia="4"))
     assert r.status_code == 200
     assert _uno("SELECT frecuencia_meses || '|' || plazo_aviso_horas || '|' || acceso_lo_da || '|' || acceso_unidad_id "
-                "FROM planes_mantenimiento WHERE id = :p", p=plan) == f"6|24|unidad|{unidad}"
+                "|| '|' || dias_tolerancia FROM planes_mantenimiento WHERE id = :p", p=plan) == f"6|24|unidad|{unidad}|4"
     assert _uno("SELECT count(*) FROM planes_unidades WHERE plan_id = :p", p=plan) == 0  # se destildó la unidad
     r = admin.post(f"/mantenimiento/planes/{plan}/activo", data={"activo": "no", "csrf": admin.csrf})
     assert r.status_code == 200 and _uno("SELECT activo FROM planes_mantenimiento WHERE id = :p", p=plan) is False
@@ -142,6 +142,9 @@ def test_alta_y_edicion_de_proveedor_y_de_plan():
     ({"plazo_coordinacion_dias": "0"}, "plazos"),
     ({"plazo_aviso_horas": "-1"}, "plazos"),
     ({"plazo_escalado_dias": ""}, "plazos"),
+    ({"dias_tolerancia": ""}, "tolerancia"),
+    ({"dias_tolerancia": "-1"}, "tolerancia"),
+    ({"dias_tolerancia": "31"}, "tolerancia"),
     ({"acceso_lo_da": ""}, "quién lo da"),
     ({"acceso_lo_da": "unidad", "acceso_unidad_id": ""}, "elegí cuál"),
 ])
@@ -237,3 +240,22 @@ def test_un_id_que_no_es_un_numero_da_404():
     admin = cliente_como(ADMIN, PALMERAS)
     assert admin.get("/mantenimiento/planes/abc").status_code == 404
     assert admin.get("/mantenimiento/proveedores/abc").status_code == 404
+
+
+def test_no_se_da_de_baja_un_proveedor_con_tareas_abiertas():
+    admin = cliente_como(ADMIN, PALMERAS)
+    ascensores, otro = (_uno("SELECT id FROM proveedores WHERE consorcio_id = :c AND rubro = :r", c=PALMERAS, r=rubro)
+                        for rubro in ("ascensores", "matafuegos"))
+    with postgres.engine().begin() as con:  # la tarea quedó con el proveedor anterior del mantenimiento
+        con.execute(text("INSERT INTO tareas (consorcio_id, plan_id, proveedor_id, vencimiento) SELECT consorcio_id, id, "
+                         "proveedor_id, '2027-01-15' FROM planes_mantenimiento WHERE proveedor_id = :p"), {"p": ascensores})
+        con.execute(text("UPDATE planes_mantenimiento SET proveedor_id = :o WHERE proveedor_id = :p"),
+                    {"o": otro, "p": ascensores})
+    baja = {"activo": "no", "csrf": admin.csrf}
+    r = admin.post(f"/mantenimiento/proveedores/{ascensores}/activo", data=baja)
+    assert r.status_code == 422 and "Ascensor (Mantenimiento mensual), con vencimiento el 15/01/2027" in r.text
+    assert _uno("SELECT activo FROM proveedores WHERE id = :i", i=ascensores) is True
+    with postgres.engine().begin() as con:
+        con.execute(text("UPDATE tareas SET estado = 'realizada'"))
+    r = admin.post(f"/mantenimiento/proveedores/{ascensores}/activo", data=baja)
+    assert r.status_code == 200 and _uno("SELECT activo FROM proveedores WHERE id = :i", i=ascensores) is False

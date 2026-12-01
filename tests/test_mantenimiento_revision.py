@@ -214,8 +214,8 @@ def test_con_un_reporte_posterior_a_la_confirmacion_no_se_escala_por_sin_reporte
     revisar(_ahora(date(2027, 3, 24)))
     _pasar_a("confirmada", _ahora(date(2027, 3, 24), 10), fecha_confirmada=_ahora(date(2027, 3, 26), 15))
     with Session(postgres.engine()) as s, s.begin():
-        s.add(TareaEvento(consorcio_id="a", tarea_id=s.scalar(select(Tarea.id)), tipo="reporte_encargado",
-                          actor="encargado", texto="Vinieron", creado_en=_ahora(date(2027, 3, 26), 16)))
+        s.add(TareaEvento(consorcio_id="a", tarea_id=s.scalar(select(Tarea.id)), tipo="reporte_visita",
+                          actor="administracion", texto="Vinieron", creado_en=_ahora(date(2027, 3, 26), 16)))
     assert revisar(_ahora(date(2027, 3, 27)))["escalados"] == {}
     assert (_tarea().estado, _tarea().sin_reporte) == ("confirmada", False)
 

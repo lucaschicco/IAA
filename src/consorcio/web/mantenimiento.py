@@ -1,12 +1,12 @@
-"""Rutas del mantenimiento: proveedores, planes (en pantalla, "mantenimientos programados") y tareas. Solo la
-administración del consorcio elegido; el resto recibe 403, como en las otras pantallas de administración. Un id de
-otro consorcio da 404.
+"""Rutas del mantenimiento: proveedores, planes (en pantalla, "mantenimientos programados"), tareas, agenda y
+calendario de visitas. Solo la administración del consorcio elegido; el resto recibe 403, como en las otras pantallas de
+administración. Un id de otro consorcio da 404.
 
 La lógica y las validaciones están en `mantenimiento/`: acá solo se lee el formulario y se elige la pantalla.
 """
 from __future__ import annotations
 
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
@@ -14,7 +14,7 @@ from starlette.datastructures import FormData
 
 from ..config import config
 from ..identidad import Identidad
-from ..mantenimiento import configuracion, consulta_tareas
+from ..mantenimiento import agenda, configuracion, consulta_tareas
 from ..mantenimiento.revision_diaria import ZONA, revisar_consorcio
 from .rutas import (
     POST_ADMINISTRADOR,
@@ -32,7 +32,7 @@ router = APIRouter()
 CAMPOS_PROVEEDOR = ("nombre", "rubro", "contacto", "habitual")
 CAMPOS_PLAN = ("equipo", "tipo", "frecuencia_meses", "proximo_vencimiento", "proveedor_id", "duracion_minutos",
                "requiere_acceso", "acceso_lo_da", "acceso_unidad_id", "plazo_coordinacion_dias", "plazo_aviso_horas",
-               "plazo_escalado_dias", "avisar_encargado", "avisar_vecinos", "avisar_consejo")
+               "plazo_escalado_dias", "dias_tolerancia", "avisar_vecinos", "avisar_consejo")
 
 
 def _activo(datos: FormData) -> bool:
@@ -43,7 +43,7 @@ def _activo(datos: FormData) -> bool:
 
 
 def _id_o_404(valor: str) -> int:
-    """Para los GET con id: un id que no es un número da 404, como uno que no existe o es de otro consorcio."""
+    """Un id que no es un número da 404, como uno que no existe o es de otro consorcio."""
     numero = configuracion._id_de(valor)
     if numero is None:
         raise HTTPException(status_code=404)
@@ -158,6 +158,7 @@ def planes(request: Request, sesion: SesionActual, identidad: Administrador) -> 
 @router.get("/mantenimiento/planes/nuevo")
 def plan_nuevo(request: Request, sesion: SesionActual, identidad: Administrador) -> Response:
     valores = {campo: str(valor) for campo, valor in configuracion.PLAZOS_POR_DEFECTO.items()}
+    valores["dias_tolerancia"] = "0"
     return _pantalla_plan(request, sesion, identidad, valores)
 
 
@@ -243,3 +244,50 @@ def tarea(request: Request, tarea_id: str, sesion: SesionActual, identidad: Admi
     return pagina(request, "mantenimiento_tarea.html", sesion, identidad, tarea=datos,
                   estados=consulta_tareas.ROTULOS_ESTADO, motivos=consulta_tareas.ROTULOS_MOTIVO,
                   eventos=consulta_tareas.ROTULOS_EVENTO, actores=consulta_tareas.ROTULOS_ACTOR)
+
+
+# ------------------------------------------------------------------ agenda y calendario
+
+
+def _pantalla_agenda(request: Request, sesion: Sesion, identidad: Identidad, status_code: int = 200,
+                     horario: list[tuple[str, str]] | None = None, error: str = "") -> Response:
+    """`horario` es lo escrito en el formulario cuando se rechazó."""
+    return pagina(request, "mantenimiento_agenda.html", sesion, identidad, status_code=status_code, dias=agenda.DIAS,
+                  horas=agenda.HORAS, horario=horario or agenda.horario(identidad), error=error,
+                  visitas=agenda.proximas_visitas(identidad, datetime.now(ZONA)))
+
+
+@router.get("/mantenimiento/agenda")
+def agenda_visitas(request: Request, sesion: SesionActual, identidad: Administrador) -> Response:
+    return _pantalla_agenda(request, sesion, identidad)
+
+
+@router.post("/mantenimiento/agenda", dependencies=POST_ADMINISTRADOR)
+def agenda_guardar(request: Request, sesion: SesionActual, identidad: Administrador, datos: Formulario) -> Response:
+    horario = [(_campo(datos, f"desde_{dia}"), _campo(datos, f"hasta_{dia}")) for dia in range(7)]
+    try:
+        agenda.guardar_horario(identidad, horario)
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_agenda(request, sesion, identidad, 422, horario, str(e))
+    return _ir_a("/mantenimiento/agenda")
+
+
+@router.get("/mantenimiento/calendario")
+def calendario(request: Request, sesion: SesionActual, identidad: Administrador, semana: str = "") -> Response:
+    """`semana` es cualquier día de la semana a mostrar; si no es una fecha válida o está fuera de rango, se muestra
+    la actual. En los extremos del rango no hay flecha."""
+    ahora = datetime.now(ZONA)
+    actual = ahora.date() - timedelta(days=ahora.weekday())
+    primera = actual - timedelta(weeks=agenda.SEMANAS_CALENDARIO)
+    ultima = actual + timedelta(weeks=agenda.SEMANAS_CALENDARIO)
+    try:
+        lunes = date.fromisoformat(semana)
+        lunes -= timedelta(days=lunes.weekday())
+    except ValueError:
+        lunes = actual
+    if not primera <= lunes <= ultima:
+        lunes = actual
+    anterior = lunes - timedelta(weeks=1) if lunes > primera else None
+    siguiente = lunes + timedelta(weeks=1) if lunes < ultima else None
+    return pagina(request, "mantenimiento_calendario.html", sesion, identidad, anterior=anterior, siguiente=siguiente,
+                  nombres=agenda.DIAS, rotulos=agenda.ROTULOS_CASILLA, **agenda.calendario(identidad, lunes, ahora))

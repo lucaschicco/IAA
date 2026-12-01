@@ -8,7 +8,7 @@ y distintos en cada consorcio, para que un cruce entre ellos se note.
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from ..almacen.postgres import (
     Administracion,
     Consorcio,
+    HorarioVisitas,
     Membresia,
     PlanMantenimiento,
     Proveedor,
@@ -84,6 +85,8 @@ PLANES = [
     ("Espacios comunes", "Desinfección trimestral", 3, 20, "Higiene Inventada (demo)", 90, True),
     ("Tanques de agua", "Limpieza semestral", 6, 45, "Higiene Inventada (demo)", 240, True),
 ]
+# Horario de visitas: (día, desde, hasta), con 0 el lunes
+HORARIO = [(dia, time(9), time(18)) for dia in range(5)] + [(5, time(9), time(12))]
 
 
 def _secciones(*filas: tuple[str, str, str, int]) -> list[Seccion]:
@@ -214,8 +217,9 @@ def _administracion() -> None:
 
 
 def _mantenimiento() -> None:
-    """Proveedores y planes de cada consorcio. Se buscan por nombre y por equipo y tipo: sembrar dos veces no
-    duplica, y a un plan que ya existe no se le cambia la fecha. El acceso lo da el encargado y siempre se le avisa.
+    """Proveedores, planes y horario de visitas de cada consorcio. El horario se siembra solo si no hay ninguno;
+    proveedores y planes se buscan por nombre y por equipo y tipo: sembrar dos veces no
+    duplica, y a un plan que ya existe no se le cambia la fecha. El acceso lo da el encargado.
     "Hoy" es en Buenos Aires, como en el resto del mantenimiento."""
     hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
     with Session(engine()) as s, s.begin():
@@ -237,7 +241,10 @@ def _mantenimiento() -> None:
                     s.add(PlanMantenimiento(consorcio_id=cid, equipo=equipo, tipo=tipo, frecuencia_meses=meses,
                                             proximo_vencimiento=hoy + timedelta(days=dias), proveedor_id=ids[proveedor],
                                             duracion_minutos=minutos, requiere_acceso=True, acceso_lo_da="encargado",
-                                            avisar_encargado=True, avisar_vecinos=vecinos))
+                                            avisar_vecinos=vecinos))
+            if s.scalars(select(HorarioVisitas.id).where(HorarioVisitas.consorcio_id == cid)).first() is None:
+                s.add_all(HorarioVisitas(consorcio_id=cid, dia_semana=dia, desde=desde, hasta=hasta)
+                          for dia, desde, hasta in HORARIO)
 
 
 def sembrar_demo() -> dict:

@@ -6,11 +6,14 @@ from __future__ import annotations
 from calendar import monthrange
 from collections.abc import Iterable
 from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..almacen.postgres import PlanMantenimiento, Tarea, TareaEvento
+
+ZONA = ZoneInfo("America/Argentina/Buenos_Aires")
 
 # Motivos de los cambios de estado (`tareas_eventos.motivo`)
 MOTIVO_VENCIMIENTO_PROXIMO = "vencimiento_proximo"

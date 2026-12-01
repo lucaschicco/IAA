@@ -55,7 +55,7 @@ def base():
     for sql in (
         "INSERT INTO consorcios (id, nombre, creado_en) VALUES ('a', 'Edificio A', now())",
         "INSERT INTO unidades_funcionales (id, consorcio_id, piso, depto, uf) VALUES (1, 'a', 'PB', 'A', 1)",
-        "INSERT INTO usuarios (id, sujeto_externo) VALUES (1, 'encargado-inventado')",
+        "INSERT INTO usuarios (id, sujeto_externo) VALUES (1, 'persona-inventada')",
         "INSERT INTO proveedores (id, consorcio_id, nombre, rubro) VALUES (1, 'a', 'Ascensores Inventados', 'ascensores')",
         """INSERT INTO planes_mantenimiento (id, consorcio_id, equipo, tipo, frecuencia_meses, proximo_vencimiento,
                proveedor_id, duracion_minutos, requiere_acceso, acceso_lo_da)
@@ -67,13 +67,10 @@ def base():
 
 
 def test_0012_baja_a_0011_y_vuelve_a_head(base):
-    _ejecutar(MEMBRESIA.format("NULL"))
     _ejecutar(TAREA.format("2026-12-15", "pendiente"))
 
     command.downgrade(postgres._config_alembic(), "0011_administraciones")
     assert not _existe("tareas") and not _existe("proveedores")
-    with pytest.raises(IntegrityError):  # sin el rol nuevo
-        _ejecutar(MEMBRESIA.format("NULL"))
 
     command.upgrade(postgres._config_alembic(), "head")
     assert _existe("tareas") and _existe("links_proveedor")
@@ -93,7 +90,7 @@ def test_una_sola_tarea_abierta_por_plan(base):
         _ejecutar(TAREA.format("2027-01-15", "pendiente"))
 
 
-def test_encargado_va_sin_unidad(base):
+@pytest.mark.parametrize("unidad", ["NULL", "1"])
+def test_una_membresia_con_rol_encargado_ya_no_pasa(base, unidad):
     with pytest.raises(IntegrityError):
-        _ejecutar(MEMBRESIA.format(1))
-    _ejecutar(MEMBRESIA.format("NULL"))
+        _ejecutar(MEMBRESIA.format(unidad))

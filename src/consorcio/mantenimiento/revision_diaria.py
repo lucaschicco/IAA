@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 from datetime import date, datetime, timedelta
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -29,13 +28,13 @@ from .tareas import (
     MOTIVO_SIN_REPORTE,
     MOTIVO_VENCIMIENTO_PROXIMO,
     MOTIVO_VENCIMIENTO_SIGUIENTE,
+    ZONA,
     cambiar_estado,
     sumar_meses,
 )
 
 ESPERA_RESPUESTA = timedelta(hours=48)  # sin respuesta del proveedor: un recordatorio
 ESPERA_TRAS_RECORDATORIO = timedelta(hours=48)  # sin respuesta después del recordatorio: se escala
-ZONA = ZoneInfo("America/Argentina/Buenos_Aires")
 
 ANTES_DE_CONFIRMAR = ("pendiente", "esperando_proveedor", "fecha_propuesta")
 
@@ -154,7 +153,7 @@ def _sin_fecha_a_tiempo(s: Session, cid: str, hoy: date, ahora: datetime, resume
 
 
 def _sin_reporte(s: Session, cid: str, hoy: date, ahora: datetime, resumen: dict) -> None:
-    """Sin un `reporte_encargado` posterior al último paso a `confirmada`: uno de una visita anterior no cuenta."""
+    """Sin un `reporte_visita` posterior al último paso a `confirmada`: uno de una visita anterior no cuenta."""
     confirmadas = s.execute(select(Tarea.id, Tarea.fecha_confirmada).where(
         Tarea.consorcio_id == cid, Tarea.estado == "confirmada", Tarea.fecha_confirmada.is_not(None))).all()
     for tarea_id, fecha_confirmada in confirmadas:
@@ -167,7 +166,7 @@ def _sin_reporte(s: Session, cid: str, hoy: date, ahora: datetime, resumen: dict
             _saltear_tarea(s, cid, tarea_id, "confirmada", resumen)
             continue
         reportada = s.scalar(select(TareaEvento.id).where(
-            TareaEvento.tarea_id == tarea_id, TareaEvento.tipo == "reporte_encargado",
+            TareaEvento.tarea_id == tarea_id, TareaEvento.tipo == "reporte_visita",
             TareaEvento.creado_en > confirmada_en).limit(1))
         if reportada is None and _escalar(s, tarea_id, ("confirmada",), MOTIVO_SIN_REPORTE, ahora, resumen):
             s.execute(update(Tarea).where(Tarea.id == tarea_id).values(sin_reporte=True))

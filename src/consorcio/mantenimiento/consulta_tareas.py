@@ -33,7 +33,7 @@ ROTULOS_MOTIVO = {
     "sin_acceso": "No se pudo dar acceso",
     "parcial": "El trabajo quedó a medias",
     "requiere_seguimiento": "Requiere seguimiento",
-    "sin_reporte": "El encargado no reportó la visita",
+    "sin_reporte": "No se reportó la visita",
     "vencimiento_siguiente": "Se pasó el vencimiento siguiente",
     "modelo_no_disponible": "El asistente no estaba disponible",
     "vencimiento_proximo": "Se acerca el vencimiento",
@@ -41,10 +41,9 @@ ROTULOS_MOTIVO = {
 }
 ROTULOS_EVENTO = {
     "pedido": "Pedido al proveedor", "respuesta_proveedor": "Respuesta del proveedor",
-    "reporte_encargado": "Reporte del encargado", "cambio_estado": "Cambio de estado", "recordatorio": "Recordatorio",
+    "reporte_visita": "Reporte de la visita", "cambio_estado": "Cambio de estado", "recordatorio": "Recordatorio",
 }
-ROTULOS_ACTOR = {"sistema": "Sistema", "administracion": "Administración", "encargado": "Encargado",
-                 "proveedor": "Proveedor"}
+ROTULOS_ACTOR = {"sistema": "Sistema", "administracion": "Administración", "proveedor": "Proveedor"}
 
 
 def _consulta(identidad: Identidad):

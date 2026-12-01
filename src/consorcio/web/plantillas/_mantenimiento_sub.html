@@ -1,7 +1,7 @@
 {% import "_iconos.html" as i %}
 {% set camino = request.url.path %}
 <div class="sub sub-mantenimiento">
-  {% for ruta, rotulo, icono in [("/mantenimiento/tareas", "Tareas", "solicitudes"), ("/mantenimiento/planes", "Mantenimientos programados", "recibo"), ("/mantenimiento/proveedores", "Proveedores", "usuarios")] %}
+  {% for ruta, rotulo, icono in [("/mantenimiento/tareas", "Tareas", "solicitudes"), ("/mantenimiento/planes", "Mantenimientos programados", "recibo"), ("/mantenimiento/proveedores", "Proveedores", "usuarios"), ("/mantenimiento/agenda", "Agenda", "hoja"), ("/mantenimiento/calendario", "Calendario", "panel")] %}
   <a href="{{ ruta }}" class="sub-item"{% if camino.startswith(ruta) %} aria-current="page"{% endif %}>{{ i.icono(icono) }}<span>{{ rotulo }}</span></a>
   {% endfor %}
 </div>

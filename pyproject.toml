@@ -42,6 +42,8 @@ dependencies = [
     "argon2-cffi>=23.1",
     "pyjwt>=2.9",
     "email-validator>=2.2",
+    # Mantenimiento
+    "holidays>=0.90",  # feriados nacionales; la 0.90 ya trae los días turísticos de 2026
 ]
 
 [project.optional-dependencies]
