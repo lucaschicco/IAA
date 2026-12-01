@@ -223,7 +223,7 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 | Proveedores | Administración | Alta, edición e historial de cumplimiento de cada proveedor |
 | Planes | Administración | Alta, edición y desactivación de planes, con sus plazos y destinatarios |
 | Tareas | Administración | Las tareas abiertas y las cerradas (las 50 de vencimiento más reciente), y el detalle de cada una con su historial. Solo lectura |
-| Panel de mantenimiento | Administración | Vencimientos próximos, tareas atrasadas y lo que espera aprobación. Escalados, que se ven solo acá. Alertas de proveedor sin respuesta, con un botón para generar un link nuevo que anula el anterior. Tareas cerradas sin comprobante. Unidades afectadas sin usuario, para que la administración les avise por su cuenta. Historial |
+| Panel de mantenimiento | Administración | Vencimientos próximos, tareas atrasadas y lo que espera aprobación. Escalados. Alertas de proveedor sin respuesta, con un botón para generar un link nuevo que anula el anterior. Tareas cerradas sin comprobante. Unidades afectadas sin usuario, para que la administración les avise por su cuenta. Historial |
 | Agenda (`/mantenimiento/agenda`) | Administración | El horario de visitas, que se guarda completo, y las próximas visitas confirmadas |
 | Calendario (`/mantenimiento/calendario`) | Administración | La semana en una grilla de 30 minutos: disponible, visita confirmada, feriado, fuera de horario o pasado. Solo lectura |
 | Link del proveedor (`/proveedor/<token>`) | Proveedor, sin login | El pedido, los horarios libres como opciones, un cuadro de texto libre y la opción de cancelar |
@@ -232,6 +232,12 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 - En la web, los planes se llaman "mantenimientos programados".
 - Solo en la demo (`WEB_SELECTOR_USUARIOS=true`), la pantalla de tareas tiene un botón "Correr revisión": corre la
   tarea diaria del consorcio elegido en la fecha que se indique, a las 08:00 de Buenos Aires.
+- Una tarea espera a la administración si está `pendiente`, `fecha_propuesta` o `escalada`, o si está
+  `esperando_proveedor` con un recordatorio posterior al último paso a ese estado. Se ve en:
+  - la Bandeja: una sección "Mantenimiento", aparte de reclamos y derivaciones;
+  - el número de la Bandeja en el menú y el de cada consorcio en la barra, sumadas a las solicitudes pendientes;
+  - el Panel: "Para atender", con su total. El Panel tiene además las próximas visitas (7 días), las novedades de los
+    últimos 7 días y, por consorcio, las tareas abiertas, las escaladas y el próximo vencimiento.
 - `/proveedor/<token>` se suma a las excepciones de la redirección a `/entrar`.
   - El token del link es la autorización.
   - El CSRF de esa página se ata al token del link, no a la sesión.
@@ -290,10 +296,11 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 - **No toca:**
   - el chat, el router ni la búsqueda, para no invalidar las evaluaciones ya corridas;
   - el agente ni su skill;
-  - la tabla `solicitudes`, porque los escalados se ven solo en el panel de mantenimiento.
+  - la tabla `solicitudes`: lo de mantenimiento se lee de las tareas.
 - **Toca:**
   - la redirección a `/entrar`, que suma la excepción `/proveedor/<token>`;
   - el menú de la web;
+  - la Bandeja, el contador de pendientes y el Panel, que leen de `mantenimiento/integracion.py` (§8);
   - el bucket, con una función nueva en `crudos.py`;
   - el docstring de `tope.py`, que suma estas llamadas.
 - **Aislamiento:**

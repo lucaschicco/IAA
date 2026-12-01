@@ -70,6 +70,7 @@ from ..identidad import (
     resolver_identidad,
 )
 from ..ingesta.grafo import ingestar_pdf
+from ..mantenimiento.integracion import para_atender, para_atender_por_consorcio
 from . import cargas as cola_cargas
 from . import invitaciones as invitaciones_web
 from .autenticacion import LoginFallido, datos_invitacion, proveedor_para, registrar
@@ -171,6 +172,8 @@ def contexto_menu(sesion: Sesion, identidad: Identidad | None = None) -> dict:
     administra = any(m["rol"] == "administracion" for m in membresias)
     # Una sola consulta para todo lo que administra: el número del menú y el de cada fila del selector
     pendientes = pendientes_por_consorcio([m["consorcio_id"] for m in membresias if m["rol"] == "administracion"])
+    for cid, n in para_atender_por_consorcio([m["consorcio_id"] for m in membresias if m["rol"] == "administracion"]).items():
+        pendientes[cid] = pendientes.get(cid, 0) + n
     por_atender = pendientes.get(actual, 0) if identidad and identidad.es_administracion else 0
     return {"sesion": sesion, "identidad": identidad, "consorcio": consorcio, "csrf": token_csrf(sesion),
             "administra": administra, "plataforma": es_plataforma(sesion.sujeto_externo), "por_atender": por_atender,
@@ -360,7 +363,7 @@ def inicio_del_rol(es_administracion: bool) -> str:
 # Desde el panel y desde la barra se entra a un consorcio directo a una pantalla: solo rutas propias, nunca
 # una URL externa
 DESTINO_VALIDO = re.compile(
-    r"/(chat|documentos|mis-solicitudes|bandeja|revisar|panel|invitaciones|consultar|mantenimiento/proveedores|mantenimiento/planes|mantenimiento/tareas|mantenimiento/agenda|mantenimiento/calendario)(\?(solicitud|turno|ver)=[a-z0-9]{1,20})?")
+    r"/(chat|documentos|mis-solicitudes|bandeja|revisar|panel|invitaciones|consultar|mantenimiento/proveedores|mantenimiento/planes|mantenimiento/tareas|mantenimiento/agenda|mantenimiento/calendario)(\?(solicitud|turno|ver|tarea)=[a-z0-9]{1,20})?")
 SOLO_ADMINISTRACION = {"/bandeja", "/revisar", "/invitaciones", "/consultar", "/mantenimiento/proveedores", "/mantenimiento/planes", "/mantenimiento/tareas", "/mantenimiento/agenda", "/mantenimiento/calendario"}
 SOLO_VECINOS = {"/chat", "/mis-solicitudes"}
 
@@ -608,8 +611,10 @@ def bandeja(request: Request, sesion: SesionActual, identidad: Administrador,
     pendientes = [s for s in solicitudes if s["estado"] == "pendiente"]
     resueltas = [s for s in solicitudes if s["estado"] != "pendiente"]
     lista = resueltas if ver == "resueltas" else pendientes
+    tareas = para_atender(identidad)
     return pagina(request, "bandeja.html", sesion, identidad, ver=ver, lista=lista,
-                  pendientes=len(pendientes), resueltas=len(resueltas), elegida=_elegida(lista, "id", solicitud))
+                  pendientes=len(pendientes) + len(tareas), resueltas=len(resueltas), elegida=_elegida(lista, "id", solicitud),
+                  mantenimiento=tareas if ver == "pendientes" else [])
 
 
 def _elegida(filas: list[dict], clave: str, valor: str) -> dict | None:

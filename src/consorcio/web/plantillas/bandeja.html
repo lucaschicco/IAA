@@ -15,6 +15,7 @@
     <a href="/bandeja?ver=resueltas"{% if ver == "resueltas" %} aria-current="page"{% endif %}>Resueltas · {{ resueltas }}</a>
   </nav>
 </header>
+{% if mantenimiento %}{% include "_bandeja_mantenimiento.html" %}{% endif %}
 {% if lista %}
 <div class="dos-paneles{% if request.query_params.get("solicitud") %} con-eleccion{% endif %}">
   <ul class="lista">
@@ -79,7 +80,7 @@
     {% endif %}
   </article>
 </div>
-{% else %}
+{% elif not mantenimiento %}
 <p class="vacio">{{ "No hay nada pendiente." if ver == "pendientes" else "Todavía no se resolvió ninguna." }}</p>
 {% endif %}
 </div>

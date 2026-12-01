@@ -218,7 +218,10 @@ def _pantalla_tareas(request: Request, sesion: Sesion, identidad: Identidad, sta
 
 
 @router.get("/mantenimiento/tareas")
-def tareas(request: Request, sesion: SesionActual, identidad: Administrador) -> Response:
+def tareas(request: Request, sesion: SesionActual, identidad: Administrador, tarea: str = "") -> Response:
+    """`?tarea=` es como el Panel entra a una tarea de otro consorcio (ver `DESTINO_VALIDO`)."""
+    if tarea:
+        return _ir_a(f"/mantenimiento/tareas/{_id_o_404(tarea)}")
     return _pantalla_tareas(request, sesion, identidad)
 
 
