@@ -5,13 +5,18 @@
   <ul class="docs-lista">
     {% for d in documentos %}
     <li class="docs-fila{% if not d.activo %} inactivo{% endif %}">
-      <span class="docs-icono" aria-hidden="true">{{ i.icono(ICONO_TIPO.get(d.tipo, "documento")) }}</span>
-      <div class="docs-fila-texto">
-        <strong>{{ d.titulo or "Sin título" }}</strong>
-        <span>{{ d.archivo }}</span>
-      </div>
-      <span class="docs-fila-datos">{{ (d.tipo or "—")|replace("_", " ")|capitalize }}{% if d.paginas %} · {{ d.paginas }} págs.{% endif %}</span>
-      {% if not d.activo %}<span class="chip">fuera del buscador</span>{% endif %}
+      {# solo con el PDF en el bucket: un link visible nunca lleva a un 404 (test_recorrido) #}
+      {% if d.tiene_pdf %}<a class="docs-fila-link" href="/documentos/{{ d.id|urlencode }}/pdf" target="_blank" rel="noopener">
+      {% else %}<div class="docs-fila-link">{% endif %}
+        <span class="docs-icono" aria-hidden="true">{{ i.icono(ICONO_TIPO.get(d.tipo, "documento")) }}</span>
+        <div class="docs-fila-texto">
+          <strong>{{ d.titulo or "Sin título" }}</strong>
+          <span>{{ d.archivo }}</span>
+        </div>
+        <span class="docs-fila-datos">{{ (d.tipo or "—")|replace("_", " ")|capitalize }}{% if d.paginas %} · {{ d.paginas }} págs.{% endif %}</span>
+        {% if not d.activo %}<span class="chip">fuera del buscador</span>{% endif %}
+        {% if not d.tiene_pdf %}<span class="chip" title="Se cargó antes de que la plataforma guardara los archivos">sin PDF original</span>{% endif %}
+      {% if d.tiene_pdf %}</a>{% else %}</div>{% endif %}
     </li>
     {% endfor %}
   </ul>
