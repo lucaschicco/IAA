@@ -694,6 +694,15 @@ def test_carga_real_de_un_pdf_y_duplicado(tmp_path):
     assert "ya estaba cargado en este consorcio" in otra.text and "Listo" not in otra.text
 
 
+@pytest.mark.parametrize("con_s3", [True, False])
+def test_con_s3_la_copia_en_entrada_se_borra_al_procesar(monkeypatch, tmp_path, con_s3):
+    """Auditoría #11: con el original en el bucket, `datos/entrada` no guarda una segunda copia."""
+    monkeypatch.setattr(rutas.crudos, "configurado", lambda: con_s3)
+    monkeypatch.setattr(rutas, "ingestar_pdf", lambda *a, **k: {"nombre_archivo": "a.pdf", "estado": "duplicado"})
+    assert subir(cliente_como(ADMIN, PALMERAS), b"%PDF-1.4").status_code == 200
+    assert any((tmp_path / "entrada").rglob("*.pdf")) is not con_s3
+
+
 @pytest.mark.parametrize("final,esperado", [
     ({"estado": "duplicado", "documento_existente": {"titulo": "Acta 1"}}, "ya estaba cargado"),
     ({"estado": "en_proceso"}, "ya se está procesando"),

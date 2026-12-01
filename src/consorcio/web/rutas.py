@@ -50,6 +50,7 @@ from ..agente.ficha import ficha
 from ..agente.grafo import atender
 from ..agente.memoria import conversacion_valida, conversaciones_de, historial
 from ..agente.panel import panel as datos_panel
+from ..almacen import crudos
 from ..almacen.postgres import MOTIVOS_REVISION, VEREDICTOS, listar_documentos, unidades_de
 from ..auth.config import DIAS_INVITACION
 from ..canales.formato import formatear_ingesta, formatear_respuesta
@@ -517,7 +518,10 @@ def _texto_carga(final: dict) -> str:
 
 
 def _procesar_carga(ruta: str, consorcio_id: str, usuario_id: int | None) -> str:
-    return _texto_carga(ingestar_pdf(ruta, consorcio_id=consorcio_id, usuario_id=usuario_id))
+    final = ingestar_pdf(ruta, consorcio_id=consorcio_id, usuario_id=usuario_id)
+    if crudos.configurado():  # el original ya está en el bucket: no queda una segunda copia con datos personales
+        _borrar_entrada(Path(ruta))
+    return _texto_carga(final)
 
 
 def _borrar_entrada(ruta: Path) -> None:
