@@ -33,6 +33,8 @@ def _vaciar_base() -> None:
     with postgres.engine().begin() as con:
         con.execute(text("DROP SCHEMA public CASCADE"))
         con.execute(text("CREATE SCHEMA public"))
+    postgres.crear_tablas.cache_clear()  # el esquema que verificó ya no existe
+    postgres.crear_tablas()
 
 
 @pytest.fixture

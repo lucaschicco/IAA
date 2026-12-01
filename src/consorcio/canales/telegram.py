@@ -165,6 +165,9 @@ def correr_bot() -> int:
     from telegram.constants import ChatAction
     from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
+    from ..almacen.postgres import crear_tablas
+
+    crear_tablas()
     permitidos = chats_permitidos()
     if not permitidos:
         log.warning("TELEGRAM_CHATS_PERMITIDOS vacío: el bot responde a cualquier chat (solo para probar)")

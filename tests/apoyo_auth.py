@@ -20,6 +20,7 @@ def base_vacia_con_esquema() -> None:
         with postgres.engine().begin() as con:
             con.execute(text("DROP SCHEMA public CASCADE"))
             con.execute(text("CREATE SCHEMA public"))
+        postgres.crear_tablas.cache_clear()  # el esquema que verificó ya no existe
     except Exception as e:  # sin Postgres
         pytest.skip(f"sin Postgres: {type(e).__name__}")
     postgres.crear_tablas()

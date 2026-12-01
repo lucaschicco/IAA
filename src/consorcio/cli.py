@@ -142,6 +142,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     _aplicar_modelo(args)
     _resolver_consorcio(args)
+    if args.cmd not in SIN_BASE:
+        from .almacen.postgres import crear_tablas
+
+        crear_tablas()  # una vez por proceso: las funciones de datos ya no la llaman
     if args.cmd in CON_CONSORCIO_EXISTENTE and getattr(args, "consorcio", None):
         from .almacen.postgres import existe_consorcio
 
@@ -372,6 +376,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.print_help()
     return 2
 
+
+# No tocan la base, o la llevan a head ellos mismos (`actualizar-base`)
+SIN_BASE = {"clasificar", "evaluar-ocr", "dibujar-grafo", "actualizar-base"}
 
 # Los que leen o cambian datos de un consorcio que ya tiene que existir. `ingestar` no: crea la base si es nueva;
 # `evaluar-consultas` queda como estaba (la auditoría no la marcó y su corrida se reemplaza entera en los tests).

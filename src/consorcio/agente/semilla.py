@@ -19,7 +19,6 @@ from ..almacen.postgres import (
     UnidadFuncional,
     Usuario,
     asegurar_consorcio,
-    crear_tablas,
     engine,
     guardar_documento,
 )
@@ -194,7 +193,6 @@ def _administracion() -> None:
 
 
 def sembrar_demo() -> dict:
-    crear_tablas()
     for cid, nombre in CONSORCIOS.items():
         asegurar_consorcio(cid, nombre)
         _documentos(cid)

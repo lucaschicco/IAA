@@ -28,7 +28,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..almacen.postgres import Consorcio, Turno, Usuario, crear_tablas, engine
+from ..almacen.postgres import Consorcio, Turno, Usuario, engine
 from ..config import PRECIOS_USD_POR_MILLON, RAIZ_REPO, config
 from ..identidad import SinMembresia, resolver_identidad
 from ..observabilidad import trazar_corrida
@@ -137,7 +137,6 @@ def _verificar(filas: list[dict], particion: str, test_final: bool) -> dict[str,
     if ajenos:
         raise EvaluacionNoPermitida(f"El set solo puede usar los consorcios de la demo; tiene {', '.join(ajenos)}.")
     consorcios, usuarios = {f["consorcio"] for f in filas}, {f["usuario"] for f in filas}
-    crear_tablas()
     with Session(engine()) as s:
         hay_consorcios = set(s.scalars(select(Consorcio.id).where(Consorcio.id.in_(consorcios))))
         hay_usuarios = set(s.scalars(select(Usuario.sujeto_externo).where(Usuario.sujeto_externo.in_(usuarios))))

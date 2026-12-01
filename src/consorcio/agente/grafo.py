@@ -22,7 +22,7 @@ from langgraph.graph import END, START, StateGraph
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from ..almacen.postgres import Conversacion, Mensaje, Turno, crear_tablas, engine
+from ..almacen.postgres import Conversacion, Mensaje, Turno, engine
 from ..config import config
 from ..identidad import Identidad
 from ..ingesta.skill import cargar_skill, version_skill
@@ -145,7 +145,6 @@ def nodo_registrar(estado: EstadoAgente) -> dict:
     valor_certeza = certeza.calcular(estado.get("funcionalidad"), estado["resultado"], senales)
     if valor_certeza is not None:
         senales = {**senales, "version": certeza.VERSION}
-    crear_tablas()
     with Session(engine()) as s:
         conversacion_id = None if invalida else _asegurar_conversacion(s, estado)
         pregunta = respuesta = None
@@ -207,7 +206,6 @@ def construir_grafo():
 def _turno_de_error(identidad: Identidad, canal: str, origen: str, error: str, segundos: float) -> int | None:
     """El grafo falló antes de registrar. Sin conversación: el id que llegó puede no estar validado."""
     try:
-        crear_tablas()
         with Session(engine()) as s:
             turno = Turno(usuario_id=identidad.usuario_id, consorcio_id=identidad.consorcio_id, rol=identidad.rol,
                           canal=canal, origen=origen, resultado="error", error=error[:60], segundos=segundos,

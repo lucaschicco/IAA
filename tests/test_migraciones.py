@@ -16,8 +16,8 @@ from sqlalchemy.exc import IntegrityError
 from consorcio import cli
 from consorcio.almacen import postgres
 from consorcio.config import config
-from consorcio.consulta.buscador import buscar_secciones
 from consorcio.identidad import resolver_identidad
+from consorcio.web.app import crear_app
 
 BASES_DESCARTABLES = {"consorcio_test"}
 TABLAS_BASE = [
@@ -43,6 +43,7 @@ def _vaciar_base() -> None:
     with postgres.engine().begin() as con:
         con.execute(text("DROP SCHEMA public CASCADE"))
         con.execute(text("CREATE SCHEMA public"))
+    postgres.crear_tablas.cache_clear()  # el esquema que verificó ya no existe
 
 
 @pytest.fixture
@@ -364,17 +365,23 @@ def test_alembic_check_no_detecta_diferencias_con_los_modelos(base_vacia):
     command.check(_alembic())  # CommandError si los modelos y las migraciones no coinciden
 
 
+def _conectar():
+    from consorcio.auth.db import conectar
+
+    conectar().close()
+
+
 @pytest.mark.parametrize("llamada", [
-    postgres.listar_consorcios,
-    lambda: postgres.listar_documentos("edificio-a"),
-    postgres.listar_documentos_de_todos_los_consorcios,
-    lambda: postgres.consultar_expensas(consorcio_id="edificio-a"),
-    lambda: postgres.listar_consultas("edificio-a"),
-    lambda: buscar_secciones("cocheras", consorcio_id="edificio-a"),
-    lambda: postgres.consorcio_de_chat(99),
-    lambda: resolver_identidad("sujeto", "edificio-a"),
-], ids=["consorcios", "documentos", "documentos-todos", "expensas", "consultas", "buscar", "chat", "identidad"])
-def test_base_con_tablas_sin_version_frena_con_los_comandos(base_vacia, llamada):
+    lambda: cli.main(["consorcios"]),
+    lambda: cli.main(["documentos"]),
+    lambda: cli.main(["expensas", "--consorcio", "edificio-a"]),
+    lambda: cli.main(["consultas", "--consorcio", "edificio-a"]),
+    lambda: cli.main(["preguntar", "cocheras", "--consorcio", "edificio-a"]),
+    crear_app,
+    _conectar,
+], ids=["consorcios", "documentos", "expensas", "consultas", "preguntar", "web", "login"])
+def test_base_con_tablas_sin_version_frena_al_arrancar(base_vacia, llamada):
+    """`crear_tablas` corre una vez al arrancar (web, CLI, login), no en cada función de datos (auditoría #12)."""
     _base_existente()
     with pytest.raises(RuntimeError) as error:
         llamada()

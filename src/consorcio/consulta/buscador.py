@@ -27,7 +27,6 @@ from ..almacen.postgres import (
     Liquidacion,
     Pagina,
     Seccion,
-    crear_tablas,
     engine,
     exigir_consorcio,
     periodo_valido,
@@ -114,7 +113,6 @@ def buscar_secciones(
     """Busca solo en los documentos activos del consorcio, que es obligatorio. Si la pregunta nombra un mes
     y lo que encuentra son liquidaciones de expensas, pone primero las de ese período (ver `_con_periodo`)."""
     cid = exigir_consorcio(consorcio_id)
-    crear_tablas()
     if metodo not in ("tsvector", "palabras"):
         raise ValueError(f"método de búsqueda desconocido: {metodo!r}")
     buscar = _buscar_tsvector if metodo == "tsvector" else _buscar_palabras

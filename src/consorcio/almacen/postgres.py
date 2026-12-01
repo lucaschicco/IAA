@@ -6,6 +6,7 @@ así `enmascarado()` puede servir para generar la muestra sanitizada del repo.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import logging
 import re
@@ -642,12 +643,14 @@ class Carga(Base):
 _COMANDO_ACTUALIZAR = "`consorcio actualizar-base` (`make db-actualizar`)"
 
 
+@functools.cache
 def crear_tablas() -> None:
     """Deja el esquema listo o frena: una base vacía sube a head; una con tablas se migra a mano.
 
     Nunca usa `create_all`: en una base existente crearía `usuarios` y rompería el `upgrade` posterior.
-    Sin caché: mira la base en cada llamada. El candado evita que dos procesos migren una base vacía
-    a la vez."""
+    Se llama una vez al arrancar (web, CLI, bot, `auth.db.conectar`) y queda en caché por proceso: migrar con
+    la app levantada exige reiniciarla. Un error no se cachea. El candado evita que dos procesos migren una base
+    vacía a la vez. Quien borra el esquema (los tests) llama a `crear_tablas.cache_clear()`."""
     with engine().connect() as con:
         version = _version_del_esquema(con)
         if version is None:
@@ -769,7 +772,6 @@ def guardar_documento(
     evita gastar de más, pero no cubre dos PDF distintos en paralelo). Si otro documento ya tiene el
     período, lanza `PeriodoDuplicado`; con `reemplazar_periodo` lo borra en la misma transacción y lo
     informa en `reemplazado`, para que quien llama borre su crudo."""
-    crear_tablas()
     consorcio_id = consorcio_id or documento_id.split(":", 1)[0]
     _asegurar_consorcio_en_paralelo(consorcio_id)
     m = doc.metadatos
@@ -934,7 +936,6 @@ def buscar_documento(documento_id: str, consorcio_id: str | None = None) -> dict
     """Ficha de un documento del consorcio por id (`<consorcio>:<hash16>`): vale también para las filas
     históricas, con `sha256` NULL. Un id de otro consorcio se trata como inexistente."""
     cid = exigir_consorcio(consorcio_id)
-    crear_tablas()
     with Session(engine()) as s:
         d = s.get(Documento, documento_id)
         return _ficha_documento(d, estado=d.estado) if d and d.consorcio_id == cid else None
@@ -950,7 +951,6 @@ def _documentos_del_periodo(s: Session, consorcio_id: str, periodo: str, excluir
 
 def documento_del_periodo(consorcio_id: str, periodo: str, excluir_id: str) -> dict | None:
     """Otro documento del consorcio con la liquidación de ese período, si lo hay."""
-    crear_tablas()
     with Session(engine()) as s:
         otros = _documentos_del_periodo(s, consorcio_id, periodo, excluir_id)
         return _ficha_documento(otros[0], periodo=periodo) if otros else None
@@ -993,7 +993,6 @@ def paginas_guardadas(documento_id: str, consorcio_id: str | None = None) -> lis
 def listar_documentos(consorcio_id: str | None = None) -> list[dict]:
     """Documentos de un consorcio."""
     cid = exigir_consorcio(consorcio_id)
-    crear_tablas()
     with Session(engine()) as s:
         q = select(Documento).where(Documento.consorcio_id == cid).order_by(Documento.creado_en.desc())
         return [_fila_documento(d) for d in s.scalars(q).all()]
@@ -1002,7 +1001,6 @@ def listar_documentos(consorcio_id: str | None = None) -> list[dict]:
 def unidades_de(consorcio_id: str) -> list[dict]:
     """Piso y depto de las unidades funcionales cargadas en el consorcio."""
     cid = exigir_consorcio(consorcio_id)
-    crear_tablas()
     with Session(engine()) as s:
         filas = s.execute(select(UnidadFuncional.piso, UnidadFuncional.depto)
                           .where(UnidadFuncional.consorcio_id == cid).order_by(UnidadFuncional.id)).all()
@@ -1011,7 +1009,6 @@ def unidades_de(consorcio_id: str) -> list[dict]:
 
 def listar_documentos_de_todos_los_consorcios() -> list[dict]:
     """Cruza consorcios a propósito (con el suyo en cada fila): solo para la CLI de administración."""
-    crear_tablas()
     with Session(engine()) as s:
         return [_fila_documento(d) for d in s.scalars(select(Documento).order_by(Documento.creado_en.desc())).all()]
 
@@ -1077,7 +1074,6 @@ def consultar_expensas(
     unidad: piso-depto ("5-D", "COCH-16") o número de UF.  texto: filtra gastos por rubro/proveedor/concepto.
     """
     cid = exigir_consorcio(consorcio_id)
-    crear_tablas()
     with Session(engine()) as s:
         if que == "resumen":
             q = select(Liquidacion).join(Documento).where(Documento.consorcio_id == cid)
@@ -1142,7 +1138,6 @@ def existe_consorcio(consorcio_id: str) -> bool:
     """Para la CLI: un consorcio mal escrito tiene que distinguirse de uno sin datos."""
     if "\x00" in consorcio_id:
         return False
-    crear_tablas()
     with Session(engine()) as s:
         return s.get(Consorcio, consorcio_id) is not None
 
@@ -1158,7 +1153,6 @@ def consorcio_de_chat(chat_id: int, descripcion: str | None = None) -> str:
     """Consorcio (base) que usa un chat de Telegram. Si el chat es nuevo, se le crea una base propia
     (`chat-<id>` o `grupo-<id>`): así cada número arranca con cero documentos. Para que varios
     números compartan un consorcio: `consorcio consorcios --asignar-chat ID --a CONSORCIO`."""
-    crear_tablas()
     with Session(engine()) as s:
         chat = s.get(Chat, chat_id)
         if chat:
@@ -1173,7 +1167,6 @@ def consorcio_de_chat(chat_id: int, descripcion: str | None = None) -> str:
 
 def asignar_chat(chat_id: int, consorcio_id: str, nombre: str | None = None) -> None:
     """Hace que un número/grupo use la base de `consorcio_id` (se crea si no existe)."""
-    crear_tablas()
     asegurar_consorcio(consorcio_id, nombre)
     with Session(engine()) as s:
         chat = s.get(Chat, chat_id)
@@ -1185,7 +1178,6 @@ def asignar_chat(chat_id: int, consorcio_id: str, nombre: str | None = None) -> 
 
 
 def listar_consorcios() -> list[dict]:
-    crear_tablas()
     with Session(engine()) as s:
         filas = []
         for c in s.scalars(select(Consorcio).order_by(Consorcio.creado_en)).all():
@@ -1208,7 +1200,6 @@ def crear_administracion(nombre: str) -> int:
     nombre = " ".join(nombre.split())
     if not 1 <= len(nombre) <= 120:
         raise ValueError("el nombre de la Administración tiene que tener entre 1 y 120 caracteres")
-    crear_tablas()
     with Session(engine()) as s, s.begin():
         fila = Administracion(nombre=nombre)
         s.add(fila)
@@ -1218,7 +1209,6 @@ def crear_administracion(nombre: str) -> int:
 
 def asignar_administracion(consorcio_id: str, administracion_id: int | None) -> None:
     """Pone el consorcio en esa Administración (None: lo saca de la que tenga). Nunca crea un consorcio."""
-    crear_tablas()
     with Session(engine()) as s, s.begin():
         consorcio = s.get(Consorcio, consorcio_id)
         if consorcio is None:
@@ -1230,7 +1220,6 @@ def asignar_administracion(consorcio_id: str, administracion_id: int | None) -> 
 
 def listar_administraciones() -> list[dict]:
     """Cada Administración con sus consorcios, y al final los consorcios sin Administración."""
-    crear_tablas()
     with Session(engine()) as s:
         consorcios = s.execute(select(Consorcio.id, Consorcio.administracion_id).order_by(Consorcio.id)).all()
         filas = [{"id": a.id, "nombre": a.nombre, "consorcios": [c for c, adm in consorcios if adm == a.id]}
@@ -1312,7 +1301,6 @@ def listar_consultas_de_todos_los_consorcios(origen: str | None = None, ultimas:
 
 
 def _ultimas_consultas(filtro, origen: str | None, ultimas: int) -> list[dict]:
-    crear_tablas()
     with Session(engine()) as s:
         q = select(Consulta).order_by(Consulta.creado_en.desc()).limit(ultimas)
         if filtro is not None:
@@ -1329,7 +1317,6 @@ def _ultimas_consultas(filtro, origen: str | None, ultimas: int) -> list[dict]:
 
 
 def guardar_consulta(datos: dict) -> int:
-    crear_tablas()
     with Session(engine()) as s:
         c = Consulta(**datos)
         s.add(c)
@@ -1341,7 +1328,6 @@ def registrar_gasto(
     consorcio_id: str | None, nodo: str, modelo: str, tokens_entrada: int, tokens_salida: int, costo_usd: float | None
 ) -> None:
     """Una fila del libro de gastos. Lo llama `Contador.registrar`, que decide qué hacer si falla."""
-    crear_tablas()
     with Session(engine()) as s:
         s.add(GastoModelo(consorcio_id=consorcio_id, nodo=nodo[:40], modelo=modelo[:80], tokens_entrada=tokens_entrada,
                           tokens_salida=tokens_salida, costo_usd=costo_usd))
@@ -1349,7 +1335,6 @@ def registrar_gasto(
 
 
 def registrar_carga(consorcio_id: str, usuario_id: int | None, estado: str) -> None:
-    crear_tablas()
     with Session(engine()) as s:
         s.add(Carga(consorcio_id=consorcio_id, usuario_id=usuario_id, estado=estado))
         s.commit()

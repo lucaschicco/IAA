@@ -10,6 +10,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
+from ..almacen.postgres import crear_tablas
 from ..config import config
 from ..identidad import SinMembresia, resolver_identidad
 from ..llm import verificar_modelos_locales
@@ -152,6 +153,7 @@ def crear_app() -> FastAPI:
     elif secreto_debil(config.web_secreto):  # también con el selector: un secreto débil nunca se usa
         raise RuntimeError(f"WEB_SECRETO demasiado débil: generarlo aleatorio, de al menos {MIN_LARGO_SECRETO} caracteres.")
     verificar_modelos_locales()
+    crear_tablas()
     app = FastAPI(title="Consorcio", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(ErrorInesperado)
     app.add_middleware(Cabeceras)  # la última que se agrega es la de afuera

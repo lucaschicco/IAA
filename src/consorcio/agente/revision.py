@@ -19,7 +19,6 @@ from ..almacen.postgres import (
     Mensaje,
     Revision,
     Turno,
-    crear_tablas,
     engine,
 )
 from ..identidad import Identidad
@@ -63,7 +62,6 @@ def _prioridad():
 def listar(identidad: Identidad, ver: str = "pendientes", limite: int = 50) -> list[dict]:
     """`ver`: `pendientes` (sin revisar, lo más dudoso primero) o `revisadas` (lo último revisado primero)."""
     _exigir_administrador(identidad)
-    crear_tablas()
     pregunta, respuesta = aliased(Mensaje), aliased(Mensaje)
     q = (
         select(Turno, pregunta.texto, respuesta.texto, Revision, _prioridad())
@@ -109,7 +107,6 @@ def revisar(identidad: Identidad, turno_id: int, veredicto: str, motivo: str | N
     _exigir_administrador(identidad)
     motivo = _validar(veredicto, motivo)
     respuesta_correcta = (respuesta_correcta or "").replace("\x00", "").strip()[:MAX_RESPUESTA_CORRECTA] or None
-    crear_tablas()
     ahora = datetime.now(UTC)
     with Session(engine()) as s:
         turno = s.scalars(select(Turno).where(Turno.id == turno_id, *_revisables(identidad))).first()
