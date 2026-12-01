@@ -88,9 +88,13 @@ def invitar(pedido: PedidoInvitacion, usuario=Depends(usuario_actual), con=Depen
 
 
 @router.post("/registro", response_model=RespuestaToken)
-def registrarse(pedido: PedidoRegistro, con=Depends(obtener_conexion)):
+def registrarse(pedido: PedidoRegistro, request: Request, con=Depends(obtener_conexion)):
     try:
-        usuario = aceptar_invitacion(con, pedido.token, pedido.nombre, pedido.contrasena)
+        usuario = aceptar_invitacion(con, pedido.token, pedido.nombre, pedido.contrasena,
+                                     request.client.host if request.client else None)
+    except Bloqueado as e:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            "Demasiados intentos. Probá de nuevo en unos minutos.") from e
     except InvitacionInvalida as e:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invitación inválida, usada o vencida") from e
     except CuentaExistente as e:
