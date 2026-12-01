@@ -242,6 +242,28 @@ def test_extraer_reranker_elige_las_3_mejores_sobre_el_umbral_o_deriva(monkeypat
     assert grafo_consulta.nodo_extraer(estado)["extraidas"]["puede_responder"] is False
 
 
+def test_el_reranker_lee_el_contexto_real_de_armar_contexto(monkeypatch):
+    """El reranker vuelve a partir el texto de `armar_contexto`: si cambia ese formato, `candidatos` da [] y todo
+    se deriva sin error (auditoría #8). Este test lo ata al formato real, con dos fuentes y dos páginas."""
+    from consorcio.config import config
+    from consorcio.consulta import reranker
+
+    paginas = {"d1": [{"numero": 4, "texto": "Se prohíbe tener animales en las unidades funcionales."},
+                      {"numero": 5, "texto": "Los perros deben circular con correa por los pasillos."}],
+               "d2": [{"numero": 2, "texto": "Las expensas vencen el día diez de cada mes."}]}
+    monkeypatch.setattr(buscador, "paginas_de", lambda doc, ini, fin, cid: paginas[doc])
+    resultados = [{"documento_id": d, "pagina_inicio": None, "pagina_fin": None, "documento": d, "tipo_documento": "x",
+                   "fecha_documento": None, "titulo": "t", "tema": "t", "resumen": "r"} for d in ("d1", "d2")]
+    contexto, _ = buscador.armar_contexto(resultados, "edificio-a")
+    monkeypatch.setattr(config, "consulta_extraer", "reranker")
+    pares = []
+    monkeypatch.setattr(reranker, "puntuar", lambda p: pares.extend(p) or [1.0] * len(p))
+    citas = grafo_consulta.nodo_extraer({"pregunta": "¿Puedo tener un perro?", "contexto": contexto})["extraidas"]["citas"]
+    assert {q for q, _ in pares} == {"¿Puedo tener un perro?"}
+    assert [(c["fuente"], c["pagina"]) for c in citas] == [(1, 4), (1, 5), (2, 2)]
+    assert citas[2]["cita"] == "Las expensas vencen el día diez de cada mes."
+
+
 def test_modelo_por_nodo_pisa_al_general(monkeypatch):
     from consorcio.config import config
 
