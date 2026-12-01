@@ -10,7 +10,7 @@ from .seguridad import hash_token, hashear_contrasena, nuevo_token_invitacion, v
 
 
 class Bloqueado(Exception):
-    """Demasiados intentos fallidos con ese mail en la ventana de bloqueo."""
+    """Demasiados intentos fallidos con ese mail desde esa IP en la ventana de bloqueo."""
 
 
 class CredencialesInvalidas(Exception):
@@ -29,11 +29,12 @@ class PedidoInvalido(ValueError):
     """La invitación no es coherente: rol sin unidad, unidad de otro consorcio, contraseña corta."""
 
 
-def _exigir_intentos(con, email: str) -> None:
+def _exigir_intentos(con, email: str, ip: str | None) -> None:
+    """Por mail e IP: solo por mail, cualquiera dejaba afuera a la administración con 5 intentos."""
     fallidos = con.execute(
-        """SELECT count(*) AS n FROM accesos WHERE lower(email) = %s AND NOT exitoso
+        """SELECT count(*) AS n FROM accesos WHERE lower(email) = %s AND ip IS NOT DISTINCT FROM %s AND NOT exitoso
            AND momento > now() - make_interval(mins => %s)""",
-        (email, config.MINUTOS_BLOQUEO),
+        (email, ip, config.MINUTOS_BLOQUEO),
     ).fetchone()["n"]
     if fallidos >= config.MAX_INTENTOS_FALLIDOS:
         raise Bloqueado(email)
@@ -42,7 +43,7 @@ def _exigir_intentos(con, email: str) -> None:
 def autenticar(con, email: str, contrasena: str, ip: str | None = None) -> dict:
     """Devuelve `{id, sujeto_externo}` del usuario. Registra el intento en `accesos`."""
     email = email.strip().lower()
-    _exigir_intentos(con, email)
+    _exigir_intentos(con, email, ip)
 
     usuario = con.execute(
         "SELECT id, sujeto_externo, hash_contrasena, activo FROM usuarios WHERE lower(email) = %s", (email,)
@@ -118,7 +119,7 @@ def aceptar_invitacion(con, token: str, nombre: str, contrasena: str, ip: str | 
             (invitacion["email"], nombre.strip(), hashear_contrasena(contrasena)),
         ).fetchone()
     else:
-        _exigir_intentos(con, invitacion["email"])
+        _exigir_intentos(con, invitacion["email"], ip)
         if not verificar_contrasena(usuario["hash_contrasena"], contrasena):
             con.execute("INSERT INTO accesos (usuario_id, email, exitoso, ip) VALUES (%s, %s, false, %s)",
                         (usuario["id"], invitacion["email"], ip))

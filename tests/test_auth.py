@@ -84,6 +84,19 @@ def test_bloqueo_tras_cinco_intentos_fallidos():
     assert login("admin1@test.com").status_code == 429
 
 
+def test_el_bloqueo_es_por_mail_e_ip():
+    """Auditoría #7: 5 intentos desde una IP no dejan afuera a la misma cuenta desde otra."""
+    from consorcio.auth.cuentas import Bloqueado, CredencialesInvalidas, autenticar
+
+    with conectar() as con:
+        for _ in range(5):
+            with pytest.raises(CredencialesInvalidas):
+                autenticar(con, "admin1@test.com", "incorrecta-incorrecta", "10.0.0.1")
+        with pytest.raises(Bloqueado):
+            autenticar(con, "admin1@test.com", CONTRASENA, "10.0.0.1")
+        assert autenticar(con, "admin1@test.com", CONTRASENA, "10.0.0.2")["id"] == 1
+
+
 def test_usuario_dado_de_baja_no_entra():
     with conectar() as con:
         con.execute("UPDATE usuarios SET activo = false WHERE id = 1")
