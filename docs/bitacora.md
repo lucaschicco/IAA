@@ -196,3 +196,4 @@ Notas cortas de cómo va el desarrollo: qué probamos, qué no funcionó, qué d
   - Medias de 1 a 5: Haiku (24 respuestas) pertinencia 4,12, fidelidad 2,71, claridad 3,88, coincide con la
     referencia 3,62; Qwen3 1.7B forzado + cross-encoder (16) 4,12, 3,38, 4,25 y 2,94. US$ 0,23.
   - La planilla de 25 para puntuar a mano no existía: se generó vacía. Hasta puntuarla, el juez no está validado.
+- 30/11 – Rama única `jrk-data/modelos-poc` (benchmark, POC, latencia e informe técnico). Se sacaron del árbol los JSON crudos por corrida de `docs/evaluaciones/benchmark/` y `lora-router/` (135 archivos, ~266 mil líneas): quedan en las ramas locales de archivo y se regeneran con `experimentos/*`. Se sumó `2026-11-30-analisis-pdfs-y-modelos.md`, resumen de la ingesta de PDFs y de los modelos evaluados.

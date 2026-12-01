@@ -2,6 +2,8 @@
 
 *Borrador del 30/11/2026. Incluye test, Laya, el juez Sonnet, los intervalos por fila y la latencia en una VM simulada.*
 
+Los resultados crudos por corrida (salidas por modelo y señales, en `docs/evaluaciones/benchmark/` y `docs/evaluaciones/lora-router/`) no están en esta rama: quedan en las ramas locales de archivo (`jrk-data/latencia-vm` y anteriores) y se regeneran con `experimentos/*`. Acá quedan los resúmenes (`kpis-*.json`, `papers/`, `e5-v2-*`, `laya-*`, `hibrido-*`) y los gráficos.
+
 ## 1. Resumen
 
 - **Extracción de citas (`extraer`):** un cross-encoder de 118M (mmarco-mMiniLMv2-L12, ONNX int8, umbral −2,2). Con él, los modelos chicos pasan de no responder nada a competir con Haiku, y las citas son literales por construcción.
