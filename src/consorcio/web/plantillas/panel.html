@@ -92,6 +92,23 @@
     {% endif %}
   </section>
 
+  {% if unidades_sin_usuario %}
+  <section class="panel-bloque">
+    <header><h2>Unidades sin usuario</h2><span class="pie">no reciben el aviso de la visita: avisales vos</span></header>
+    <ul class="panel-lista">
+      {% for u in unidades_sin_usuario %}
+      <li>
+        {% call entrar(u.consorcio_id, "/mantenimiento/tareas?tarea=" ~ u.tarea_id, "panel-fila") %}
+        <span class="panel-fila-icono">{{ i.icono("usuarios") }}</span>
+        <span class="panel-fila-texto"><strong>{{ u.equipo }} · {% if u.cancelada %}cancelada la del {% endif %}{{ u.inicio.strftime("%d/%m %H:%M") }}</strong><small>{{ u.unidades|join(", ") }} · {{ u.consorcio }}</small></span>
+        {{ i.icono("flecha") }}
+        {% endcall %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   <section class="panel-bloque">
     <header><h2>Novedades de mantenimiento</h2><span class="pie">los últimos {{ dias }} días</span></header>
     {% if novedades %}

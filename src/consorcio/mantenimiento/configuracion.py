@@ -6,7 +6,7 @@ borra: proveedores y planes se dan de baja con `activo`.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -309,6 +309,8 @@ def cambiar_activo_plan(identidad: Identidad, plan_id: int, activo: bool) -> boo
             if tarea_id and cambiar_estado(s, tarea_id, ESTADOS_TAREA_ABIERTA, "cancelada", "administracion",
                                            identidad.usuario_id, MOTIVO_PLAN_DESACTIVADO):
                 avanzar_vencimiento(s, tarea_id)
+                from . import avisos  # acá y no arriba: avisos.py importa este módulo
+                avisos.al_cancelar(s, tarea_id, datetime.now(UTC))
         p.activo = activo
         s.commit()
         return True

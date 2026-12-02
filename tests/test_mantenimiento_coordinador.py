@@ -223,7 +223,7 @@ def test_evaluar_con_el_agente_corre_dev_con_el_modelo_simulado_y_escribe_el_jso
     (archivo,) = tmp_path.iterdir()
     assert archivo.name.endswith("-mantenimiento-agente-dev-fake.json")
     salida = json.loads(archivo.read_text(encoding="utf-8"))
-    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.2.5")
+    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.3.0")
     assert salida["tipos"]["proveedor"]["etiqueta"]["n"] == 0  # el agente no clasifica: su etiqueta no se mide
     assert salida["tipos"]["proveedor"]["paso"]["n"] == 21 and salida["tipos"]["proveedor"]["errores_del_modelo"] == 0
 

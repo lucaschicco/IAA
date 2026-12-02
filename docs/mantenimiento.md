@@ -34,7 +34,7 @@ Acá se dice qué información guarda cada concepto. Las tablas se diseñan en l
 | **Plan de mantenimiento** | Equipo o sector, tipo, frecuencia, próximo vencimiento, proveedor asignado y duración estimada. Si requiere acceso y quién lo da. Plazos de coordinación, aviso y escalado. Días de tolerancia. Destinatarios del aviso: todos los vecinos, unidades funcionales afectadas, consejo. Si está activo |
 | **Tarea** | Una por vencimiento de un plan. Guarda el estado, la fecha propuesta, la fecha confirmada, las respuestas del proveedor (texto e interpretación), el reporte de la visita (texto e interpretación) y el comprobante, si lo hay |
 | **Horario de visitas** | Cuándo recibe visitas el edificio: un rango desde-hasta por día de la semana. Un día sin rango es un día sin visitas. Vale para todos los trabajos, abra quien abra |
-| **Aviso** | Tarea de origen, tipo (`visita`, `reprogramacion` o `cancelacion`, cuando se cancela una visita ya avisada), destinatarios, texto, estado (`borrador`, `aprobado`, `publicado`) y si cada destinatario lo leyó. Los destinatarios son siempre usuarios con membresía en el consorcio |
+| **Aviso** | Tarea de origen, tipo (`visita`, `reprogramacion` o `cancelacion`, cuando se cancela una visita ya avisada), destinatarios, texto, el bloque fijo con los datos de la visita, estado (`borrador`, `aprobado`, `publicado` o `retirado`) y si cada destinatario lo leyó. Los destinatarios son siempre usuarios con membresía en el consorcio |
 
 - **Frecuencia y duración:** la frecuencia va en meses (`frecuencia_meses`: 1, 3, 6, 12) y la duración estimada en
   minutos (`duracion_minutos`).
@@ -64,8 +64,9 @@ Acá se dice qué información guarda cada concepto. Las tablas se diseñan en l
     - hecha: pasa a `realizada` por un reporte de la visita;
     - reprogramada: pasa de `confirmada` a `pendiente` y actúa el proveedor;
     - no se presentó: pasa de `confirmada` a `pendiente` y actúa la administración.
-- **Destinatarios de un aviso:** al publicarlo se crea una fila en `avisos_lecturas` por cada usuario
-  destinatario, con `leido_en` vacío hasta que lo lea. Esa tabla es la lista de destinatarios.
+- **Destinatarios de un aviso:** al nacer el aviso se crea una fila en `avisos_lecturas` por cada usuario
+  destinatario, con `leido_en` vacío hasta que lo lea. Esa tabla es la lista de destinatarios; la persona lo ve cuando
+  está publicado.
 
 ## 4. Estados de la tarea
 
@@ -227,6 +228,20 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
     herramientas y la respuesta). Con poco volumen alcanza; si el modelo tarda, el proveedor espera.
   - Con Ollama u OpenRouter, que en este proyecto piden la salida estructurada por prompt, las herramientas no son
     confiables: el agente necesita un proveedor con herramientas (Anthropic, Google, OpenAI).
+- **Avisos** (`mantenimiento/avisos.py`, sección `redactar_aviso` del skill, 0.3.0). Nace uno al quedar confirmada una
+  visita (por el agente, o por la administración al aprobar o cargar la fecha). Destinatarios: con `avisar_vecinos`, los
+  propietarios e inquilinos (solo los de las unidades afectadas, si el programado las tiene); con `avisar_consejo`, el
+  consejo; nunca quien es administración del consorcio, aunque además sea vecino. Sin ninguna de las dos marcas no hay
+  aviso. El modelo escribe un texto corto (qué trabajo es y precauciones generales), sin fechas, horarios, precios ni
+  nombres, y el código le agrega el bloque fijo: trabajo, día, horario (el fin según la duración) y quién da el acceso. Si
+  el modelo falla, el tope está excedido o el texto tiene un número o un día que no está en los datos, va la plantilla. El
+  gasto va a `gastos_modelo` con el nodo `mantenimiento_aviso`. Con el modelo simulado, la plantilla.
+  - Se publica cuando faltan `plazo_aviso_horas` para la visita, desde la revisión diaria, o al confirmar si ya falta
+    menos. Publicarlo deja un evento `aviso_publicado` ("Aviso publicado a N personas"), que se ve en las novedades.
+  - Si cambia la fecha: sin publicar, se actualiza; publicado, sale un aviso de reprogramación. Si se cancela la visita
+    (el proveedor cancela, la segunda cancelación, la administración retoma o cancela la tarea, o se desactiva el
+    programado): sin publicar, se retira; publicado, sale un aviso de cancelación, salvo que la visita ya haya pasado. Los
+    dos van a los mismos destinatarios, sin leer, con texto fijo y en el momento.
 - **Tope de mensajes:** 5 por minuto y 40 por día por proveedor (§8). El tope de gasto se consulta además antes de cada
   llamada.
 - **Modelo:** `MANTENIMIENTO_LLM_PROVIDER` y `MANTENIMIENTO_LLM_MODEL`; vacíos, los del sistema.
@@ -248,6 +263,11 @@ sale solo en los dos casos.
 | Reprograma la primera cancelación | Cierre con `no_pudo_entrar`, `parcial` o `requiere_seguimiento` |
 | Publica los avisos | Tres mensajes seguidos fuera de tema, o un proveedor agresivo |
 
+Con el interruptor prendido, el aviso de la visita nace en `borrador` y aparece para atender ("Aprobar aviso"). Si la
+revisión diaria lo encuentra sin aprobar cuando le toca publicarse, no sale y la tarea confirmada escala con
+`aviso_sin_aprobar`: también si la visita se confirmó con menos anticipación, en la próxima revisión. Los avisos de
+reprogramación y de cancelación no esperan aprobación: los vecinos ya tienen una fecha que dejó de valer.
+
 Si el modelo falla, el tope está excedido o el agente usa más de 5 herramientas, el proveedor lee "Gracias, la
 administración te responde por acá" y el mensaje queda como pregunta para la administración, sin escalar.
 
@@ -266,12 +286,12 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 |---|---|---|
 | Proveedores | Administración | Alta, edición e historial de cumplimiento de cada proveedor |
 | Planes | Administración | Alta, edición y desactivación de planes, con sus plazos y destinatarios |
-| Tareas | Administración | Las tareas abiertas y las cerradas (las 50 de vencimiento más reciente), y el interruptor de aprobación. En el detalle, el historial, la conversación con el proveedor y las acciones: responder en el chat, aprobar o no aceptar la fecha propuesta, cargar una fecha a mano, retomar una escalada y cancelar |
-| Panel de mantenimiento | Administración | Vencimientos próximos, tareas atrasadas y lo que espera aprobación. Escalados. Alertas de proveedor sin respuesta. Tareas cerradas sin comprobante. Unidades afectadas sin usuario, para que la administración les avise por su cuenta. Historial |
+| Tareas | Administración | Las tareas abiertas y las cerradas (las 50 de vencimiento más reciente), y el interruptor de aprobación. En el detalle, el historial, la conversación con el proveedor, los avisos (estado, a cuántos llegó y cuántos lo leyeron; editar o aprobar el texto antes de publicar y retirar uno publicado) y las acciones: responder en el chat, aprobar o no aceptar la fecha propuesta, cargar una fecha a mano, retomar una escalada y cancelar |
+| Panel de mantenimiento | Administración | Vencimientos próximos, tareas atrasadas y lo que espera aprobación. Escalados. Alertas de proveedor sin respuesta. Tareas cerradas sin comprobante. Unidades afectadas sin usuario: de cada visita de los próximos 7 días con aviso a los vecinos, las unidades afectadas (o todas, si el programado no eligió) sin propietario ni inquilino con cuenta, para que la administración les avise por su cuenta. Historial |
 | Agenda (`/mantenimiento/agenda`) | Administración | El horario de visitas, que se guarda completo, y las próximas visitas confirmadas |
 | Calendario (`/mantenimiento/calendario`) | Administración | La semana en una grilla de 30 minutos: disponible, visita confirmada, feriado, fuera de horario o pasado. Solo lectura |
 | Portal del proveedor (`/proveedor/<token>`) | Proveedor, sin login | Sus pedidos abiertos y los 10 cerrados más recientes, y en cada uno la conversación y un cuadro para escribir |
-| Avisos | Cada usuario | Sus avisos, leídos y sin leer |
+| Avisos (`/avisos`) | Vecinos y consejo (la administración recibe 403) | Sus avisos del consorcio elegido, lo más nuevo primero; los no leídos se marcan leídos al verlos. En el menú, "Avisos" con el número de no leídos. Arriba del chat, un recuadro con las visitas de los próximos 7 días (el último aviso publicado de cada una) y un link a `/avisos` |
 
 - En la web, los planes se llaman "mantenimientos programados".
 - Solo en la demo (`WEB_SELECTOR_USUARIOS=true`), la pantalla de tareas tiene un botón "Correr revisión": corre la
@@ -374,7 +394,8 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
   - la tabla `solicitudes`: lo de mantenimiento se lee de las tareas.
 - **Toca:**
   - `web/app.py`, que suma el router del portal, y `web/sesion.py`, que suma el CSRF atado al link;
-  - el menú de la web;
+  - el menú de la web (el ítem "Avisos" y su número, desde `contexto_menu` en `rutas.py`) y el chat de los vecinos (un
+    include con el recuadro de los avisos);
   - la Bandeja, el contador de pendientes y el Panel, que leen de `mantenimiento/integracion.py` (§8);
   - el bucket, con una función nueva en `crudos.py`;
   - `llm.py` (proveedor opcional por llamada), `config.py` (modelo del módulo), `observabilidad.py` (versión del skill) y

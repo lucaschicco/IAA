@@ -648,10 +648,10 @@ MOTIVOS_ESCALADO = ("proveedor_sin_respuesta", "proveedor_rechaza", "sin_fecha_c
                     "sin_acceso", "parcial", "requiere_seguimiento", "sin_reporte", "vencimiento_siguiente",
                     "modelo_no_disponible", "segunda_cancelacion", "fuera_de_tema", "agresivo")
 TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_visita", "cambio_estado", "recordatorio", "mensaje_agente",
-                      "mensaje_administracion", "pregunta_derivada", "duracion_informada")
+                      "mensaje_administracion", "pregunta_derivada", "duracion_informada", "aviso_publicado")
 ACTORES_TAREA = ("sistema", "administracion", "proveedor")
 TIPOS_AVISO = ("visita", "reprogramacion", "cancelacion")
-ESTADOS_AVISO = ("borrador", "aprobado", "publicado")
+ESTADOS_AVISO = ("borrador", "aprobado", "publicado", "retirado")
 
 
 class Proveedor(Base):
@@ -793,8 +793,9 @@ class HorarioVisitas(Base):
 
 
 class Aviso(Base):
-    """Un aviso de una tarea. `texto` es lo que propuso el modelo (o la plantilla) y `texto_final` lo que
-    aprobó la administración. Los destinatarios son las filas de `avisos_lecturas`."""
+    """Un aviso de una tarea. `texto` es lo que propuso el modelo (o la plantilla) y `texto_final` lo que se
+    publicó, con lo que editó la administración. `bloque` son los datos fijos que arma el código (trabajo, día, horario y
+    acceso) e `inicio` la visita que anuncia. Los destinatarios son las filas de `avisos_lecturas`."""
 
     __tablename__ = "avisos"
     __table_args__ = (
@@ -808,13 +809,18 @@ class Aviso(Base):
     estado: Mapped[str] = mapped_column(String(20), default="borrador", server_default="borrador")
     texto: Mapped[str] = mapped_column(Text)
     texto_final: Mapped[str | None] = mapped_column(Text)
+    inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    bloque: Mapped[str] = mapped_column(Text)
+    publicado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
 
 
 class AvisoLectura(Base):
-    """Un destinatario de un aviso publicado. `leido_en` NULL: todavía no lo leyó."""
+    """Un destinatario de un aviso: la fila nace con el aviso, y la persona lo ve cuando está publicado. `leido_en` NULL:
+    todavía no lo leyó."""
 
     __tablename__ = "avisos_lecturas"
+    __table_args__ = (Index("ix_avisos_lecturas_usuario", "usuario_id", "consorcio_id"),)
     aviso_id: Mapped[int] = mapped_column(ForeignKey("avisos.id"), primary_key=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), primary_key=True)
     consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))

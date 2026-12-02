@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from ..almacen.postgres import (
     ESTADOS_TAREA_ABIERTA,
+    Aviso,
     Consorcio,
     PlanMantenimiento,
     Tarea,
@@ -23,8 +24,10 @@ from ..almacen.postgres import (
     crear_tablas,
     engine,
 )
+from . import avisos
 from .conversacion import publicar_pedidos
 from .tareas import (
+    MOTIVO_AVISO_SIN_APROBAR,
     MOTIVO_PROVEEDOR_SIN_RESPUESTA,
     MOTIVO_SIN_FECHA_CONFIRMADA,
     MOTIVO_SIN_REPORTE,
@@ -44,12 +47,12 @@ log = logging.getLogger("consorcio.mantenimiento")
 
 
 def revisar(ahora: datetime) -> dict:
-    """Devuelve `{"tareas_creadas", "pedidos_publicados", "recordatorios", "escalados": {motivo: cantidad},
+    """Devuelve `{"tareas_creadas", "pedidos_publicados", "recordatorios", "avisos_publicados", "escalados": {motivo: cantidad},
     "planes_salteados": [...], "tareas_salteadas": [...], "consorcios_con_error": [...]}`. De un consorcio que falló no se cuenta nada: lo suyo
     se deshizo."""
     crear_tablas()
-    total = {"tareas_creadas": 0, "pedidos_publicados": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
-             "tareas_salteadas": [], "consorcios_con_error": []}
+    total = {"tareas_creadas": 0, "pedidos_publicados": 0, "recordatorios": 0, "avisos_publicados": 0, "escalados": {},
+             "planes_salteados": [], "tareas_salteadas": [], "consorcios_con_error": []}
     with Session(engine()) as s:
         consorcios = s.scalars(select(Consorcio.id).order_by(Consorcio.id)).all()
     for cid in consorcios:
@@ -62,6 +65,7 @@ def revisar(ahora: datetime) -> dict:
         total["tareas_creadas"] += resumen["tareas_creadas"]
         total["pedidos_publicados"] += resumen["pedidos_publicados"]
         total["recordatorios"] += resumen["recordatorios"]
+        total["avisos_publicados"] += resumen["avisos_publicados"]
         total["planes_salteados"] += resumen["planes_salteados"]
         total["tareas_salteadas"] += resumen["tareas_salteadas"]
         for motivo, cantidad in resumen["escalados"].items():
@@ -72,13 +76,14 @@ def revisar(ahora: datetime) -> dict:
 def revisar_consorcio(cid: str, ahora: datetime) -> dict:
     """Un solo consorcio, en su transacción: el mismo resumen que `revisar`, sin `consorcios_con_error`."""
     hoy = ahora.astimezone(ZONA).date()
-    resumen = {"tareas_creadas": 0, "pedidos_publicados": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
-               "tareas_salteadas": []}
+    resumen = {"tareas_creadas": 0, "pedidos_publicados": 0, "recordatorios": 0, "avisos_publicados": 0, "escalados": {},
+               "planes_salteados": [], "tareas_salteadas": []}
     with Session(engine()) as s, s.begin():
         _crear_tareas(s, cid, hoy, ahora, resumen)
         _proveedor_sin_respuesta(s, cid, ahora, resumen)
         _sin_fecha_a_tiempo(s, cid, hoy, ahora, resumen)
         _sin_reporte(s, cid, hoy, ahora, resumen)
+        _avisos(s, cid, ahora, resumen)
         _vencimiento_siguiente(s, cid, hoy, ahora, resumen)
     try:  # fuera de la transacción: el pedido lo redacta el modelo. Si falla, queda en `pendiente` y sale mañana
         resumen["pedidos_publicados"] = publicar_pedidos(cid, ahora)
@@ -177,6 +182,25 @@ def _sin_reporte(s: Session, cid: str, hoy: date, ahora: datetime, resumen: dict
             TareaEvento.creado_en > confirmada_en).limit(1))
         if reportada is None and _escalar(s, tarea_id, ("confirmada",), MOTIVO_SIN_REPORTE, ahora, resumen):
             s.execute(update(Tarea).where(Tarea.id == tarea_id).values(sin_reporte=True))
+
+
+def _avisos(s: Session, cid: str, ahora: datetime, resumen: dict) -> None:
+    """Los avisos a los que ya les toca salir (`avisos.le_toca`): el aprobado se publica; el borrador no sale y la tarea
+    confirmada escala con `aviso_sin_aprobar`. Solo los avisos sin publicar están en `borrador` o `aprobado`, así que cada
+    uno es el vigente de su tarea."""
+    filas = s.execute(select(Aviso, PlanMantenimiento)
+                      .join(Tarea, Tarea.id == Aviso.tarea_id).join(PlanMantenimiento, PlanMantenimiento.id == Tarea.plan_id)
+                      .where(Aviso.consorcio_id == cid, Aviso.estado.in_(("borrador", "aprobado")),
+                             Tarea.estado.in_(("confirmada", "fecha_propuesta")))
+                      .order_by(Aviso.id).with_for_update(of=Aviso)).all()
+    for aviso, plan in filas:
+        if not avisos.le_toca(aviso, plan.plazo_aviso_horas, ahora):
+            continue
+        if aviso.estado == "aprobado":
+            avisos.publicar(s, aviso, ahora)
+            resumen["avisos_publicados"] += 1
+        else:
+            _escalar(s, aviso.tarea_id, ("confirmada",), MOTIVO_AVISO_SIN_APROBAR, ahora, resumen)
 
 
 def _vencimiento_siguiente(s: Session, cid: str, hoy: date, ahora: datetime, resumen: dict) -> None:

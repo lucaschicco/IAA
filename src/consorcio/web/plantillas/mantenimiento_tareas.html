@@ -36,6 +36,7 @@
     <p>Tareas creadas: {{ resumen.tareas_creadas }}</p>
     <p>Pedidos publicados: {{ resumen.pedidos_publicados }}</p>
     <p>Recordatorios: {{ resumen.recordatorios }}</p>
+    <p>Avisos publicados: {{ resumen.avisos_publicados }}</p>
     <p>Escaladas: {% for motivo, cantidad in resumen.escalados.items() %}{{ motivos.get(motivo, motivo) }} ({{ cantidad }}){{ ", " if not loop.last }}{% else %}ninguna{% endfor %}</p>
     <p>Mantenimientos programados salteados: {% for p in resumen.planes_salteados %}{{ p.plan }}{{ ", " if not loop.last }}{% else %}ninguno{% endfor %}</p>
     <p>Tareas salteadas: {% for t in resumen.tareas_salteadas %}{{ t.tarea }}{{ ", " if not loop.last }}{% else %}ninguna{% endfor %}</p>

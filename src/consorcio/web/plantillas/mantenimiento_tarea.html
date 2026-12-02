@@ -33,6 +33,29 @@
 </section>
 {% endif %}
 
+{% if tarea.avisos %}
+<h2 id="avisos">Avisos a los vecinos</h2>
+{% for a in tarea.avisos %}
+<section class="tarjeta">
+  <p><span class="estado">{{ a.rotulo_estado }}</span> {{ a.tipo }}</p>
+  <p class="nota">{% if a.estado in ("publicado", "retirado") %}Llegó a {{ a.destinatarios }} persona{{ "s" if a.destinatarios != 1 }}{% if a.publicado_en %} el {{ a.publicado_en.strftime("%d/%m %H:%M") }}{% endif %}; lo leyeron {{ a.leidos }}.{% else %}Va a llegar a {{ a.destinatarios }} persona{{ "s" if a.destinatarios != 1 }}.{% endif %}</p>
+  {% if a.estado in ("borrador", "aprobado") %}
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/avisos/{{ a.id }}/aprobar" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Texto del aviso <textarea name="texto" rows="3" maxlength="{{ maximo_aviso }}" required>{{ a.texto }}</textarea></label>
+    <button type="submit">{{ i.icono("listo") }}{{ "Aprobar el aviso" if a.estado == "borrador" else "Guardar el texto" }}</button>
+  </form>
+  {% else %}
+  <p>{{ a.texto }}</p>
+  {% endif %}
+  <ul class="avisos-datos">{% for linea in a.bloque %}<li>{{ linea }}</li>{% endfor %}</ul>
+  {% if a.estado == "publicado" %}
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/avisos/{{ a.id }}/retirar">{% include "_csrf.html" %}<button type="submit" class="secundario">Retirar el aviso</button></form>
+  {% endif %}
+</section>
+{% endfor %}
+{% endif %}
+
 <h2>Conversación con el proveedor</h2>
 {% if tarea.pregunta_pendiente %}<p class="alerta" role="status">{{ i.icono("alerta") }}<span>El proveedor hizo una pregunta que el asistente no pudo responder: contestala acá.</span></p>{% endif %}
 <section class="conv-admin" aria-label="Conversación">

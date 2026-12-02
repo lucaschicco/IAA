@@ -370,6 +370,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Tareas creadas: {resumen['tareas_creadas']}")
         print(f"Pedidos publicados: {resumen['pedidos_publicados']}")
         print(f"Recordatorios: {resumen['recordatorios']}")
+        print(f"Avisos publicados: {resumen['avisos_publicados']}")
         print(f"Escalados: {escalados}")
         print(f"Planes salteados: {len(resumen['planes_salteados'])}")
         for p in resumen["planes_salteados"]:

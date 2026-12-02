@@ -17,7 +17,7 @@ from ..almacen.postgres import (
     engine,
 )
 from ..identidad import Identidad
-from . import conversacion
+from . import avisos, conversacion
 from .revision_diaria import ZONA
 
 MAX_CERRADAS = 50
@@ -48,7 +48,7 @@ ROTULOS_EVENTO = {
     "reporte_visita": "Reporte de la visita", "cambio_estado": "Cambio de estado", "recordatorio": "Recordatorio",
     "mensaje_agente": "Mensaje del asistente", "mensaje_administracion": "Mensaje de la administración",
     "pregunta_derivada": "Pregunta del proveedor para la administración",
-    "duracion_informada": "Duración informada por el proveedor",
+    "duracion_informada": "Duración informada por el proveedor", "aviso_publicado": "Aviso publicado",
 }
 ROTULOS_ACTOR = {"sistema": "Sistema", "administracion": "Administración", "proveedor": "Proveedor"}
 
@@ -97,4 +97,4 @@ def tarea(identidad: Identidad, tarea_id: int) -> dict | None:
         return {**_fila(*fila), "historial": historial, "conversacion": conversacion.mensajes(s, tarea_id),
                 "pregunta_pendiente": conversacion.pregunta_pendiente(s, tarea_id), "abierta": fila[0].estado in ESTADOS_TAREA_ABIERTA,
                 "fecha_propuesta": fila[0].fecha_propuesta and fila[0].fecha_propuesta.astimezone(ZONA),
-                "duracion_minutos": fila[0].duracion_minutos}
+                "duracion_minutos": fila[0].duracion_minutos, "avisos": avisos.de_tarea(s, tarea_id)}

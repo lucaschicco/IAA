@@ -70,6 +70,7 @@ from ..identidad import (
     resolver_identidad,
 )
 from ..ingesta.grafo import ingestar_pdf
+from ..mantenimiento import avisos
 from ..mantenimiento.integracion import para_atender, para_atender_por_consorcio
 from . import cargas as cola_cargas
 from . import invitaciones as invitaciones_web
@@ -177,7 +178,8 @@ def contexto_menu(sesion: Sesion, identidad: Identidad | None = None) -> dict:
     por_atender = pendientes.get(actual, 0) if identidad and identidad.es_administracion else 0
     return {"sesion": sesion, "identidad": identidad, "consorcio": consorcio, "csrf": token_csrf(sesion),
             "administra": administra, "plataforma": es_plataforma(sesion.sujeto_externo), "por_atender": por_atender,
-            "selector": _selector(membresias, actual, administra, pendientes)}
+            "selector": _selector(membresias, actual, administra, pendientes),
+            "avisos_sin_leer": avisos.sin_leer(identidad) if identidad and not identidad.es_administracion else 0}
 
 
 MAX_SELECTOR = 8
@@ -363,9 +365,9 @@ def inicio_del_rol(es_administracion: bool) -> str:
 # Desde el panel y desde la barra se entra a un consorcio directo a una pantalla: solo rutas propias, nunca
 # una URL externa
 DESTINO_VALIDO = re.compile(
-    r"/(chat|documentos|mis-solicitudes|bandeja|revisar|panel|invitaciones|consultar|mantenimiento/proveedores|mantenimiento/planes|mantenimiento/tareas|mantenimiento/agenda|mantenimiento/calendario)(\?(solicitud|turno|ver|tarea)=[a-z0-9]{1,20})?")
+    r"/(chat|avisos|documentos|mis-solicitudes|bandeja|revisar|panel|invitaciones|consultar|mantenimiento/proveedores|mantenimiento/planes|mantenimiento/tareas|mantenimiento/agenda|mantenimiento/calendario)(\?(solicitud|turno|ver|tarea)=[a-z0-9]{1,20})?")
 SOLO_ADMINISTRACION = {"/bandeja", "/revisar", "/invitaciones", "/consultar", "/mantenimiento/proveedores", "/mantenimiento/planes", "/mantenimiento/tareas", "/mantenimiento/agenda", "/mantenimiento/calendario"}
-SOLO_VECINOS = {"/chat", "/mis-solicitudes"}
+SOLO_VECINOS = {"/chat", "/mis-solicitudes", "/avisos"}
 
 
 @router.get("/panel")
@@ -401,6 +403,7 @@ def chat(request: Request, sesion: SesionActual, identidad: Miembro, conversacio
         max_mensaje=config.agente_max_mensaje, max_nota=MAX_NOTA,
         # la columna de la derecha: lo último del vecino y del consorcio, para tenerlo a mano
         solicitudes=mis_solicitudes(identidad, limite=3), documentos=listar_documentos(identidad.consorcio_id)[:3],
+        avisos_proximos=avisos.proximos(identidad),
     )
 
 

@@ -4,7 +4,7 @@ administración desde el detalle de la tarea.
 Cada mensaje es un evento de `tareas_eventos` (ver `TIPOS_CHAT`) y cada cambio de estado pasa por `cambiar_estado`.
 Una pregunta derivada queda pendiente hasta el siguiente `mensaje_administracion`. El agente (`coordinador.py`) guarda
 con sus herramientas en `AlmacenBase`, en la transacción del mensaje; mientras tanto la fila de la tarea queda tomada,
-así dos mensajes juntos no se pisan.
+así dos mensajes juntos no se pisan. Cada vez que una visita se confirma, cambia o se cancela, se avisa a `avisos.py`.
 """
 from __future__ import annotations
 
@@ -27,12 +27,18 @@ from ..almacen.postgres import (
 from ..config import config
 from ..identidad import Identidad
 from ..llm import Contador
-from . import agenda, coordinador
+from . import agenda, avisos, coordinador
 from .configuracion import DatosInvalidos
 from .coordinador import ContextoCoordinador, Trabajo
 from .herramientas import fecha_texto, ofrecer
 from .interpretacion import Contexto
-from .tareas import ZONA, avanzar_vencimiento, cambiar_estado
+from .tareas import (
+    MOTIVO_SEGUNDA_CANCELACION,
+    ZONA,
+    aprueba_fechas,
+    avanzar_vencimiento,
+    cambiar_estado,
+)
 
 log = logging.getLogger("consorcio.mantenimiento")
 
@@ -57,10 +63,6 @@ class TareaNoDisponible(LookupError):
 
 
 # ------------------------------------------------------------------ interruptor
-
-
-def aprueba_fechas(s: Session, consorcio_id: str) -> bool:
-    return bool(s.scalar(select(AjustesMantenimiento.aprobar_fechas).where(AjustesMantenimiento.consorcio_id == consorcio_id)))
 
 
 def aprobar_fechas(identidad: Identidad) -> bool:
@@ -166,15 +168,20 @@ class AlmacenBase:
                        ahora=self.ahora)
         columna = {"fecha_propuesta": inicio} if propuesta else {"fecha_confirmada": inicio}
         self.s.execute(update(Tarea).where(Tarea.id == self.tarea.id).values(**columna))
+        if not propuesta:
+            avisos.al_confirmar(self.s, self.tarea.id, inicio, self.ahora)
 
     def cancelar(self) -> None:
         cambiar_estado(self.s, self.tarea.id, ("confirmada", "fecha_propuesta"), "esperando_proveedor", "proveedor",
                        ahora=self.ahora)
         self.s.execute(update(Tarea).where(Tarea.id == self.tarea.id).values(fecha_confirmada=None, fecha_propuesta=None))
+        avisos.al_cancelar(self.s, self.tarea.id, self.ahora)
 
     def escalar(self, motivo: str) -> None:
         abiertas = [e for e in ESTADOS_TAREA_ABIERTA if e != "escalada"]
         cambiar_estado(self.s, self.tarea.id, abiertas, "escalada", "proveedor", motivo=motivo, ahora=self.ahora)
+        if motivo == MOTIVO_SEGUNDA_CANCELACION:  # el proveedor tampoco viene a esta visita
+            avisos.al_cancelar(self.s, self.tarea.id, self.ahora)
 
     def registrar_duracion(self, minutos: int) -> None:
         self.s.execute(update(Tarea).where(Tarea.id == self.tarea.id).values(duracion_minutos=minutos))
@@ -283,6 +290,7 @@ def _confirmar(s: Session, identidad: Identidad, tarea: Tarea, origenes: tuple[s
                ahora: datetime) -> None:
     cambiar_estado(s, tarea.id, origenes, "confirmada", "administracion", identidad.usuario_id, ahora=ahora)
     s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_confirmada=inicio))
+    avisos.al_confirmar(s, tarea.id, inicio, ahora)
     texto = CONFIRMADA_POR_LA_ADMINISTRACION.format(fecha=fecha_texto(inicio.astimezone(ZONA)))
     _evento(s, tarea, "mensaje_agente", "sistema", texto, ahora)
 
@@ -338,6 +346,7 @@ def retomar(identidad: Identidad, tarea_id: int, texto: str, ahora: datetime) ->
         _exigir_estado(tarea, ("escalada",), "Solo se retoma una tarea escalada.")
         cambiar_estado(s, tarea.id, ("escalada",), "esperando_proveedor", "administracion", identidad.usuario_id, ahora=ahora)
         s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_confirmada=None, fecha_propuesta=None))
+        avisos.al_cancelar(s, tarea.id, ahora)
         if texto:
             _evento(s, tarea, "mensaje_administracion", "administracion", texto, ahora, identidad.usuario_id)
 
@@ -349,6 +358,7 @@ def cancelar(identidad: Identidad, tarea_id: int, ahora: datetime) -> None:
         publicado = tarea.estado != "pendiente"
         cambiar_estado(s, tarea.id, ESTADOS_TAREA_ABIERTA, "cancelada", "administracion", identidad.usuario_id, ahora=ahora)
         avanzar_vencimiento(s, tarea.id)
+        avisos.al_cancelar(s, tarea.id, ahora)
         if publicado:
             _evento(s, tarea, "mensaje_agente", "sistema", CANCELADA_POR_LA_ADMINISTRACION, ahora)
 

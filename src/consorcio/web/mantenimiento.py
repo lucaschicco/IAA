@@ -1,7 +1,8 @@
 """Rutas del mantenimiento: proveedores (con el link a su portal), planes (en pantalla, "mantenimientos programados"),
-tareas (con su conversación y las acciones de la administración), agenda y calendario de visitas. El portal del
+tareas (con su conversación, sus avisos y las acciones de la administración), agenda y calendario de visitas. El portal del
 proveedor, que no tiene login, está en `portal.py`. Solo la administración del consorcio elegido; el resto recibe 403, como en las otras pantallas de
-administración. Un id de otro consorcio da 404.
+administración. Un id de otro consorcio da 404. La excepción es `/avisos`, la pantalla de los vecinos y el consejo, donde la
+administración recibe 403.
 
 La lógica y las validaciones están en `mantenimiento/`: acá solo se lee el formulario y se elige la pantalla.
 """
@@ -15,12 +16,21 @@ from starlette.datastructures import FormData
 
 from ..config import config
 from ..identidad import Identidad
-from ..mantenimiento import agenda, configuracion, consulta_tareas, conversacion, demo, portal
+from ..mantenimiento import (
+    agenda,
+    avisos,
+    configuracion,
+    consulta_tareas,
+    conversacion,
+    demo,
+    portal,
+)
 from ..mantenimiento.revision_diaria import ZONA, revisar_consorcio
 from .rutas import (
     POST_ADMINISTRADOR,
     Administrador,
     Formulario,
+    Miembro,
     _campo,
     _id,
     _ir_a,
@@ -283,7 +293,7 @@ def _pantalla_tarea(request: Request, sesion: Sesion, identidad: Identidad, tare
     return pagina(request, "mantenimiento_tarea.html", sesion, identidad, status_code=status_code, tarea=datos,
                   estados=consulta_tareas.ROTULOS_ESTADO, motivos=consulta_tareas.ROTULOS_MOTIVO,
                   eventos=consulta_tareas.ROTULOS_EVENTO, actores=consulta_tareas.ROTULOS_ACTOR, error=error,
-                  valores=valores or {}, maximo=conversacion.MAX_MENSAJE)
+                  valores=valores or {}, maximo=conversacion.MAX_MENSAJE, maximo_aviso=avisos.MAX_TEXTO)
 
 
 @router.get("/mantenimiento/tareas/{tarea_id}")
@@ -291,16 +301,17 @@ def tarea(request: Request, tarea_id: str, sesion: SesionActual, identidad: Admi
     return _pantalla_tarea(request, sesion, identidad, _id_o_404(tarea_id))
 
 
-def _accion(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: str, hacer, valores: dict | None = None) -> Response:
+def _accion(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: str, hacer, valores: dict | None = None,
+            ancla: str = "ultimo") -> Response:
     """Una acción de la administración sobre la tarea: si no se puede, la misma pantalla con el motivo."""
     numero = _id(tarea_id)
     try:
         hacer(numero, datetime.now(ZONA))
-    except conversacion.TareaNoDisponible as e:
+    except (conversacion.TareaNoDisponible, avisos.AvisoNoDisponible) as e:
         raise HTTPException(status_code=404) from e
     except configuracion.DatosInvalidos as e:
         return _pantalla_tarea(request, sesion, identidad, numero, 422, str(e), valores)
-    return _ir_a(f"/mantenimiento/tareas/{numero}#ultimo")
+    return _ir_a(f"/mantenimiento/tareas/{numero}#{ancla}")
 
 
 @router.post("/mantenimiento/tareas/{tarea_id}/responder", dependencies=POST_ADMINISTRADOR)
@@ -354,6 +365,33 @@ def tarea_retomar(request: Request, tarea_id: str, sesion: SesionActual, identid
 @router.post("/mantenimiento/tareas/{tarea_id}/cancelar", dependencies=POST_ADMINISTRADOR)
 def tarea_cancelar(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
     return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.cancelar(identidad, t, ahora))
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/avisos/{aviso_id}/aprobar", dependencies=POST_ADMINISTRADOR)
+def tarea_aviso_aprobar(request: Request, tarea_id: str, aviso_id: str, sesion: SesionActual, identidad: Administrador,
+                        datos: Formulario) -> Response:
+    """Guarda el texto y lo aprueba: con el interruptor apagado ya estaba aprobado, y solo cambia el texto."""
+    numero, texto = _id(aviso_id), _campo(datos, "texto")
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: avisos.aprobar(identidad, t, numero, texto, ahora),
+                   ancla="avisos")
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/avisos/{aviso_id}/retirar", dependencies=POST_ADMINISTRADOR)
+def tarea_aviso_retirar(request: Request, tarea_id: str, aviso_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    numero = _id(aviso_id)
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: avisos.retirar(identidad, t, numero), ancla="avisos")
+
+
+# ------------------------------------------------------------------ avisos de los vecinos y el consejo
+
+
+@router.get("/avisos")
+def avisos_del_vecino(request: Request, sesion: SesionActual, identidad: Miembro) -> Response:
+    """Lo más nuevo primero. Los no leídos quedan leídos al verlos, así que el número del menú ya sale actualizado."""
+    if identidad.es_administracion:
+        raise HTTPException(status_code=403)
+    lista = avisos.del_vecino(identidad, datetime.now(ZONA))
+    return pagina(request, "avisos.html", sesion, identidad, lista=lista)
 
 
 # ------------------------------------------------------------------ agenda y calendario

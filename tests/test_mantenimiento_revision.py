@@ -164,8 +164,8 @@ def test_correr_dos_veces_con_el_mismo_ahora_deja_lo_mismo():
         ahora = _ahora(dia, 11)
         revisar(ahora)
         antes = (_contar(Tarea), _contar(TareaEvento), _tarea().estado)
-        assert revisar(ahora) == {"tareas_creadas": 0, "pedidos_publicados": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
-                                  "tareas_salteadas": [], "consorcios_con_error": []}
+        assert revisar(ahora) == {"tareas_creadas": 0, "pedidos_publicados": 0, "recordatorios": 0, "avisos_publicados": 0,
+                                  "escalados": {}, "planes_salteados": [], "tareas_salteadas": [], "consorcios_con_error": []}
         assert (_contar(Tarea), _contar(TareaEvento), _tarea().estado) == antes
     assert _tarea().estado == "escalada"
 
