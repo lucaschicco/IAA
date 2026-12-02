@@ -128,9 +128,9 @@ def test_el_bloque_fijo_tiene_dia_horario_y_acceso_aunque_el_modelo_falle(monkey
     _confirmar(tarea, inicio)
     texto, bloque = _sql("SELECT texto, bloque FROM avisos WHERE tarea_id = :t", t=tarea).one()
     assert nodos == ["mantenimiento_aviso"]
-    assert texto == "Va a venir un proveedor a hacer desinfección trimestral (Espacios comunes). Gracias por tu colaboración."
+    assert texto == "Va a venir un proveedor a hacer desinfección y desratización (Espacios comunes). Gracias por tu colaboración."
     fin = inicio + timedelta(minutes=90)
-    assert bloque == (f"Trabajo: Desinfección trimestral (Espacios comunes)\nDía: {agenda.DIAS[inicio.weekday()].lower()} "
+    assert bloque == (f"Trabajo: Desinfección y desratización (Espacios comunes)\nDía: {agenda.DIAS[inicio.weekday()].lower()} "
                       f"{inicio:%d/%m/%Y}\nHorario: de {inicio:%H:%M} a {fin:%H:%M}\nAcceso: lo da el encargado")
 
 
@@ -264,7 +264,7 @@ def test_cada_vecino_ve_solo_sus_avisos_y_el_numero_del_menu_baja_al_verlos():
     assert 'title="Avisos"' in (documentos := pablo.get("/documentos").text)
     assert '<span class="aviso-numero">1</span>' in documentos
     pagina = pablo.get("/avisos").text
-    assert "desinfección trimestral" in pagina and "Nuevo" in pagina and "Acceso: lo da el encargado" in pagina
+    assert "desinfección y desratización" in pagina and "Nuevo" in pagina and "Acceso: lo da el encargado" in pagina
     assert '<span class="aviso-numero">' not in pablo.get("/documentos").text
     assert "Nuevo" not in pablo.get("/avisos").text
     for sujeto, consorcio in ((CONSEJO, PALMERAS), (RITA, ROBLES)):  # no es destinatario; otro consorcio

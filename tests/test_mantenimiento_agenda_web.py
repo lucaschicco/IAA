@@ -92,7 +92,7 @@ def test_cada_validacion_rechaza_el_horario_y_conserva_lo_escrito(cambio, error)
 def test_las_proximas_visitas_son_las_confirmadas_del_consorcio_en_hora_de_buenos_aires():
     _confirmada(PALMERAS, "Ascensor", "2099-05-14 01:00+00")  # 13/5 a las 22:00; dura 60 minutos
     _confirmada(PALMERAS, "Matafuegos", "2099-06-14 12:00+00", "escalada", "sin_acceso")
-    _confirmada(PALMERAS, "Tanques de agua", "2020-07-14 12:00+00")  # ya pasó
+    _confirmada(PALMERAS, "Tanque de agua", "2020-07-14 12:00+00")  # ya pasó
     _confirmada(ROBLES, "Ascensor", "2099-08-14 12:00+00")
     html = cliente_como(ADMIN, PALMERAS).get(AGENDA).text
     for esperado in ("Ascensores Inventados (demo)", "13/05/2099 22:00", "13/05/2099 23:00"):

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
+import phonenumbers
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -28,6 +29,24 @@ from ..texto import normalizar
 from .tareas import MOTIVO_PLAN_DESACTIVADO, avanzar_vencimiento, cambiar_estado
 
 QUIEN_DA_ACCESO = {"encargado": "Encargado", "administracion": "Administración", "unidad": "Una unidad"}
+
+# Listas cerradas de los formularios. Un valor guardado antes que no está en la lista se sigue mostrando, pero al editar
+# hay que elegir uno de la lista.
+RUBROS = ("Ascensores", "Matafuegos y seguridad contra incendios", "Limpieza de tanques", "Control de plagas",
+          "Plomería y destapaciones", "Electricidad", "Bombas de agua", "Portones y cerraduras", "Gas y calderas", "Limpieza",
+          "Pintura y albañilería")
+EQUIPOS = ("Ascensor", "Tanque de agua", "Bombas de agua", "Matafuegos", "Espacios comunes", "Unidades", "Cocheras y sótano",
+           "Terraza", "Portón", "Instalación eléctrica", "Instalación de gas", "Cañerías y desagües", "Caldera")
+TIPOS = ("Revisión mensual", "Control y recarga", "Limpieza y desinfección", "Desinfección y desratización",
+         "Destapación preventiva", "Inspección técnica", "Service preventivo")
+# Al elegir el proveedor de un mantenimiento programado, primero van los del rubro del equipo
+RUBRO_DEL_EQUIPO = {
+    "Ascensor": "Ascensores", "Tanque de agua": "Limpieza de tanques", "Bombas de agua": "Bombas de agua",
+    "Matafuegos": "Matafuegos y seguridad contra incendios", "Espacios comunes": "Control de plagas",
+    "Unidades": "Control de plagas", "Cocheras y sótano": "Limpieza", "Terraza": "Pintura y albañilería",
+    "Portón": "Portones y cerraduras", "Instalación eléctrica": "Electricidad", "Instalación de gas": "Gas y calderas",
+    "Cañerías y desagües": "Plomería y destapaciones", "Caldera": "Gas y calderas",
+}
 PLAZOS_POR_DEFECTO = {"plazo_coordinacion_dias": 7, "plazo_aviso_horas": 48, "plazo_escalado_dias": 3}
 MAX_TEXTO = 200
 MAX_TOLERANCIA = 30
@@ -46,9 +65,29 @@ def _exigir_largo(datos: dict, campos: tuple[str, ...]) -> None:
 # ------------------------------------------------------------------ proveedores
 
 
+def telefono_internacional(texto: str) -> str | None:
+    """Un número argentino en formato internacional (+54…, con el 9 de los celulares), o None si vino vacío. Acepta
+    cómo se escribe en el país: con 0, con 15, con espacios o guiones."""
+    if not texto.strip():
+        return None
+    try:
+        numero = phonenumbers.parse(texto, "AR")
+    except phonenumbers.NumberParseException as e:
+        raise DatosInvalidos("El teléfono no es un número argentino válido.") from e
+    if phonenumbers.region_code_for_number(numero) != "AR" or not phonenumbers.is_valid_number(numero):
+        raise DatosInvalidos("El teléfono no es un número argentino válido.")
+    return phonenumbers.format_number(numero, phonenumbers.PhoneNumberFormat.E164)
+
+
+def _telefono_visible(telefono: str | None) -> str:
+    if not telefono:
+        return ""
+    return phonenumbers.format_number(phonenumbers.parse(telefono), phonenumbers.PhoneNumberFormat.INTERNATIONAL)
+
+
 def _fila_proveedor(p: Proveedor) -> dict:
     return {"id": p.id, "nombre": p.nombre, "rubro": p.rubro, "contacto": p.contacto or "", "habitual": p.habitual,
-            "activo": p.activo}
+            "activo": p.activo, "telefono": p.telefono or "", "telefono_visible": _telefono_visible(p.telefono)}
 
 
 def proveedores(identidad: Identidad) -> list[dict]:
@@ -73,9 +112,10 @@ def guardar_proveedor(identidad: Identidad, datos: dict, proveedor_id: int | Non
     nombre, rubro = datos.get("nombre", ""), datos.get("rubro", "")
     if not nombre:
         raise DatosInvalidos("Escribí el nombre del proveedor.")
-    if not rubro:
-        raise DatosInvalidos("Escribí el rubro del proveedor.")
-    _exigir_largo(datos, ("nombre", "rubro", "contacto"))
+    if rubro not in RUBROS:
+        raise DatosInvalidos("Elegí el rubro del proveedor de la lista.")
+    _exigir_largo(datos, ("nombre", "contacto"))
+    telefono = telefono_internacional(datos.get("telefono", ""))
     crear_tablas()
     with Session(engine()) as s:
         if proveedor_id is None:
@@ -86,7 +126,7 @@ def guardar_proveedor(identidad: Identidad, datos: dict, proveedor_id: int | Non
                                                   Proveedor.consorcio_id == identidad.consorcio_id)).first()
             if p is None:
                 return None
-        p.nombre, p.rubro, p.contacto = nombre, rubro, datos.get("contacto") or None
+        p.nombre, p.rubro, p.contacto, p.telefono = nombre, rubro, datos.get("contacto") or None, telefono
         p.habitual = bool(datos.get("habitual"))
         s.commit()
         return p.id
@@ -162,7 +202,7 @@ def copiar_proveedor(identidad: Identidad, proveedor_id: int) -> int | None:
             if (normalizar(nombre), normalizar(rubro)) == clave:
                 raise DatosInvalidos(f"{origen.nombre} ya está en este consorcio, con el mismo rubro: no se copió.")
         copia = Proveedor(consorcio_id=identidad.consorcio_id, nombre=origen.nombre, rubro=origen.rubro,
-                          contacto=origen.contacto, habitual=origen.habitual)
+                          contacto=origen.contacto, telefono=origen.telefono, habitual=origen.habitual)
         s.add(copia)
         s.commit()
         return copia.id
@@ -230,11 +270,10 @@ def guardar_plan(identidad: Identidad, datos: dict, plan_id: int | None = None) 
     Devuelve el id, o None si el plan no es de este consorcio."""
     cid = identidad.consorcio_id
     equipo, tipo = datos.get("equipo", ""), datos.get("tipo", "")
-    if not equipo:
-        raise DatosInvalidos("Escribí el equipo o sector.")
-    if not tipo:
-        raise DatosInvalidos("Escribí el tipo de mantenimiento.")
-    _exigir_largo(datos, ("equipo", "tipo"))
+    if equipo not in EQUIPOS:
+        raise DatosInvalidos("Elegí el equipo o sector de la lista.")
+    if tipo not in TIPOS:
+        raise DatosInvalidos("Elegí el tipo de mantenimiento de la lista.")
     frecuencia = _mayor_que_cero(datos, "frecuencia_meses", "La frecuencia tiene que ser un número de meses mayor que cero.")
     duracion = _mayor_que_cero(datos, "duracion_minutos", "La duración tiene que ser un número de minutos mayor que cero.")
     plazos = {campo: _mayor_que_cero(datos, campo, "Los plazos tienen que ser números mayores que cero.")

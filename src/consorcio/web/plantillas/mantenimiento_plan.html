@@ -3,6 +3,7 @@
 {% block titulo %}{{ "Editar mantenimiento programado" if plan_id else "Nuevo mantenimiento programado" }}{% endblock %}
 {% block tema %}claro{% endblock %}
 {% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
+{% block cabeza %}<script src="/estaticos/programado.js" defer></script>{% endblock %}
 {% block contenido %}
 <div class="consorcio-nuevo">
   <a href="/mantenimiento/planes" class="volver">{{ i.icono("flecha") }}Mantenimientos programados</a>
@@ -15,14 +16,24 @@
   {% endif %}
   <form method="post" action="/mantenimiento/planes{% if plan_id %}/{{ plan_id }}{% endif %}" class="pila acceso">
     {% include "_csrf.html" %}
-    <label>Equipo o sector <input type="text" name="equipo" value="{{ valores.equipo or '' }}" required maxlength="200" autocomplete="off" placeholder="Ascensor"></label>
-    <label>Tipo de mantenimiento <input type="text" name="tipo" value="{{ valores.tipo or '' }}" required maxlength="200" autocomplete="off" placeholder="Mantenimiento mensual"></label>
+    <label>Equipo o sector
+      <select name="equipo" required>
+        {% with actual = valores.equipo, opciones = equipos %}{% include "_opcion_actual.html" %}{% endwith %}
+        {% for e in equipos %}<option value="{{ e }}" data-rubro="{{ rubro_del_equipo[e] }}"{% if valores.equipo == e %} selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Tipo de mantenimiento
+      <select name="tipo" required>
+        {% with actual = valores.tipo, opciones = tipos %}{% include "_opcion_actual.html" %}{% endwith %}
+        {% for t in tipos %}<option value="{{ t }}"{% if valores.tipo == t %} selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select>
+    </label>
     <label>Frecuencia, en meses <input type="number" name="frecuencia_meses" value="{{ valores.frecuencia_meses or '' }}" required min="1"></label>
     <label>Próximo vencimiento <input type="date" name="proximo_vencimiento" value="{{ valores.proximo_vencimiento or '' }}" required></label>
     <label>Proveedor
       <select name="proveedor_id" required>
         <option value="">Elegí uno</option>
-        {% for p in proveedores %}<option value="{{ p.id }}"{% if valores.proveedor_id == p.id|string %} selected{% endif %}>{{ p.nombre }} ({{ p.rubro }})</option>{% endfor %}
+        {% for p in proveedores %}<option value="{{ p.id }}" data-rubro="{{ p.rubro }}"{% if valores.proveedor_id == p.id|string %} selected{% endif %}>{{ p.nombre }} ({{ p.rubro }})</option>{% endfor %}
       </select>
     </label>
     <label>Duración estimada, en minutos <input type="number" name="duracion_minutos" value="{{ valores.duracion_minutos or '' }}" required min="1"></label>

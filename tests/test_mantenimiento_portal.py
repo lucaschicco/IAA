@@ -96,7 +96,7 @@ def test_al_crear_la_tarea_el_pedido_es_el_primer_mensaje_y_queda_esperando_al_p
     assert _estado(tarea) == "esperando_proveedor"
     assert _eventos(tarea) == ["cambio_estado", "pedido", "cambio_estado"]
     pedido = _uno("SELECT texto FROM tareas_eventos WHERE tipo = 'pedido'")
-    assert pedido.startswith("Hola, te escribimos de Edificio Las Palmeras (demo) por mantenimiento mensual (Ascensor).")
+    assert pedido.startswith("Hola, te escribimos de Edificio Las Palmeras (demo) por revisión mensual (Ascensor).")
     token = _link(cliente_como(ADMIN, PALMERAS), tarea)
     assert pedido in TestClient(crear_app()).get(f"/proveedor/{token}/tareas/{tarea}").text
 
@@ -190,7 +190,7 @@ def test_el_link_solo_abre_los_pedidos_de_su_proveedor():
     viejo = _link(admin, tarea)
     nuevo = _link(admin, tarea)  # anula el anterior
     otro = re.search(r'value="http://testserver/proveedor/([^"]+)"', admin.post(
-        f"/mantenimiento/proveedores/{_uno('SELECT min(id) FROM proveedores WHERE consorcio_id = :c AND rubro = :r', c=PALMERAS, r='matafuegos')}/link",
+        f"/mantenimiento/proveedores/{_uno('SELECT min(id) FROM proveedores WHERE consorcio_id = :c AND rubro = :r', c=PALMERAS, r='Matafuegos y seguridad contra incendios')}/link",
         data={"csrf": admin.csrf}).text).group(1)
     de_robles_token = _link(cliente_como(MULTI, ROBLES), de_robles)
     cliente = TestClient(crear_app())
@@ -263,7 +263,8 @@ def test_cargar_fecha_retomar_y_cancelar_validan(monkeypatch):
     with postgres.engine().begin() as con:
         con.execute(text("UPDATE tareas SET estado = 'escalada', motivo_escalado = 'sin_acceso' WHERE id = :t"), {"t": tarea})
     assert accion("retomar", mensaje="Probemos de nuevo").status_code == 200
-    assert _estado(tarea) == "esperando_proveedor" and _eventos(tarea)[-1] == "mensaje_administracion"
+    # la visita confirmada todavía no pasó: retomar vuelve a ella
+    assert _estado(tarea) == "confirmada" and _eventos(tarea)[-1] == "mensaje_administracion"
     vence = _uno("SELECT proximo_vencimiento FROM planes_mantenimiento p JOIN tareas t ON t.plan_id = p.id WHERE t.id = :t", t=tarea)
     assert accion("cancelar").status_code == 200 and _estado(tarea) == "cancelada"
     assert _uno("SELECT proximo_vencimiento FROM planes_mantenimiento p JOIN tareas t ON t.plan_id = p.id WHERE t.id = :t",

@@ -665,6 +665,7 @@ class Proveedor(Base):
     nombre: Mapped[str] = mapped_column(Text)
     rubro: Mapped[str] = mapped_column(Text)
     contacto: Mapped[str | None] = mapped_column(Text)
+    telefono: Mapped[str | None] = mapped_column(Text)  # en formato internacional: +54…
     habitual: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     activo: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))

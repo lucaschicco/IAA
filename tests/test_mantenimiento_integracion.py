@@ -72,7 +72,7 @@ def test_lo_que_espera_a_la_administracion_suma_al_menu_y_al_selector():
     _tarea(PALMERAS, "Ascensor", "escalada", motivo="sin_fecha_confirmada")
     _pregunta(PALMERAS, "Matafuegos")
     _tarea(PALMERAS, "Espacios comunes", "fecha_propuesta")
-    _tarea(PALMERAS, "Tanques de agua", "confirmada", visita=_hace(-24))
+    _tarea(PALMERAS, "Tanque de agua", "confirmada", visita=_hace(-24))
     _pregunta(ROBLES, "Ascensor")
     html = cliente_como(DOS, PALMERAS).get("/documentos").text
     assert '<span class="aviso-numero">3</span>' in html
@@ -91,7 +91,7 @@ def test_la_bandeja_muestra_la_seccion_mantenimiento_solo_si_hay_algo():
     admin = cliente_como(ADMIN, PALMERAS)
     html = admin.get("/bandeja").text
     assert "<h2>Mantenimiento</h2>" not in html and "No hay nada pendiente." in html
-    confirmada = _tarea(PALMERAS, "Tanques de agua", "confirmada", visita=_hace(-24))
+    confirmada = _tarea(PALMERAS, "Tanque de agua", "confirmada", visita=_hace(-24))
     tardia = _pregunta(PALMERAS, "Matafuegos", vence="2027-08-01")
     cercana = _tarea(PALMERAS, "Espacios comunes", "fecha_propuesta", vence="2027-07-01")
     escalada = _tarea(PALMERAS, "Ascensor", "escalada", motivo="sin_fecha_confirmada", vence="2027-09-01")
@@ -119,7 +119,7 @@ def test_el_panel_muestra_las_tareas_las_visitas_y_las_novedades():
     en_robles = _tarea(ROBLES, "Ascensor", "fecha_propuesta", hace_horas=3)
     visita = _hace(-48)
     confirmada = _tarea(PALMERAS, "Espacios comunes", "confirmada", hace_horas=1, visita=visita)
-    _tarea(PALMERAS, "Tanques de agua", "confirmada", hace_horas=24 * 10, visita=_hace(-24 * 8))  # dentro de 8 días
+    _tarea(PALMERAS, "Tanque de agua", "confirmada", hace_horas=24 * 10, visita=_hace(-24 * 8))  # dentro de 8 días
     admin = cliente_como(DOS)
     html = admin.get("/panel").text
     assert "<strong>3</strong><small>reclamos, derivaciones y mantenimiento; el más viejo espera hace 5 h</small>" in html
@@ -156,7 +156,7 @@ def test_el_panel_muestra_las_tareas_las_visitas_y_las_novedades():
 
 def test_quien_administra_un_consorcio_no_ve_lo_de_otro():
     ajenas = [_tarea(ROBLES, "Ascensor", "pendiente"), _tarea(ROBLES, "Matafuegos", "confirmada", visita=_hace(-24)),
-              _tarea(ROBLES, "Tanques de agua", "escalada", motivo="sin_acceso")]
+              _tarea(ROBLES, "Tanque de agua", "escalada", motivo="sin_acceso")]
     admin = cliente_como(ADMIN, PALMERAS)  # no administra Robles
     paginas = [_contenido(admin.get(ruta).text) for ruta in ("/bandeja", "/panel")]
     for html in paginas:

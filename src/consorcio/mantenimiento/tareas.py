@@ -20,6 +20,7 @@ MOTIVO_VENCIMIENTO_PROXIMO = "vencimiento_proximo"
 MOTIVO_PLAN_DESACTIVADO = "plan_desactivado"
 # Los de los escalados son también `tareas.motivo_escalado` (MOTIVOS_ESCALADO)
 MOTIVO_PROVEEDOR_SIN_RESPUESTA = "proveedor_sin_respuesta"
+MOTIVO_PROVEEDOR_RECHAZA = "proveedor_rechaza"
 MOTIVO_SIN_FECHA_CONFIRMADA = "sin_fecha_confirmada"
 MOTIVO_SIN_REPORTE = "sin_reporte"
 MOTIVO_VENCIMIENTO_SIGUIENTE = "vencimiento_siguiente"

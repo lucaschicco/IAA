@@ -19,6 +19,8 @@ from .tareas import MOTIVO_SEGUNDA_CANCELACION, ZONA
 MAX_OFRECIDOS = 8
 DURACION_MINIMA, DURACION_MAXIMA = 30, 480  # minutos
 FUERA_DE_TEMA_PARA_ESCALAR = 3  # mensajes seguidos
+# Con una visita confirmada, estos motivos no escalan: la visita sigue en pie y queda una pregunta para la administración
+NO_TOCAN_LA_VISITA = {"fuera_de_tema": "Tres mensajes seguidos fuera de tema", "agresivo": "El proveedor fue agresivo"}
 FORMATO = "%Y-%m-%d %H:%M"
 NOMBRES = ("ver_horarios_libres", "verificar_horario", "confirmar_visita", "registrar_cancelacion", "pasar_a_administracion",
            "escalar", "marcar_fuera_de_tema", "registrar_duracion")
@@ -150,7 +152,7 @@ class Herramientas:
         self.almacen.registrar_duracion(minutos)
         self.duracion = minutos
         registrada = f"Registrada: {minutos} minutos. Los horarios se calculan con esa duración."
-        visita = self.guardado[0] if self.guardado else None if self.cancelada else self.c.visita_confirmada
+        visita = self.guardado[0] if self.guardado else self._visita_confirmada()
         if visita is None:
             return registrada
         # La visita no se toca: si ya no entra, lo resuelve el agente con el proveedor
@@ -184,10 +186,20 @@ class Herramientas:
         self.usadas.append({"herramienta": nombre, "argumentos": argumentos, "resultado": resultado})
         return resultado
 
+    def _visita_confirmada(self) -> datetime | None:
+        """La que sigue en pie: la guardada en este mensaje si quedó confirmada, o la de antes si no se canceló."""
+        if self.guardado and not self.guardado[1]:
+            return self.guardado[0]
+        return None if self.cancelada else self.c.visita_confirmada
+
     def _escalar(self, motivo: str) -> None:
-        if not self.motivo:
-            self.almacen.escalar(motivo)
-            self.motivo = motivo
+        if self.motivo:
+            return
+        if motivo in NO_TOCAN_LA_VISITA and self._visita_confirmada() is not None:
+            self.resumen = self.resumen or NO_TOCAN_LA_VISITA[motivo]  # como pasar_a_administracion
+            return
+        self.almacen.escalar(motivo)
+        self.motivo = motivo
 
     @staticmethod
     def _leer(inicio: str) -> tuple[datetime | None, str | None]:
