@@ -113,6 +113,7 @@ def contexto_de_tarea(s: Session, tarea: Tarea, ahora: datetime) -> ContextoCoor
         cancelaciones_previas=cancelaciones,
         aprobar_fechas=aprueba_fechas(s, tarea.consorcio_id),
         fuera_de_tema_seguidos=fuera_de_tema,
+        tarea_id=tarea.id,
     )
 
 

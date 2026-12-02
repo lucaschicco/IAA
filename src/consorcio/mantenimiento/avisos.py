@@ -44,6 +44,7 @@ from . import coordinador
 from .agenda import DIAS
 from .configuracion import DatosInvalidos
 from .tareas import ZONA, aprueba_fechas
+from .trazas import trazar_paso
 
 log = logging.getLogger("consorcio.mantenimiento")
 
@@ -96,9 +97,10 @@ def redactar(plan: PlanMantenimiento, contador: Contador) -> str | None:
     datos = f"Trabajo: {plan.tipo}\nEquipo o sector: {plan.equipo}"
     try:
         coordinador._exigir_tope()
-        texto = invocar_texto(contador, "mantenimiento_aviso", cargar_skill("redactar_aviso", "mantenimiento"),
-                              coordinador._bloque("datos", datos), config.modelo_mantenimiento, MAX_TOKENS,
-                              config.proveedor_mantenimiento).strip()
+        with trazar_paso("aviso", plan.consorcio_id, contador=contador, etiquetas={"plan_id": plan.id}):
+            texto = invocar_texto(contador, "mantenimiento_aviso", cargar_skill("redactar_aviso", "mantenimiento"),
+                                  coordinador._bloque("datos", datos), config.modelo_mantenimiento, MAX_TOKENS,
+                                  config.proveedor_mantenimiento).strip()
     except Exception as e:
         log.warning("no se pudo redactar el aviso: %s", type(e).__name__)
         return None
