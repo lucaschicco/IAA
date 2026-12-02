@@ -14,6 +14,7 @@ import re
 from dataclasses import replace
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import quote
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -50,7 +51,14 @@ from ..agente.ficha import ficha
 from ..agente.grafo import atender
 from ..agente.memoria import conversacion_valida, conversaciones_de, historial
 from ..agente.panel import panel as datos_panel
-from ..almacen.postgres import MOTIVOS_REVISION, VEREDICTOS, listar_documentos, unidades_de
+from ..almacen import crudos
+from ..almacen.postgres import (
+    MOTIVOS_REVISION,
+    VEREDICTOS,
+    crudo_de_documento,
+    listar_documentos,
+    unidades_de,
+)
 from ..auth.config import DIAS_INVITACION
 from ..canales.formato import formatear_ingesta, formatear_respuesta
 from ..canales.telegram import ruta_entrada
@@ -479,6 +487,33 @@ def documentos(request: Request, sesion: SesionActual, identidad: Miembro, tipo:
                   recientes=[d for d in actuales if d["activo"]][:3], cargas=cargas,
                   pendientes=sum(c["estado"] in cola_cargas.PENDIENTES for c in cargas),
                   max_archivos=config.web_max_archivos_carga)
+
+
+SIN_CRUDO = ("Este documento no tiene guardado el PDF original: se cargó cuando la plataforma todavía no "
+             "guardaba los archivos. Para verlo, hay que volver a subirlo.")
+CRUDO_CAIDO = "No pudimos traer el PDF en este momento. Probá de nuevo en un rato."
+
+
+@router.get("/documentos/{documento_id}/pdf")
+def documento_pdf(request: Request, documento_id: str, sesion: SesionActual, identidad: Miembro) -> Response:
+    """El PDF original, para verlo en el navegador. Un documento de otro consorcio da el mismo 404 que uno que
+    no existe: la consulta filtra por el consorcio de la sesión, nunca por algo que mande el cliente."""
+    doc = crudo_de_documento(documento_id, identidad.consorcio_id)
+    if doc is None:
+        raise HTTPException(status_code=404)
+    if not doc["crudo_clave"]:
+        return pagina(request, "error.html", sesion, identidad, status_code=404, mensaje=SIN_CRUDO)
+    try:
+        contenido = crudos.leer_crudo(doc["crudo_clave"])
+    except crudos.CrudoNoDisponible as e:
+        log.warning("no se pudo leer el PDF de %s: %s", documento_id, e)
+        return pagina(request, "error.html", sesion, identidad, status_code=503, mensaje=CRUDO_CAIDO)
+    nombre = doc["archivo"] or "documento.pdf"
+    return Response(contenido, media_type="application/pdf", headers={
+        # `inline`: el navegador lo muestra en vez de descargarlo; `filename*` admite tildes en el nombre
+        "content-disposition": f"inline; filename*=UTF-8''{quote(nombre)}",
+        "cache-control": "private, no-store",
+    })
 
 
 def _guardar_pdf(archivo: UploadFile) -> Path:
