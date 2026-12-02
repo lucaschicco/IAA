@@ -31,6 +31,7 @@ _TELEFONO = re.compile(
     r"(?:"
     r"(?:\+?54[\s-]?)?(?:9[\s-]?)?(?:\(?0?\d{2,4}\)?[\s-]?)?(?:15[\s-]?)?\d{3,4}[\s-]\d{4}"
     r"|\d{10}"  # celular sin separadores: código de área y número
+    r"|\+549?\d{10}"  # E.164, como guarda el mantenimiento el teléfono del proveedor (02/12)
     r")(?![\d]|[.,]\d)"
 )
 # 7 u 8 dígitos, con o sin puntos. No es un importe si va después de "$" o sigue con decimales

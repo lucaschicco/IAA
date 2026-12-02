@@ -18,6 +18,9 @@ TAPA = [
     ("celular 15-4567-8901", "celular [TELEFONO]"),
     ("fijo 4567-8901", "fijo [TELEFONO]"),
     ("whatsapp 1145678901", "whatsapp [TELEFONO]"),
+    # 02/12: el teléfono del proveedor se guarda en E.164, todo junto con el +54 (mantenimiento)
+    ("mi número es +5491145678901", "mi número es [TELEFONO]"),
+    ("fijo +541145678901.", "fijo [TELEFONO]."),
 ]
 
 # Caso 2: importes, períodos, fechas y unidades no son datos personales y tienen que seguir legibles
