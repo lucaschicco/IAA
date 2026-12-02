@@ -523,6 +523,93 @@ def test_documentos_usa_el_consorcio_de_la_sesion(monkeypatch):
     assert pedidos == [ROBLES]
 
 
+PDF_FALSO = b"%PDF-1.4 contenido inventado"
+
+
+@pytest.fixture
+def doc_palmeras():
+    """Un documento de Las Palmeras con PDF en el bucket (la semilla no sube crudos); al terminar vuelve a None."""
+    documento_id = listar_documentos(PALMERAS)[0]["id"]
+    clave = f"{PALMERAS}/{'b' * 64}.pdf"
+
+    def poner(valor):
+        with Session(postgres.engine()) as s:
+            s.get(Documento, documento_id).crudo_clave = valor
+            s.commit()
+
+    poner(clave)
+    yield documento_id, clave
+    poner(None)
+
+
+@pytest.fixture
+def bucket(monkeypatch):
+    """El bucket de mentira: devuelve PDF_FALSO y anota qué clave se pidió."""
+    leidas = []
+    monkeypatch.setattr(rutas.crudos, "leer_crudo", lambda clave: leidas.append(clave) or PDF_FALSO)
+    return leidas
+
+
+def test_documentos_con_pdf_son_un_link_y_los_demas_lo_avisan(doc_palmeras):
+    documento_id, _ = doc_palmeras
+    html = cliente_como(PROP, PALMERAS).get("/documentos").text
+    for d in listar_documentos(PALMERAS):
+        link = f'<a class="docs-fila-link" href="/documentos/{d["id"].replace(":", "%3A")}/pdf" target="_blank" rel="noopener">'
+        assert (link in html) == (d["id"] == documento_id), d["id"]
+    assert html.count("sin PDF original") == len(listar_documentos(PALMERAS)) - 1
+
+
+def test_un_miembro_del_consorcio_ve_el_pdf(doc_palmeras, bucket):
+    documento_id, clave = doc_palmeras
+    r = cliente_como(PROP, PALMERAS).get(f"/documentos/{documento_id}/pdf")
+    assert r.status_code == 200
+    assert r.content == PDF_FALSO
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.headers["content-disposition"].startswith("inline; filename*=UTF-8''")
+    assert bucket == [clave]
+
+
+@pytest.mark.parametrize("sujeto, consorcio", [(ROBLES_PROP, ROBLES), (MULTI, ROBLES)])
+def test_el_pdf_de_otro_consorcio_da_404(doc_palmeras, bucket, sujeto, consorcio):
+    """Ni un vecino de Los Robles ni quien también es de Las Palmeras pero tiene elegido Los Robles: cuenta el
+    consorcio de la sesión. El 404 es el mismo que el de un documento que no existe y no se toca el bucket."""
+    documento_id, _ = doc_palmeras
+    cliente = cliente_como(sujeto, consorcio)
+    ruta_ajena, ruta_inexistente = f"/documentos/{documento_id}/pdf", f"/documentos/{ROBLES}:no-existe/pdf"
+    ajeno, inexistente = cliente.get(ruta_ajena), cliente.get(ruta_inexistente)
+    assert ajeno.status_code == inexistente.status_code == 404
+    # el selector de consorcio de la página repite la ruta pedida; fuera de eso, la misma página
+    assert ajeno.text.replace(ruta_ajena, "") == inexistente.text.replace(ruta_inexistente, "")
+    assert bucket == []
+
+
+def test_el_pdf_pide_sesion(doc_palmeras, bucket):
+    documento_id, _ = doc_palmeras
+    r = cliente_como(PROP, PALMERAS)
+    r.cookies.clear()
+    assert r.get(f"/documentos/{documento_id}/pdf", follow_redirects=False).headers["location"] == "/entrar"
+    assert bucket == []
+
+
+def test_documento_sin_crudo_lo_explica(bucket):
+    documento_id = listar_documentos(PALMERAS)[0]["id"]
+    r = cliente_como(PROP, PALMERAS).get(f"/documentos/{documento_id}/pdf")
+    assert r.status_code == 404
+    assert "no tiene guardado el PDF original" in r.text
+    assert bucket == []
+
+
+def test_bucket_caido_lo_explica_sin_detalles(doc_palmeras, monkeypatch):
+    def caido(clave):
+        raise rutas.crudos.CrudoNoDisponible(f"no se pudo leer {clave}: EndpointConnectionError: http://seaweedfs")
+
+    monkeypatch.setattr(rutas.crudos, "leer_crudo", caido)
+    r = cliente_como(PROP, PALMERAS).get(f"/documentos/{doc_palmeras[0]}/pdf")
+    assert r.status_code == 503
+    assert "No pudimos traer el PDF" in r.text
+    assert "seaweedfs" not in r.text and doc_palmeras[1] not in r.text
+
+
 def test_carga_usa_la_identidad_y_no_el_formulario(monkeypatch):
     llamadas = []
 

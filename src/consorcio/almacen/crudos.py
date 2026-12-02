@@ -101,6 +101,19 @@ def subir_crudo(ruta: str, consorcio_id: str, sha256: str) -> str | None:
     return clave
 
 
+def leer_crudo(clave: str) -> bytes:
+    """Los bytes del PDF guardado con `clave`. Lanza `CrudoNoDisponible` si no hay bucket configurado, si el
+    objeto no está o si el bucket falla: quien lo pide no tiene otra fuente del PDF."""
+    if not configurado():
+        raise CrudoNoDisponible("sin S3_ENDPOINT_URL: no hay de dónde leer el crudo")
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    try:
+        return _cliente().get_object(Bucket=config.s3_bucket, Key=clave)["Body"].read()
+    except (BotoCoreError, ClientError, OSError) as e:
+        raise CrudoNoDisponible(f"no se pudo leer {clave}: {type(e).__name__}: {e}") from e
+
+
 def borrar_crudo(clave: str) -> bool:
     """Borra un objeto, best effort: lo que importa ya quedó en Postgres, así que un fallo solo deja un
     objeto huérfano y un warning. Devuelve si se pudo borrar."""
