@@ -133,7 +133,7 @@ def novedades(identidades: list[Identidad], ahora: datetime) -> list[dict]:
             .join(Consorcio, Consorcio.id == TareaEvento.consorcio_id)
             .where(TareaEvento.consorcio_id.in_([i.consorcio_id for i in identidades]),
                    TareaEvento.creado_en >= ahora - timedelta(days=DIAS),
-                   or_(TareaEvento.tipo.in_(("recordatorio", "pregunta_derivada", "mensaje_administracion")),
+                   or_(TareaEvento.tipo.in_(("recordatorio", "pregunta_derivada", "mensaje_administracion", "duracion_informada")),
                        and_(TareaEvento.tipo == "cambio_estado",
                             or_(creada, TareaEvento.estado_destino.in_(NOVEDADES)))))
             .order_by(TareaEvento.creado_en.desc(), TareaEvento.id.desc()).limit(MAX_NOVEDADES)
@@ -144,6 +144,8 @@ def novedades(identidades: list[Identidad], ahora: datetime) -> list[dict]:
 
 
 def _novedad(evento: TareaEvento) -> str:
+    if evento.tipo == "duracion_informada":
+        return f"Duración informada por el proveedor: {evento.texto}"
     if evento.tipo in OTRAS_NOVEDADES:
         return OTRAS_NOVEDADES[evento.tipo]
     if evento.estado_origen == evento.estado_destino == "confirmada":

@@ -7,7 +7,7 @@
 
 <h2>Abiertos</h2>
 {% for p in abiertos %}
-<a href="/proveedor/{{ token }}/tareas/{{ p.id }}" class="portal-pedido">
+<a href="/proveedor/{{ token }}/tareas/{{ p.id }}#ultimo" class="portal-pedido">
   <strong>{{ p.equipo }}</strong>
   <span>{{ p.tipo }} · {{ p.edificio }}</span>
   <span class="estado">{{ p.estado }}{% if p.fecha_confirmada %}: {{ p.fecha_confirmada.strftime("%d/%m %H:%M") }}{% endif %}</span>
@@ -19,7 +19,7 @@
 {% if cerrados %}
 <h2>Cerrados</h2>
 {% for p in cerrados %}
-<a href="/proveedor/{{ token }}/tareas/{{ p.id }}" class="portal-pedido">
+<a href="/proveedor/{{ token }}/tareas/{{ p.id }}#ultimo" class="portal-pedido">
   <strong>{{ p.equipo }}</strong>
   <span>{{ p.tipo }} · {{ p.edificio }}</span>
   <span class="estado">{{ p.estado }}</span>

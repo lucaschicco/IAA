@@ -76,7 +76,7 @@ def test_la_lista_muestra_abiertas_y_cerradas_del_consorcio_en_castellano():
     abiertas, cerradas = html.split("<h2>Cerradas</h2>")
     for tarea, lista, otra in ((escalada, abiertas, cerradas), (esperando, abiertas, cerradas),
                                (cerrada, cerradas, abiertas)):
-        assert f'href="/mantenimiento/tareas/{tarea}"' in lista and f'href="/mantenimiento/tareas/{tarea}"' not in otra
+        assert f'href="/mantenimiento/tareas/{tarea}#ultimo"' in lista and f'href="/mantenimiento/tareas/{tarea}#ultimo"' not in otra
     assert "Escalada" in abiertas and "Sin fecha confirmada a tiempo" in abiertas
     assert "Esperando al proveedor" in abiertas and "Realizada" in cerradas
     assert "13/01/2026 23:30" in abiertas  # 14/1 02:30 UTC, en hora de Buenos Aires

@@ -40,12 +40,15 @@ ROTULOS_MOTIVO = {
     "vencimiento_proximo": "Se acerca el vencimiento",
     "plan_desactivado": "Se desactivó el mantenimiento programado",
     "segunda_cancelacion": "El proveedor canceló por segunda vez",
+    "fuera_de_tema": "Tres mensajes seguidos fuera de tema",
+    "agresivo": "El proveedor fue agresivo",
 }
 ROTULOS_EVENTO = {
     "pedido": "Pedido al proveedor", "respuesta_proveedor": "Respuesta del proveedor",
     "reporte_visita": "Reporte de la visita", "cambio_estado": "Cambio de estado", "recordatorio": "Recordatorio",
     "mensaje_agente": "Mensaje del asistente", "mensaje_administracion": "Mensaje de la administración",
     "pregunta_derivada": "Pregunta del proveedor para la administración",
+    "duracion_informada": "Duración informada por el proveedor",
 }
 ROTULOS_ACTOR = {"sistema": "Sistema", "administracion": "Administración", "proveedor": "Proveedor"}
 
@@ -93,4 +96,5 @@ def tarea(identidad: Identidad, tarea_id: int) -> dict | None:
                       "texto": e.texto, "propuesto": e.propuesto, "final": e.final} for e, nombre in eventos]
         return {**_fila(*fila), "historial": historial, "conversacion": conversacion.mensajes(s, tarea_id),
                 "pregunta_pendiente": conversacion.pregunta_pendiente(s, tarea_id), "abierta": fila[0].estado in ESTADOS_TAREA_ABIERTA,
-                "fecha_propuesta": fila[0].fecha_propuesta and fila[0].fecha_propuesta.astimezone(ZONA)}
+                "fecha_propuesta": fila[0].fecha_propuesta and fila[0].fecha_propuesta.astimezone(ZONA),
+                "duracion_minutos": fila[0].duracion_minutos}

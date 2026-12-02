@@ -1,30 +1,28 @@
 {% extends "portal_base.html" %}
 {% block titulo %}{{ pedido.equipo }}{% endblock %}
+{% block clase %}portal portal-conv{% endblock %}
 {% block contenido %}
-<a href="/proveedor/{{ token }}" class="volver">Mis pedidos</a>
-<header>
+<header class="conv-cabeza">
+  <a href="/proveedor/{{ token }}" class="volver">Mis pedidos</a>
   <h1>{{ pedido.equipo }}</h1>
-  <p class="nota">{{ pedido.tipo }} · {{ pedido.edificio }}</p>
-  <p><span class="estado">{{ pedido.estado }}{% if pedido.fecha_confirmada %}: {{ pedido.fecha_confirmada.strftime("%d/%m/%Y %H:%M") }}{% endif %}</span></p>
+  <p class="nota">{{ pedido.tipo }} · {{ pedido.edificio }} · <span class="estado">{{ pedido.estado }}{% if pedido.fecha_confirmada %}: {{ pedido.fecha_confirmada.strftime("%d/%m/%Y %H:%M") }}{% endif %}</span></p>
 </header>
 
-<section class="chat" aria-label="Conversación">
-  {% for m in pedido.mensajes %}
-  <div class="chat-mensaje {{ 'chat-nosotros' if m.de_nosotros else 'chat-proveedor' }}"{% if loop.last %} id="ultimo"{% endif %}>
-    <small>{{ m.quien }} · {{ m.fecha.strftime("%d/%m %H:%M") }}</small>
-    <p class="texto">{{ m.texto }}</p>
-  </div>
-  {% endfor %}
+<section class="conv-lista" id="conversacion" aria-label="Conversación">
+  {% with mensajes=pedido.mensajes, ancla=true, para_admin=false %}{% include "_conv_mensajes.html" %}{% endwith %}
 </section>
 
-{% if aviso %}<p class="alerta" role="alert"><span>{{ aviso }}</span></p>{% endif %}
-{% if pedido.abierta %}
-<form method="post" action="/proveedor/{{ token }}/tareas/{{ pedido.id }}" class="pila acceso">
-  <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>Tu mensaje <textarea name="mensaje" rows="3" maxlength="{{ maximo }}" required>{{ texto }}</textarea></label>
-  <button type="submit">Enviar</button>
-</form>
-{% else %}
-<p class="nota">Este pedido está cerrado: la conversación es solo para leer.</p>
-{% endif %}
+<div class="conv-pie">
+  <div class="conv-aviso" aria-live="polite">{% if aviso %}{% include "_conv_aviso.html" %}{% endif %}</div>
+  {% if pedido.abierta %}
+  <form method="post" action="/proveedor/{{ token }}/tareas/{{ pedido.id }}" class="conv-escribir"
+        data-conversacion="conversacion" data-clase="proveedor" data-espera="escribiendo…">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <textarea name="mensaje" rows="2" maxlength="{{ maximo }}" required aria-label="Tu mensaje">{{ texto }}</textarea>
+    <button type="submit">Enviar</button>
+  </form>
+  {% else %}
+  <p class="nota">Este pedido está cerrado: la conversación es solo para leer.</p>
+  {% endif %}
+</div>
 {% endblock %}

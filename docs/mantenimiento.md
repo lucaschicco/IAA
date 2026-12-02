@@ -115,7 +115,8 @@ otro significado: acá quiere decir que la tarea está creada y el pedido al pro
   - `sin_reporte`;
   - `vencimiento_siguiente`;
   - `modelo_no_disponible` (el modelo falló o el tope está excedido);
-  - `segunda_cancelacion`, que se suma a la base en la parte 6b.
+  - `segunda_cancelacion`;
+  - `fuera_de_tema` y `agresivo` (migración 0017).
 - Al escalar por `sin_reporte` queda también la marca `sin_reporte`. Una tarea `confirmada` no tiene reporte si no
   hay un evento `reporte_visita` posterior al último cambio de estado que la pasó a `confirmada`: un reporte de
   una visita anterior no cuenta.
@@ -200,13 +201,32 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
     va a MLflow. No se usa `llamadas_modelo`;
   - consultan `tope_excedido()` antes de llamar al modelo;
   - quedan trazadas en MLflow como el resto del sistema.
-- **Agente guiado:** un grafo de pasos fijos (`mantenimiento/coordinador.py`: interpretar → decidir → responder), no un
-  agente que elige herramientas. Lo que escribe el proveedor va delimitado como dato y se recorta a 1000 caracteres.
-- **Control de lo redactado:** nadie lee esos textos antes que el proveedor, así que el código los controla. La repregunta
-  no puede tener números, días ni nada que suene a una visita acordada ("confirm", "hoy", "mañana", "pasado", "semana",
-  "te esperamos", "nos vemos"): si lo tiene, sale una plantilla. La respuesta a una pregunta y el
-  pedido no pueden tener números ni días que no estén en los datos: si los tienen, la pregunta se deriva y el pedido se
-  escala.
+- **Agente con herramientas** (`mantenimiento/coordinador.py` y `herramientas.py`, skill 0.2.0). Ve los datos del trabajo,
+  la fecha límite, el horario de visitas, la visita confirmada, si el consorcio aprueba las fechas y los últimos 30
+  mensajes, y conversa. Las herramientas: `ver_horarios_libres`, `verificar_horario`, `confirmar_visita`,
+  `registrar_cancelacion`, `pasar_a_administracion`, `escalar` y `marcar_fuera_de_tema`. Las fechas las valida el código
+  con `agenda.py`, y los estados los cambian las herramientas en la transacción del mensaje.
+  - Hasta 5 llamadas a herramientas por mensaje; si se pasa, respuesta fija y pregunta para la administración.
+  - Tres mensajes seguidos fuera de tema escalan con `fuera_de_tema`; uno que no lo es vuelve la cuenta a cero.
+  - Si el proveedor dice que el trabajo dura más o menos, `registrar_duracion` (30 a 480 minutos) la guarda en la tarea
+    (`tareas.duracion_minutos`; vacía, la del plan) y queda un evento, que se ve en las novedades. Los horarios libres, la
+    validación y las visitas ocupadas usan esa duración. Más de 8 horas va a la administración. Si había una visita
+    confirmada, la herramienta la vuelve a validar con la duración nueva y le dice al agente si sigue sirviendo, sin
+    cambiarla: lo resuelve él con el proveedor.
+  - Lo que escribe el proveedor es dato, no instrucción, y se recorta a 1000 caracteres.
+- **Lo que controla el código de la respuesta:** si `confirmar_visita` guardó una fecha, agrega una línea fija con la
+  fecha exacta ("Visita confirmada: …" o "Fecha propuesta, la administración la confirma: …"). Si la respuesta afirma
+  que algo quedó confirmado o agendado ("quedó confirmado", "te esperamos el…"), no se guardó nada y no hay una visita
+  confirmada vigente, la reemplaza por una que pide día y hora con horarios libres. Una pregunta ("¿te confirmo el
+  jueves?") o una intención ("lo verifico para dejarlo confirmado") pasan. El pedido no puede tener
+  números ni días que no estén en los datos: si los tiene, sale la plantilla.
+  - Limitación: fuera de eso, el texto del agente le llega al proveedor sin que nadie lo lea. Podría, por ejemplo,
+    ofrecer un horario que no consultó o decir "te esperamos el jueves" sin haber guardado nada; lo que vale es la línea
+    fija y el estado de la tarea.
+  - Mientras el agente responde, la fila de la tarea queda tomada: hasta 6 llamadas al modelo por mensaje (5
+    herramientas y la respuesta). Con poco volumen alcanza; si el modelo tarda, el proveedor espera.
+  - Con Ollama u OpenRouter, que en este proyecto piden la salida estructurada por prompt, las herramientas no son
+    confiables: el agente necesita un proveedor con herramientas (Anthropic, Google, OpenAI).
 - **Tope de mensajes:** 5 por minuto y 40 por día por proveedor (§8). El tope de gasto se consulta además antes de cada
   llamada.
 - **Modelo:** `MANTENIMIENTO_LLM_PROVIDER` y `MANTENIMIENTO_LLM_MODEL`; vacíos, los del sistema.
@@ -226,7 +246,10 @@ sale solo en los dos casos.
 | Repregunta y ofrece horarios libres | Sin respuesta, sin fecha a tiempo o sin horarios para ofrecer |
 | Responde preguntas que están en los datos del trabajo | La segunda cancelación de la misma tarea |
 | Reprograma la primera cancelación | Cierre con `no_pudo_entrar`, `parcial` o `requiere_seguimiento` |
-| Publica los avisos | Modelo caído o tope excedido |
+| Publica los avisos | Tres mensajes seguidos fuera de tema, o un proveedor agresivo |
+
+Si el modelo falla, el tope está excedido o el agente usa más de 5 herramientas, el proveedor lee "Gracias, la
+administración te responde por acá" y el mensaje queda como pregunta para la administración, sin escalar.
 
 Red de seguridad: la confirmación dice la fecha exacta, armada por el código. Si el agente entendió mal, el proveedor lo
 corrige y eso es un mensaje nuevo.
@@ -280,8 +303,19 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
   mantiene la visita del …".
 - **Pregunta derivada:** queda pendiente hasta que la administración responde en el chat, y mientras tanto la tarea
   aparece para atender.
-- **Demo sin clave:** con el modelo simulado, el pedido sale con la plantilla y la interpretación la hace el baseline. No
-  pasa con un modelo real ni en la evaluación.
+- **Reiniciar demo:** solo con `WEB_SELECTOR_USUARIOS=true`, `consorcio reiniciar-demo-mantenimiento` (los dos consorcios
+  de la demo) y un botón en Tareas (el consorcio elegido, si es de la demo, con una casilla para confirmar) borran las
+  tareas, sus eventos y sus avisos, y vuelven los mantenimientos programados de la siembra a sus vencimientos contados
+  desde hoy, activos y con su proveedor. No tocan proveedores, links, horario de visitas, usuarios ni gastos.
+- **Demo sin clave:** con el modelo simulado, el pedido sale con la plantilla, el baseline interpreta y se llama a las
+  mismas herramientas que usaría el agente. No pasa con un modelo real.
+- **Chat:** la conversación tiene su propio scroll, con burbujas (el proveedor de un lado; el asistente y la
+  administración, diferenciada, del otro) y el cuadro para escribir siempre abajo. Los links y la redirección después de
+  enviar apuntan a `#ultimo`, el último mensaje. Con JavaScript (`estaticos/conversacion.js`), el mensaje se manda sin
+  recargar: el botón se desactiva, aparece "escribiendo…" y se agregan el mensaje y la respuesta. El servidor contesta
+  con un fragmento HTML, con el mismo CSRF y los mismos límites. Sin JavaScript, el formulario funciona como antes. Vale
+  también para la respuesta de la administración en el detalle de la tarea. Un mensaje idéntico del mismo proveedor en la misma tarea dentro de 60
+  segundos se ignora.
 - Todo POST lleva CSRF, la CSP sigue siendo `default-src 'self'`, los tonos van en `web.css` y los íconos en
   `_iconos.html`.
 

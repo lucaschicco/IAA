@@ -6,9 +6,10 @@
   <meta name="robots" content="noindex">
   <title>{% block titulo %}Pedidos de mantenimiento{% endblock %}</title>
   <link rel="stylesheet" href="/estaticos/web.css">
+  <script src="/estaticos/conversacion.js" defer></script>
 </head>
 <body class="tema-claro">
-  <main class="portal">
+  <main class="{% block clase %}portal{% endblock %}">
     {% block contenido %}{% endblock %}
   </main>
 </body>

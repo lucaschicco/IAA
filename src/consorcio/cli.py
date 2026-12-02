@@ -19,6 +19,7 @@
   consorcio gasto                       # gasto del mes en modelos contra TOPE_USD_MENSUAL
   consorcio sembrar-demo                # consorcios y usuarios inventados para probar la web; sin modelo ni bucket
   consorcio revisar-mantenimiento [--fecha AAAA-MM-DD]   # tarea diaria del mantenimiento; con --fecha, simulada
+  consorcio reiniciar-demo-mantenimiento   # borra las tareas de la demo y vuelve sus vencimientos a los de la siembra
   consorcio migrar                      # migra una base anterior al 26/10 (ids sin consorcio)
   consorcio actualizar-base             # lleva la base a la última revisión de Alembic, venga de donde venga
   (ingestar, preguntar, expensas y evaluar-consultas aceptan --consorcio ID; por defecto CONSORCIO_POR_DEFECTO.
@@ -141,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
                                                      "escalados, sin modelo")
     p.add_argument("--fecha", type=_fecha, metavar="AAAA-MM-DD",
                    help="fecha simulada: ese día a las 08:00 de Buenos Aires (por defecto, ahora)")
+    sub.add_parser("reiniciar-demo-mantenimiento", help="borra las tareas de los consorcios de la demo y vuelve sus "
+                                                         "vencimientos a los de la siembra (solo con WEB_SELECTOR_USUARIOS)")
     p = sub.add_parser("dibujar-grafo", help="grafo de LangGraph en Mermaid")
     p.add_argument("cual", nargs="?", choices=["ingesta", "consulta", "agente"], default="ingesta")
     p = sub.add_parser("bot", help="bot de Telegram: recibe PDFs y preguntas por chat")
@@ -345,6 +348,17 @@ def main(argv: list[str] | None = None) -> int:
         from .agente.semilla import sembrar_demo
 
         print(json.dumps(sembrar_demo(), ensure_ascii=False))
+        return 0
+
+    if args.cmd == "reiniciar-demo-mantenimiento":
+        from .mantenimiento import demo
+
+        try:
+            resumen = demo.reiniciar()
+        except demo.DemoNoDisponible as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        print(f"Tareas borradas: {resumen['tareas']}, eventos: {resumen['eventos']}, avisos: {resumen['avisos']}")
         return 0
 
     if args.cmd == "revisar-mantenimiento":

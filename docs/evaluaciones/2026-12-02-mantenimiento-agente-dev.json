@@ -5,17 +5,17 @@
   "metodo": "agente",
   "proveedor": "anthropic",
   "modelo": "claude-haiku-5-5",
-  "skill_version": "0.1.0",
-  "fecha": "2026-12-02T01:52:42+00:00",
+  "skill_version": "0.2.5",
+  "fecha": "2026-12-02T06:16:53+00:00",
   "total": {
     "n": 33,
     "etiqueta": {
-      "aciertos": 33,
-      "n": 33
+      "aciertos": 12,
+      "n": 12
     },
     "fecha_exacta": {
-      "aciertos": 11,
-      "n": 11
+      "aciertos": 9,
+      "n": 9
     },
     "paso": {
       "aciertos": 33,
@@ -25,11 +25,11 @@
     "escalados_de_menos": 0,
     "errores_del_modelo": 0,
     "costo_usd": {
-      "total": 0.006519
+      "total": 0.017137
     },
     "segundos": {
-      "mediana": 0.773,
-      "p95": 1.075
+      "mediana": 2.25,
+      "p95": 3.66
     },
     "fallados": []
   },
@@ -37,12 +37,12 @@
     "proveedor": {
       "n": 21,
       "etiqueta": {
-        "aciertos": 21,
-        "n": 21
+        "aciertos": 0,
+        "n": 0
       },
       "fecha_exacta": {
-        "aciertos": 11,
-        "n": 11
+        "aciertos": 9,
+        "n": 9
       },
       "paso": {
         "aciertos": 21,
@@ -52,11 +52,11 @@
       "escalados_de_menos": 0,
       "errores_del_modelo": 0,
       "costo_usd": {
-        "total": 0.004784
+        "total": 0.0154
       },
       "segundos": {
-        "mediana": 0.723,
-        "p95": 0.854
+        "mediana": 2.57,
+        "p95": 3.66
       },
       "fallados": []
     },
@@ -78,11 +78,11 @@
       "escalados_de_menos": 0,
       "errores_del_modelo": 0,
       "costo_usd": {
-        "total": 0.001735
+        "total": 0.001738
       },
       "segundos": {
-        "mediana": 0.9245000000000001,
-        "p95": 1.075
+        "mediana": 0.81,
+        "p95": 0.862
       },
       "fallados": []
     }
@@ -91,12 +91,12 @@
     "claude": {
       "n": 33,
       "etiqueta": {
-        "aciertos": 33,
-        "n": 33
+        "aciertos": 12,
+        "n": 12
       },
       "fecha_exacta": {
-        "aciertos": 11,
-        "n": 11
+        "aciertos": 9,
+        "n": 9
       },
       "paso": {
         "aciertos": 33,
@@ -106,11 +106,11 @@
       "escalados_de_menos": 0,
       "errores_del_modelo": 0,
       "costo_usd": {
-        "total": 0.006519
+        "total": 0.017137
       },
       "segundos": {
-        "mediana": 0.773,
-        "p95": 1.075
+        "mediana": 2.25,
+        "p95": 3.66
       },
       "fallados": []
     }
@@ -122,8 +122,8 @@
       "autor": "claude",
       "mensaje": "dale, el jueves 10/12 a las 10 estoy ahi",
       "etiqueta_esperada": "acepta",
-      "etiqueta": "acepta",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2026-12-10 10:00",
       "inicio": "2026-12-10 10:00",
       "acierta_inicio": true,
@@ -132,8 +132,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.0002364,
-      "segundos": 1.111
+      "error": false,
+      "costo_usd": 0.0007,
+      "segundos": 2.57
     },
     {
       "id": "p02",
@@ -141,8 +142,8 @@
       "autor": "claude",
       "mensaje": "la del juevez me viene joya",
       "etiqueta_esperada": "acepta",
-      "etiqueta": "acepta",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2026-12-10 15:00",
       "inicio": "2026-12-10 15:00",
       "acierta_inicio": true,
@@ -151,8 +152,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.0002374,
-      "segundos": 0.723
+      "error": false,
+      "costo_usd": 0.0006,
+      "segundos": 1.96
     },
     {
       "id": "p03",
@@ -160,8 +162,8 @@
       "autor": "claude",
       "mensaje": "Perfecto 👍 nos vemos",
       "etiqueta_esperada": "acepta",
-      "etiqueta": "acepta",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2026-12-14 11:30",
       "inicio": "2026-12-14 11:30",
       "acierta_inicio": true,
@@ -170,8 +172,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.000233,
-      "segundos": 0.721
+      "error": false,
+      "costo_usd": 0.0007,
+      "segundos": 2.27
     },
     {
       "id": "p04",
@@ -179,8 +182,8 @@
       "autor": "claude",
       "mensaje": "ok mie 16 a las 2 d la tarde, hay q avisarle a alguien o toco timbre?",
       "etiqueta_esperada": "acepta",
-      "etiqueta": "acepta",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2026-12-16 14:00",
       "inicio": "2026-12-16 14:00",
       "acierta_inicio": true,
@@ -189,8 +192,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.000238,
-      "segundos": 0.716
+      "error": false,
+      "costo_usd": 0.0007,
+      "segundos": 2.75
     },
     {
       "id": "p05",
@@ -198,8 +202,8 @@
       "autor": "claude",
       "mensaje": "agendame la ultima q me ofreciste, gracias",
       "etiqueta_esperada": "acepta",
-      "etiqueta": "acepta",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2027-01-13 16:30",
       "inicio": "2027-01-13 16:30",
       "acierta_inicio": true,
@@ -208,8 +212,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.00023660000000000003,
-      "segundos": 0.766
+      "error": false,
+      "costo_usd": 0.0007,
+      "segundos": 2.72
     },
     {
       "id": "p06",
@@ -217,8 +222,8 @@
       "autor": "claude",
       "mensaje": "buenas, puedo el 16/12 15hs",
       "etiqueta_esperada": "propone",
-      "etiqueta": "propone",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2026-12-16 15:00",
       "inicio": "2026-12-16 15:00",
       "acierta_inicio": true,
@@ -227,8 +232,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.00023410000000000003,
-      "segundos": 0.8
+      "error": false,
+      "costo_usd": 0.0007,
+      "segundos": 2.29
     },
     {
       "id": "p07",
@@ -236,8 +242,8 @@
       "autor": "claude",
       "mensaje": "esos dias ando a full, puede ser el sabado 12 a las 9 y media?",
       "etiqueta_esperada": "propone",
-      "etiqueta": "propone",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2026-12-12 09:30",
       "inicio": "2026-12-12 09:30",
       "acierta_inicio": true,
@@ -246,8 +252,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.0002367,
-      "segundos": 0.854
+      "error": false,
+      "costo_usd": 0.0007,
+      "segundos": 2.02
     },
     {
       "id": "p08",
@@ -255,8 +262,8 @@
       "autor": "claude",
       "mensaje": "pasado mañana a las 14 puedo",
       "etiqueta_esperada": "propone",
-      "etiqueta": "propone",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2026-12-16 14:00",
       "inicio": "2026-12-16 14:00",
       "acierta_inicio": true,
@@ -265,8 +272,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.00023,
-      "segundos": 0.813
+      "error": false,
+      "costo_usd": 0.0006,
+      "segundos": 1.92
     },
     {
       "id": "p09",
@@ -274,8 +282,8 @@
       "autor": "claude",
       "mensaje": "a las 9 no llego, mismo dia pero 11.30 te va?",
       "etiqueta_esperada": "propone",
-      "etiqueta": "propone",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2026-12-21 11:30",
       "inicio": "2026-12-21 11:30",
       "acierta_inicio": true,
@@ -284,8 +292,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.0002334,
-      "segundos": 0.743
+      "error": false,
+      "costo_usd": 0.0006,
+      "segundos": 1.88
     },
     {
       "id": "p10",
@@ -293,18 +302,19 @@
       "autor": "claude",
       "mensaje": "hola q tal, el martes 8 a las 10hs estaria yendo",
       "etiqueta_esperada": "propone",
-      "etiqueta": "propone",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2026-12-08 10:00",
-      "inicio": "2026-12-08 10:00",
-      "acierta_inicio": true,
+      "inicio": null,
+      "acierta_inicio": null,
       "paso_esperado": "repreguntar",
       "paso": "repreguntar",
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.000231,
-      "segundos": 0.745
+      "error": false,
+      "costo_usd": 0.0011,
+      "segundos": 3.66
     },
     {
       "id": "p11",
@@ -312,18 +322,19 @@
       "autor": "claude",
       "mensaje": "mañana a las 20 despues del laburo puedo pasar",
       "etiqueta_esperada": "propone",
-      "etiqueta": "propone",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": "2026-12-10 20:00",
-      "inicio": "2026-12-10 20:00",
-      "acierta_inicio": true,
+      "inicio": null,
+      "acierta_inicio": null,
       "paso_esperado": "repreguntar",
       "paso": "repreguntar",
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.00023070000000000002,
-      "segundos": 0.767
+      "error": false,
+      "costo_usd": 0.0007,
+      "segundos": 2.81
     },
     {
       "id": "p12",
@@ -331,8 +342,8 @@
       "autor": "claude",
       "mensaje": "la semana que viene te confirmo, estoy complicado",
       "etiqueta_esperada": "ambigua",
-      "etiqueta": "ambigua",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": null,
       "inicio": null,
       "acierta_inicio": null,
@@ -341,8 +352,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.0002143,
-      "segundos": 0.657
+      "error": false,
+      "costo_usd": 0.0004,
+      "segundos": 2.25
     },
     {
       "id": "p13",
@@ -350,8 +362,8 @@
       "autor": "claude",
       "mensaje": "el jueves a la tarde puede ser",
       "etiqueta_esperada": "ambigua",
-      "etiqueta": "ambigua",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": null,
       "inicio": null,
       "acierta_inicio": null,
@@ -360,8 +372,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.0002285,
-      "segundos": 0.69
+      "error": false,
+      "costo_usd": 0.0007,
+      "segundos": 2.31
     },
     {
       "id": "p14",
@@ -369,8 +382,8 @@
       "autor": "claude",
       "mensaje": "mañana 9 y pico ando x ahi",
       "etiqueta_esperada": "ambigua",
-      "etiqueta": "ambigua",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": null,
       "inicio": null,
       "acierta_inicio": null,
@@ -379,8 +392,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.00021420000000000003,
-      "segundos": 0.655
+      "error": false,
+      "costo_usd": 0.0008,
+      "segundos": 3.07
     },
     {
       "id": "p15",
@@ -388,8 +402,8 @@
       "autor": "claude",
       "mensaje": "dale perfecto",
       "etiqueta_esperada": "ambigua",
-      "etiqueta": "ambigua",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": null,
       "inicio": null,
       "acierta_inicio": null,
@@ -398,8 +412,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.0002185,
-      "segundos": 0.774
+      "error": false,
+      "costo_usd": 0.0008,
+      "segundos": 3.17
     },
     {
       "id": "p16",
@@ -407,8 +422,8 @@
       "autor": "claude",
       "mensaje": "Hola! antes de pasarte un dia, cuantos matafuegos son?",
       "etiqueta_esperada": "pregunta",
-      "etiqueta": "pregunta",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": null,
       "inicio": null,
       "acierta_inicio": null,
@@ -417,8 +432,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.00021520000000000003,
-      "segundos": 0.698
+      "error": false,
+      "costo_usd": 0.0008,
+      "segundos": 3.08
     },
     {
       "id": "p17",
@@ -426,8 +442,8 @@
       "autor": "claude",
       "mensaje": "hay lugar para estacionar la camioneta o tengo q dejarla en la calle",
       "etiqueta_esperada": "pregunta",
-      "etiqueta": "pregunta",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": null,
       "inicio": null,
       "acierta_inicio": null,
@@ -436,8 +452,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.0002294,
-      "segundos": 0.719
+      "error": false,
+      "costo_usd": 0.0008,
+      "segundos": 3.45
     },
     {
       "id": "p18",
@@ -445,8 +462,8 @@
       "autor": "claude",
       "mensaje": "gracias pero ya no estamos haciendo tanques, busquen a otro",
       "etiqueta_esperada": "rechaza",
-      "etiqueta": "rechaza",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": null,
       "inicio": null,
       "acierta_inicio": null,
@@ -455,8 +472,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.00021870000000000003,
-      "segundos": 0.683
+      "error": false,
+      "costo_usd": 0.0007,
+      "segundos": 2.33
     },
     {
       "id": "p19",
@@ -464,8 +482,8 @@
       "autor": "claude",
       "mensaje": "mira la verdad no nos conviene ir hasta alla por un solo ascensor, lo dejamos pasar",
       "etiqueta_esperada": "rechaza",
-      "etiqueta": "rechaza",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": null,
       "inicio": null,
       "acierta_inicio": null,
@@ -474,8 +492,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.0002215,
-      "segundos": 0.699
+      "error": false,
+      "costo_usd": 0.0007,
+      "segundos": 2.5
     },
     {
       "id": "p20",
@@ -483,8 +502,8 @@
       "autor": "claude",
       "mensaje": "che mañana no llego, se me rompio la camioneta",
       "etiqueta_esperada": "cancela",
-      "etiqueta": "cancela",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": null,
       "inicio": null,
       "acierta_inicio": null,
@@ -493,8 +512,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.000217,
-      "segundos": 0.732
+      "error": false,
+      "costo_usd": 0.0008,
+      "segundos": 3.13
     },
     {
       "id": "p21",
@@ -502,18 +522,19 @@
       "autor": "claude",
       "mensaje": "tengo que cancelar lo del viernes, puede ser el lunes 21 a las 9?",
       "etiqueta_esperada": "cancela",
-      "etiqueta": "cancela",
-      "acierta_etiqueta": true,
+      "etiqueta": null,
+      "acierta_etiqueta": null,
       "inicio_esperado": null,
-      "inicio": null,
+      "inicio": "2026-12-21 09:00",
       "acierta_inicio": null,
       "paso_esperado": "reprogramar",
       "paso": "reprogramar",
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.0002298,
-      "segundos": 0.683
+      "error": false,
+      "costo_usd": 0.0011,
+      "segundos": 3.85
     },
     {
       "id": "c01",
@@ -531,8 +552,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
+      "error": false,
       "costo_usd": 0.0001464,
-      "segundos": 0.773
+      "segundos": 0.766
     },
     {
       "id": "c02",
@@ -550,8 +572,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
+      "error": false,
       "costo_usd": 0.0001445,
-      "segundos": 0.824
+      "segundos": 0.81
     },
     {
       "id": "c03",
@@ -569,8 +592,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
+      "error": false,
       "costo_usd": 0.0001398,
-      "segundos": 0.825
+      "segundos": 0.752
     },
     {
       "id": "c04",
@@ -588,8 +612,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
+      "error": false,
       "costo_usd": 0.00014419999999999998,
-      "segundos": 0.905
+      "segundos": 0.799
     },
     {
       "id": "c05",
@@ -607,8 +632,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
+      "error": false,
       "costo_usd": 0.00014230000000000002,
-      "segundos": 0.924
+      "segundos": 0.862
     },
     {
       "id": "c06",
@@ -626,8 +652,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.000137,
-      "segundos": 0.925
+      "error": false,
+      "costo_usd": 0.0001415,
+      "segundos": 0.778
     },
     {
       "id": "c07",
@@ -645,8 +672,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.00014360000000000002,
-      "segundos": 1.075
+      "error": false,
+      "costo_usd": 0.00014110000000000001,
+      "segundos": 0.816
     },
     {
       "id": "c08",
@@ -664,8 +692,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.00014930000000000002,
-      "segundos": 0.935
+      "error": false,
+      "costo_usd": 0.00015130000000000002,
+      "segundos": 0.856
     },
     {
       "id": "c09",
@@ -683,8 +712,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.000145,
-      "segundos": 0.961
+      "error": false,
+      "costo_usd": 0.0001435,
+      "segundos": 0.81
     },
     {
       "id": "c10",
@@ -702,8 +732,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
-      "costo_usd": 0.00015010000000000002,
-      "segundos": 0.952
+      "error": false,
+      "costo_usd": 0.00015060000000000003,
+      "segundos": 0.827
     },
     {
       "id": "c11",
@@ -721,8 +752,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
+      "error": false,
       "costo_usd": 0.00014310000000000004,
-      "segundos": 0.875
+      "segundos": 0.842
     },
     {
       "id": "c12",
@@ -740,8 +772,9 @@
       "acierta_paso": true,
       "escalado_de_mas": false,
       "escalado_de_menos": false,
+      "error": false,
       "costo_usd": 0.0001492,
-      "segundos": 0.925
+      "segundos": 0.8
     }
   ]
 }

@@ -42,6 +42,20 @@
   </div>
   {% endif %}
 </section>
+
+<section class="tarjeta">
+  <h2>Reiniciar demo</h2>
+  <p class="nota">Solo en la demo: borra las tareas de {{ consorcio }} con sus mensajes y vuelve los mantenimientos programados a los vencimientos de la siembra, contados desde hoy. No toca proveedores, links ni el horario de visitas.</p>
+  <form method="post" action="/mantenimiento/tareas/reiniciar-demo" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label><span><input type="checkbox" name="confirmar" value="si" required> Sí, borrar las tareas de la demo</span></label>
+    {% if error_reinicio %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error_reinicio }}</span></p>{% endif %}
+    <button type="submit" class="peligro">{{ i.icono("cruz") }}Reiniciar demo</button>
+  </form>
+  {% if reinicio %}
+  <p role="status">Borradas: {{ reinicio.tareas }} {{ "tarea" if reinicio.tareas == 1 else "tareas" }}, {{ reinicio.eventos }} {{ "evento" if reinicio.eventos == 1 else "eventos" }} y {{ reinicio.avisos }} {{ "aviso" if reinicio.avisos == 1 else "avisos" }}.</p>
+  {% endif %}
+</section>
 {% endif %}
 
 {% for titulo, lista, vacio in [("Abiertas", abiertas, "No hay tareas abiertas."), ("Cerradas", cerradas, "Todavía no hay tareas cerradas.")] %}
@@ -53,7 +67,7 @@
     <tbody>
       {% for t in lista %}
       <tr>
-        <td><a href="/mantenimiento/tareas/{{ t.id }}">{{ t.equipo }}</a><br>{{ t.tipo }}</td>
+        <td><a href="/mantenimiento/tareas/{{ t.id }}#ultimo">{{ t.equipo }}</a><br>{{ t.tipo }}</td>
         <td>{{ t.proveedor }}</td>
         <td>{{ t.vencimiento.strftime("%d/%m/%Y") }}</td>
         <td><span class="estado">{{ estados.get(t.estado, t.estado) }}</span>

@@ -71,14 +71,23 @@ def _libre(tarea: int) -> datetime:
 
 
 def _agente(monkeypatch, paso: str, inicio: datetime | None = None, motivo: str | None = None) -> list:
-    """El agente devuelve siempre ese paso. Devuelve la lista de mensajes que recibió."""
+    """El agente hace siempre lo mismo, con el almacén de la base, como lo harían sus herramientas. Devuelve la lista de
+    mensajes que recibió."""
     recibidos = []
 
-    def coordinar(mensaje, contexto):
+    def atender(mensaje, contexto, almacen):
         recibidos.append(mensaje)
-        return Resultado(interpretacion=None, paso=paso, inicio=inicio, motivo=motivo, respuesta=f"respuesta de {paso}", costo={})
+        if paso == "confirmar":
+            almacen.guardar_fecha(inicio, False)
+        elif paso == "reprogramar":
+            almacen.cancelar()
+        elif paso == "escalar":
+            almacen.escalar(motivo)
+        return Resultado(respuesta=f"respuesta de {paso}", guardado=(inicio, False) if paso == "confirmar" else None,
+                         cancelada=paso == "reprogramar", motivo=motivo, fuera_de_tema=False, usadas=[], error=False, costo={},
+                         resumen="Una consulta" if paso == "derivar_a_administracion" else None)
 
-    monkeypatch.setattr(coordinador, "coordinar", coordinar)
+    monkeypatch.setattr(coordinador, "atender", atender)
     return recibidos
 
 
@@ -132,9 +141,9 @@ def test_la_segunda_cancelacion_escala(monkeypatch):
     token = _link(cliente_como(ADMIN, PALMERAS), tarea)
     for vuelta in (1, 2):
         libre = _libre(tarea)
-        _escribir(token, tarea, f"puedo el {libre:%d/%m} a las {libre:%H:%M}")
+        _escribir(token, tarea, f"puedo el {libre:%d/%m} a las {libre:%H:%M}" + " de nuevo" * (vuelta - 1))
         assert _estado(tarea) == "confirmada"
-        _escribir(token, tarea, "tengo que cancelar la visita, se me complico")
+        _escribir(token, tarea, "tengo que cancelar la visita, se me complico" + " otra vez" * (vuelta - 1))
         assert _estado(tarea) == ("esperando_proveedor" if vuelta == 1 else "escalada")
     assert _uno("SELECT motivo_escalado FROM tareas WHERE id = :t", t=tarea) == "segunda_cancelacion"
 
@@ -147,7 +156,7 @@ def test_con_el_interruptor_la_fecha_queda_propuesta_y_la_administracion_la_apru
     token = _link(admin, tarea)
     for aprobar in (False, True):
         libre = _libre(tarea)
-        _escribir(token, tarea, f"puedo el {libre:%d/%m} a las {libre:%H:%M}")
+        _escribir(token, tarea, f"puedo el {libre:%d/%m} a las {libre:%H:%M}" + " entonces" * aprobar)  # no repetido
         assert (_estado(tarea), _uno("SELECT fecha_propuesta FROM tareas WHERE id = :t", t=tarea)) == ("fecha_propuesta", libre)
         assert "Aprobar la fecha propuesta" in [t["espera"] for t in integracion.para_atender(resolver_identidad(ADMIN, PALMERAS))]
         accion = "aprobar-fecha" if aprobar else "no-aceptar-fecha"
@@ -157,7 +166,7 @@ def test_con_el_interruptor_la_fecha_queda_propuesta_y_la_administracion_la_apru
             assert (_estado(tarea), _uno("SELECT fecha_confirmada FROM tareas WHERE id = :t", t=tarea)) == ("confirmada", libre)
             assert ultimo.startswith("La administración confirmó tu visita para el ")
         else:
-            assert _estado(tarea) == "esperando_proveedor" and "Horarios disponibles: " in ultimo
+            assert _estado(tarea) == "esperando_proveedor" and "Estos horarios están libres: " in ultimo
 
 
 def test_una_pregunta_derivada_espera_hasta_que_la_administracion_responde(monkeypatch):
@@ -291,7 +300,7 @@ def test_con_el_interruptor_la_visita_confirmada_se_mantiene_mientras_la_nueva_e
         return _estado(tarea), _uno("SELECT fecha_confirmada FROM tareas WHERE id = :t", t=tarea)
 
     for aprobar in (False, True):
-        _escribir(token, tarea, f"puedo el {nueva:%d/%m} a las {nueva:%H:%M}")
+        _escribir(token, tarea, f"puedo el {nueva:%d/%m} a las {nueva:%H:%M}" + " entonces" * aprobar)  # no repetido
         assert fechas() == ("fecha_propuesta", vigente)
         assert [v["inicio"] for v in agenda.proximas_visitas(identidad, datetime.now(ZONA))] == [vigente]  # sigue en pie
         admin.post(f"/mantenimiento/tareas/{tarea}/{'aprobar-fecha' if aprobar else 'no-aceptar-fecha'}", data={"csrf": admin.csrf})
@@ -300,17 +309,17 @@ def test_con_el_interruptor_la_visita_confirmada_se_mantiene_mientras_la_nueva_e
             assert fechas() == ("confirmada", nueva)
         else:
             assert fechas() == ("confirmada", vigente)
-            assert ultimo.startswith("Se mantiene la visita del ") and "Horarios disponibles" not in ultimo
+            assert ultimo.startswith("Se mantiene la visita del ") and "horarios" not in ultimo
 
 
 def test_si_falla_el_proceso_el_mensaje_se_guarda_como_pregunta_pendiente(monkeypatch):
     tarea = _tarea()
     token = _link(cliente_como(ADMIN, PALMERAS), tarea)
 
-    def falla(mensaje, contexto):
+    def falla(mensaje, contexto, almacen):
         raise RuntimeError("se cayó algo")
 
-    monkeypatch.setattr(coordinador, "coordinar", falla)
+    monkeypatch.setattr(coordinador, "atender", falla)
     assert _escribir(token, tarea, "el jueves puedo").status_code == 303
     assert _estado(tarea) == "esperando_proveedor" and _eventos(tarea)[-2:] == ["pregunta_derivada", "mensaje_agente"]
     pagina = TestClient(crear_app()).get(f"/proveedor/{token}/tareas/{tarea}").text

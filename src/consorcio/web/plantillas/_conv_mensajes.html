@@ -1,0 +1,9 @@
+{# Las burbujas de la conversación de una tarea. `ancla`: el último lleva id="ultimo" (la página entera, no el fragmento
+   que agrega conversacion.js). `para_admin`: muestra si se derivó y qué le pasó el asistente a la administración. #}
+{% for m in mensajes %}
+<div class="conv-mensaje conv-{{ m.clase }}"{% if ancla and loop.last %} id="ultimo"{% endif %}>
+  <small>{{ m.quien }} · {{ m.fecha.strftime("%d/%m %H:%M") }}{% if para_admin and m.derivada %} · derivada a la administración{% endif %}</small>
+  {% if para_admin and m.resumen %}<p class="nota">Para la administración: {{ m.resumen }}</p>{% endif %}
+  <p class="texto">{{ m.texto }}</p>
+</div>
+{% endfor %}

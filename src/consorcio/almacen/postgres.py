@@ -646,9 +646,9 @@ ESTADOS_TAREA = ("pendiente", "esperando_proveedor", "fecha_propuesta", "confirm
 ESTADOS_TAREA_ABIERTA = ("pendiente", "esperando_proveedor", "fecha_propuesta", "confirmada", "escalada")
 MOTIVOS_ESCALADO = ("proveedor_sin_respuesta", "proveedor_rechaza", "sin_fecha_confirmada", "aviso_sin_aprobar",
                     "sin_acceso", "parcial", "requiere_seguimiento", "sin_reporte", "vencimiento_siguiente",
-                    "modelo_no_disponible", "segunda_cancelacion")
+                    "modelo_no_disponible", "segunda_cancelacion", "fuera_de_tema", "agresivo")
 TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_visita", "cambio_estado", "recordatorio", "mensaje_agente",
-                      "mensaje_administracion", "pregunta_derivada")
+                      "mensaje_administracion", "pregunta_derivada", "duracion_informada")
 ACTORES_TAREA = ("sistema", "administracion", "proveedor")
 TIPOS_AVISO = ("visita", "reprogramacion", "cancelacion")
 ESTADOS_AVISO = ("borrador", "aprobado", "publicado")
@@ -725,6 +725,7 @@ class Tarea(Base):
         CheckConstraint(f"motivo_escalado IN {MOTIVOS_ESCALADO}", name="ck_tareas_motivo_escalado"),
         # El motivo de un escalado anterior queda en `tareas_eventos`
         CheckConstraint("(estado = 'escalada') = (motivo_escalado IS NOT NULL)", name="ck_tareas_motivo_si_escalada"),
+        CheckConstraint("duracion_minutos BETWEEN 30 AND 480", name="ck_tareas_duracion"),
         UniqueConstraint("plan_id", "vencimiento", name="uq_tareas_plan_vencimiento"),
         Index("uq_tareas_plan_abierta", "plan_id", unique=True,
               postgresql_where=text(f"estado IN {ESTADOS_TAREA_ABIERTA}")),
@@ -735,6 +736,8 @@ class Tarea(Base):
     # El del plan al crear la tarea: se conserva aunque el plan cambie de proveedor
     proveedor_id: Mapped[int] = mapped_column(ForeignKey("proveedores.id"))
     vencimiento: Mapped[date] = mapped_column(Date)
+    # La que informó el proveedor; vacía, la del plan
+    duracion_minutos: Mapped[int | None] = mapped_column(Integer)
     estado: Mapped[str] = mapped_column(String(30), default="pendiente", server_default="pendiente")
     fecha_propuesta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fecha_confirmada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

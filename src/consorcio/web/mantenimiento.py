@@ -15,7 +15,7 @@ from starlette.datastructures import FormData
 
 from ..config import config
 from ..identidad import Identidad
-from ..mantenimiento import agenda, configuracion, consulta_tareas, conversacion, portal
+from ..mantenimiento import agenda, configuracion, consulta_tareas, conversacion, demo, portal
 from ..mantenimiento.revision_diaria import ZONA, revisar_consorcio
 from .rutas import (
     POST_ADMINISTRADOR,
@@ -25,6 +25,7 @@ from .rutas import (
     _id,
     _ir_a,
     pagina,
+    plantillas,
 )
 from .sesion import Sesion, SesionActual
 
@@ -221,20 +222,21 @@ def plan_activo(request: Request, plan_id: str, sesion: SesionActual, identidad:
 
 
 def _pantalla_tareas(request: Request, sesion: Sesion, identidad: Identidad, status_code: int = 200,
-                     fecha: str | None = None, error: str = "", resumen: dict | None = None) -> Response:
+                     fecha: str | None = None, error: str = "", resumen: dict | None = None,
+                     reinicio: dict | None = None, error_reinicio: str = "") -> Response:
     hoy = datetime.now(ZONA).date().isoformat()
     return pagina(request, "mantenimiento_tareas.html", sesion, identidad, status_code=status_code,
                   **consulta_tareas.tareas(identidad), estados=consulta_tareas.ROTULOS_ESTADO,
                   motivos=consulta_tareas.ROTULOS_MOTIVO, revision_a_mano=config.web_selector_usuarios,
                   fecha=hoy if fecha is None else fecha, error=error, resumen=resumen,
-                  aprobar_fechas=conversacion.aprobar_fechas(identidad))
+                  aprobar_fechas=conversacion.aprobar_fechas(identidad), reinicio=reinicio, error_reinicio=error_reinicio)
 
 
 @router.get("/mantenimiento/tareas")
 def tareas(request: Request, sesion: SesionActual, identidad: Administrador, tarea: str = "") -> Response:
     """`?tarea=` es como el Panel entra a una tarea de otro consorcio (ver `DESTINO_VALIDO`)."""
     if tarea:
-        return _ir_a(f"/mantenimiento/tareas/{_id_o_404(tarea)}")
+        return _ir_a(f"/mantenimiento/tareas/{_id_o_404(tarea)}#ultimo")
     return _pantalla_tareas(request, sesion, identidad)
 
 
@@ -257,6 +259,19 @@ def tareas_revisar(request: Request, sesion: SesionActual, identidad: Administra
         return _pantalla_tareas(request, sesion, identidad, 422, fecha=fecha, error="Elegí una fecha válida.")
     resumen = revisar_consorcio(identidad.consorcio_id, ahora)
     return _pantalla_tareas(request, sesion, identidad, fecha=fecha, resumen=resumen)
+
+
+@router.post("/mantenimiento/tareas/reiniciar-demo", dependencies=POST_ADMINISTRADOR)
+def tareas_reiniciar_demo(request: Request, sesion: SesionActual, identidad: Administrador, datos: Formulario) -> Response:
+    """Solo en la demo y solo en un consorcio de la demo: borra sus tareas y vuelve los vencimientos a los de la siembra."""
+    try:
+        if _campo(datos, "confirmar") != "si":
+            demo.reiniciar([])  # igual controla que sea la demo: si no, 404
+            return _pantalla_tareas(request, sesion, identidad, 422, error_reinicio="Marcá la casilla para confirmar.")
+        reinicio = demo.reiniciar([identidad.consorcio_id])
+    except demo.DemoNoDisponible as e:
+        raise HTTPException(status_code=404) from e
+    return _pantalla_tareas(request, sesion, identidad, reinicio=reinicio)
 
 
 def _pantalla_tarea(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: int, status_code: int = 200,
@@ -285,15 +300,29 @@ def _accion(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: st
         raise HTTPException(status_code=404) from e
     except configuracion.DatosInvalidos as e:
         return _pantalla_tarea(request, sesion, identidad, numero, 422, str(e), valores)
-    return _ir_a(f"/mantenimiento/tareas/{numero}")
+    return _ir_a(f"/mantenimiento/tareas/{numero}#ultimo")
 
 
 @router.post("/mantenimiento/tareas/{tarea_id}/responder", dependencies=POST_ADMINISTRADOR)
 def tarea_responder(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador,
                     datos: Formulario) -> Response:
     texto = _campo(datos, "mensaje")
-    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.responder(identidad, t, texto, ahora),
-                   {"mensaje": texto})
+    desde = request.headers.get("X-Fragmento", "")
+    if not (desde.isdecimal() and len(desde) < 6):
+        return _accion(request, sesion, identidad, tarea_id,
+                       lambda t, ahora: conversacion.responder(identidad, t, texto, ahora), {"mensaje": texto})
+    # Con JavaScript (conversacion.js): sin recargar, solo los mensajes nuevos o el motivo
+    numero = _id(tarea_id)
+    cabecera = {"X-Fragmento": "1"}
+    try:
+        conversacion.responder(identidad, numero, texto, datetime.now(ZONA))
+    except conversacion.TareaNoDisponible as e:
+        raise HTTPException(status_code=404) from e
+    except configuracion.DatosInvalidos as e:
+        return plantillas.TemplateResponse(request, "_conv_aviso.html", {"aviso": str(e)}, status_code=422, headers=cabecera)
+    mensajes = consulta_tareas.tarea(identidad, numero)["conversacion"][int(desde):]
+    return plantillas.TemplateResponse(request, "_conv_mensajes.html", {"mensajes": mensajes, "ancla": False, "para_admin": True},
+                                       headers=cabecera)
 
 
 @router.post("/mantenimiento/tareas/{tarea_id}/aprobar-fecha", dependencies=POST_ADMINISTRADOR)

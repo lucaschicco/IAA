@@ -150,7 +150,7 @@ def test_el_panel_muestra_las_tareas_las_visitas_y_las_novedades():
                                         "csrf": admin.csrf}, follow_redirects=False)
     assert r.headers["location"] == f"/mantenimiento/tareas?tarea={en_robles}"
     r = cliente_como(DOS, ROBLES).get(r.headers["location"], follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == f"/mantenimiento/tareas/{en_robles}"
+    assert r.status_code == 303 and r.headers["location"] == f"/mantenimiento/tareas/{en_robles}#ultimo"
     assert cliente_como(DOS, ROBLES).get("/mantenimiento/tareas?tarea=abc").status_code == 404
 
 

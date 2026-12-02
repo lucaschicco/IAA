@@ -2,8 +2,9 @@
 administración desde el detalle de la tarea.
 
 Cada mensaje es un evento de `tareas_eventos` (ver `TIPOS_CHAT`) y cada cambio de estado pasa por `cambiar_estado`.
-Una pregunta derivada queda pendiente hasta el siguiente `mensaje_administracion`. El agente (`coordinador.py`) dice qué
-hacer y acá se aplica; mientras tanto la fila de la tarea queda tomada, así dos mensajes juntos no se pisan.
+Una pregunta derivada queda pendiente hasta el siguiente `mensaje_administracion`. El agente (`coordinador.py`) guarda
+con sus herramientas en `AlmacenBase`, en la transacción del mensaje; mientras tanto la fila de la tarea queda tomada,
+así dos mensajes juntos no se pisan.
 """
 from __future__ import annotations
 
@@ -28,7 +29,8 @@ from ..identidad import Identidad
 from ..llm import Contador
 from . import agenda, coordinador
 from .configuracion import DatosInvalidos
-from .coordinador import ContextoCoordinador, Resultado, Trabajo
+from .coordinador import ContextoCoordinador, Trabajo
+from .herramientas import fecha_texto, ofrecer
 from .interpretacion import Contexto
 from .tareas import ZONA, avanzar_vencimiento, cambiar_estado
 
@@ -37,7 +39,10 @@ log = logging.getLogger("consorcio.mantenimiento")
 DE_NOSOTROS = ("pedido", "mensaje_agente", "mensaje_administracion")
 DEL_PROVEEDOR = ("respuesta_proveedor", "pregunta_derivada")
 TIPOS_CHAT = (*DE_NOSOTROS, *DEL_PROVEEDOR)
-MAX_HISTORIAL = 10  # mensajes que ve el agente
+QUIEN = {"pedido": "nosotros", "mensaje_agente": "nosotros", "mensaje_administracion": "administracion",
+         "respuesta_proveedor": "proveedor", "pregunta_derivada": "proveedor"}
+MAX_HISTORIAL = 30  # mensajes que ve el agente
+REPETIDO = timedelta(seconds=60)  # un mensaje idéntico dentro de este lapso se ignora
 MAX_MENSAJE = 1000  # caracteres
 
 NO_ACEPTADA = "La administración no puede en esa fecha. ¿Qué otro día y a qué hora podés venir?"
@@ -82,22 +87,30 @@ def contexto_de_tarea(s: Session, tarea: Tarea, ahora: datetime) -> ContextoCoor
     consorcio = s.get(Consorcio, tarea.consorcio_id)
     hoy = ahora.astimezone(ZONA).date()
     visitas = [v for v in agenda._visitas(s, tarea.consorcio_id) if v["tarea_id"] != tarea.id]
-    mensajes = s.execute(select(TareaEvento.tipo, TareaEvento.texto).where(
+    mensajes = s.execute(select(TareaEvento.tipo, TareaEvento.texto, TareaEvento.final).where(
         TareaEvento.tarea_id == tarea.id, TareaEvento.tipo.in_(TIPOS_CHAT)).order_by(TareaEvento.id.desc())
         .limit(MAX_HISTORIAL)).all()
     cancelaciones = s.scalar(select(func.count()).select_from(TareaEvento).where(
         TareaEvento.tarea_id == tarea.id, TareaEvento.tipo == "cambio_estado", TareaEvento.actor == "proveedor",
-        TareaEvento.estado_origen == "confirmada", TareaEvento.estado_destino == "esperando_proveedor"))
+        TareaEvento.estado_origen.in_(("confirmada", "fecha_propuesta")), TareaEvento.estado_destino == "esperando_proveedor"))
+    fuera_de_tema = 0  # los últimos mensajes del proveedor, seguidos, que el agente marcó fuera de tema
+    for tipo, _, final in mensajes:
+        if tipo in DEL_PROVEEDOR:
+            if not (isinstance(final, dict) and final.get("fuera_de_tema")):
+                break
+            fuera_de_tema += 1
     return ContextoCoordinador(
         consorcio_id=tarea.consorcio_id,
         agenda=Contexto(ahora=ahora, limite=agenda.fecha_limite(tarea.vencimiento, plan.dias_tolerancia, hoy),
-                        duracion=timedelta(minutes=plan.duracion_minutos), horario=agenda._semana(s, tarea.consorcio_id),
+                        duracion=timedelta(minutes=tarea.duracion_minutos or plan.duracion_minutos),
+                        horario=agenda._semana(s, tarea.consorcio_id),
                         ocupados=[(v["inicio"], v["fin"]) for v in visitas]),
         trabajo=Trabajo(plan.equipo, plan.tipo, consorcio.nombre, consorcio.direccion, plan.acceso_lo_da),
-        historial=[("nosotros" if tipo in DE_NOSOTROS else "proveedor", texto or "") for tipo, texto in reversed(mensajes)],
+        historial=[(QUIEN[tipo], texto or "") for tipo, texto, _ in reversed(mensajes)],
         visita_confirmada=tarea.fecha_confirmada if tarea.estado in ("confirmada", "fecha_propuesta") else None,
         cancelaciones_previas=cancelaciones,
         aprobar_fechas=aprueba_fechas(s, tarea.consorcio_id),
+        fuera_de_tema_seguidos=fuera_de_tema,
     )
 
 
@@ -140,38 +153,59 @@ def publicar_pedidos(consorcio_id: str, ahora: datetime) -> int:
 # ------------------------------------------------------------------ mensaje del proveedor
 
 
-def _aplicar(s: Session, tarea: Tarea, texto: str, r: Resultado, ahora: datetime) -> None:
-    """Lo que dijo el agente, sobre la tarea: el mensaje del proveedor, el cambio de estado y la respuesta."""
-    tipo = "pregunta_derivada" if r.paso == "derivar_a_administracion" else "respuesta_proveedor"
-    final = {"paso": r.paso, "inicio": r.inicio.isoformat() if r.inicio else None, "motivo": r.motivo}
-    _evento(s, tarea, tipo, "proveedor", texto, ahora,
-            propuesto=r.interpretacion.model_dump(mode="json") if r.interpretacion else None, final=final)
-    if r.paso == "confirmar":
-        cambiar_estado(s, tarea.id, ("esperando_proveedor", "fecha_propuesta", "confirmada"), "confirmada", "proveedor",
-                       ahora=ahora)
-        s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_confirmada=r.inicio))
-    elif r.paso == "proponer_fecha":
-        cambiar_estado(s, tarea.id, ("esperando_proveedor", "fecha_propuesta", "confirmada"), "fecha_propuesta", "proveedor",
-                       ahora=ahora)
-        # Si había una visita confirmada, sigue en pie hasta que se apruebe la nueva
-        s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_propuesta=r.inicio))
-    elif r.paso == "reprogramar":
-        cambiar_estado(s, tarea.id, ("confirmada", "fecha_propuesta"), "esperando_proveedor", "proveedor", ahora=ahora)
-        s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_confirmada=None, fecha_propuesta=None))
-    elif r.paso == "escalar":
+class AlmacenBase:
+    """Lo que guardan las herramientas del agente, sobre la tarea y en la transacción del mensaje."""
+
+    def __init__(self, s: Session, tarea: Tarea, ahora: datetime):
+        self.s, self.tarea, self.ahora = s, tarea, ahora
+
+    def guardar_fecha(self, inicio: datetime, propuesta: bool) -> None:
+        """Propuesta: si había una visita confirmada, sigue en pie hasta que se apruebe la nueva."""
+        destino = "fecha_propuesta" if propuesta else "confirmada"
+        cambiar_estado(self.s, self.tarea.id, ("esperando_proveedor", "fecha_propuesta", "confirmada"), destino, "proveedor",
+                       ahora=self.ahora)
+        columna = {"fecha_propuesta": inicio} if propuesta else {"fecha_confirmada": inicio}
+        self.s.execute(update(Tarea).where(Tarea.id == self.tarea.id).values(**columna))
+
+    def cancelar(self) -> None:
+        cambiar_estado(self.s, self.tarea.id, ("confirmada", "fecha_propuesta"), "esperando_proveedor", "proveedor",
+                       ahora=self.ahora)
+        self.s.execute(update(Tarea).where(Tarea.id == self.tarea.id).values(fecha_confirmada=None, fecha_propuesta=None))
+
+    def escalar(self, motivo: str) -> None:
         abiertas = [e for e in ESTADOS_TAREA_ABIERTA if e != "escalada"]
-        cambiar_estado(s, tarea.id, abiertas, "escalada", "proveedor", motivo=r.motivo, ahora=ahora)
-    _evento(s, tarea, "mensaje_agente", "sistema", r.respuesta, ahora)
+        cambiar_estado(self.s, self.tarea.id, abiertas, "escalada", "proveedor", motivo=motivo, ahora=self.ahora)
+
+    def registrar_duracion(self, minutos: int) -> None:
+        self.s.execute(update(Tarea).where(Tarea.id == self.tarea.id).values(duracion_minutos=minutos))
+        _evento(self.s, self.tarea, "duracion_informada", "proveedor", f"{minutos} minutos", self.ahora, final={"minutos": minutos})
+
+
+def es_repetido(s: Session, tarea: Tarea, texto: str, ahora: datetime) -> bool:
+    """El mismo texto del proveedor en esta tarea hace menos de `REPETIDO`: un doble envío."""
+    return s.scalar(select(TareaEvento.id).where(
+        TareaEvento.tarea_id == tarea.id, TareaEvento.tipo.in_(DEL_PROVEEDOR), TareaEvento.texto == texto,
+        TareaEvento.creado_en >= ahora - REPETIDO).limit(1)) is not None
 
 
 def procesar_mensaje(s: Session, tarea: Tarea, texto: str, ahora: datetime) -> None:
     """La tarea ya está tomada (`FOR UPDATE`) y abierta. Escalada: se guarda y se le contesta con un texto fijo, sin
-    pasar por el agente."""
+    pasar por el agente. El mensaje del proveedor se guarda antes de llamar al agente, así queda antes que los cambios de
+    estado que hagan las herramientas; al final se completa con lo que pasó."""
     if tarea.estado == "escalada":
         _evento(s, tarea, "respuesta_proveedor", "proveedor", texto, ahora)
         _evento(s, tarea, "mensaje_agente", "sistema", coordinador.ESCALADA, ahora)
         return
-    _aplicar(s, tarea, texto, coordinador.coordinar(texto, contexto_de_tarea(s, tarea, ahora)), ahora)
+    contexto = contexto_de_tarea(s, tarea, ahora)
+    evento = TareaEvento(consorcio_id=tarea.consorcio_id, tarea_id=tarea.id, tipo="respuesta_proveedor", actor="proveedor",
+                         texto=texto, creado_en=ahora)
+    s.add(evento)
+    s.flush()
+    r = coordinador.atender(texto, contexto, AlmacenBase(s, tarea, ahora))
+    if r.resumen:
+        evento.tipo = "pregunta_derivada"
+    evento.final = {"herramientas": r.usadas, "fuera_de_tema": r.fuera_de_tema, "resumen": r.resumen, "error": r.error}
+    _evento(s, tarea, "mensaje_agente", "sistema", r.respuesta, ahora)
 
 
 def guardar_sin_procesar(tarea_id: int, texto: str, ahora: datetime) -> None:
@@ -187,11 +221,14 @@ def guardar_sin_procesar(tarea_id: int, texto: str, ahora: datetime) -> None:
 
 
 def mensajes(s: Session, tarea_id: int) -> list[dict]:
-    filas = s.execute(select(TareaEvento.tipo, TareaEvento.actor, TareaEvento.texto, TareaEvento.creado_en).where(
+    """`clase`: `proveedor`, `asistente` o `administracion`, para la burbuja. `resumen`: lo que el agente le pasó a la
+    administración, solo para el detalle de la tarea."""
+    filas = s.execute(select(TareaEvento.tipo, TareaEvento.texto, TareaEvento.final, TareaEvento.creado_en).where(
         TareaEvento.tarea_id == tarea_id, TareaEvento.tipo.in_(TIPOS_CHAT)).order_by(TareaEvento.id)).all()
-    return [{"de_nosotros": tipo in DE_NOSOTROS, "quien": "Proveedor" if tipo in DEL_PROVEEDOR else
-             "Administración" if tipo == "mensaje_administracion" else "Asistente", "texto": texto or "",
-             "fecha": creado.astimezone(ZONA), "derivada": tipo == "pregunta_derivada"} for tipo, _, texto, creado in filas]
+    return [{"clase": {"proveedor": "proveedor", "administracion": "administracion"}.get(QUIEN[tipo], "asistente"),
+             "quien": {"proveedor": "Proveedor", "administracion": "Administración"}.get(QUIEN[tipo], "Asistente"),
+             "texto": texto or "", "fecha": creado.astimezone(ZONA), "derivada": tipo == "pregunta_derivada",
+             "resumen": final.get("resumen") if isinstance(final, dict) else None} for tipo, texto, final, creado in filas]
 
 
 def pregunta_pendiente(s: Session, tarea_id: int) -> bool:
@@ -246,7 +283,7 @@ def _confirmar(s: Session, identidad: Identidad, tarea: Tarea, origenes: tuple[s
                ahora: datetime) -> None:
     cambiar_estado(s, tarea.id, origenes, "confirmada", "administracion", identidad.usuario_id, ahora=ahora)
     s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_confirmada=inicio))
-    texto = CONFIRMADA_POR_LA_ADMINISTRACION.format(fecha=coordinador._fecha(inicio.astimezone(ZONA)))
+    texto = CONFIRMADA_POR_LA_ADMINISTRACION.format(fecha=fecha_texto(inicio.astimezone(ZONA)))
     _evento(s, tarea, "mensaje_agente", "sistema", texto, ahora)
 
 
@@ -267,14 +304,14 @@ def no_aceptar_fecha(identidad: Identidad, tarea_id: int, ahora: datetime) -> No
         if tarea.fecha_confirmada:
             cambiar_estado(s, tarea.id, ("fecha_propuesta",), "confirmada", "administracion", identidad.usuario_id, ahora=ahora)
             s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_propuesta=None))
-            texto = SE_MANTIENE.format(fecha=coordinador._fecha(tarea.fecha_confirmada.astimezone(ZONA)))
+            texto = SE_MANTIENE.format(fecha=fecha_texto(tarea.fecha_confirmada.astimezone(ZONA)))
             _evento(s, tarea, "mensaje_agente", "sistema", texto, ahora)
             return
         cambiar_estado(s, tarea.id, ("fecha_propuesta",), "esperando_proveedor", "administracion", identidad.usuario_id,
                        ahora=ahora)
         s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_propuesta=None))
-        ofrecidos = coordinador._ofrecidos(contexto_de_tarea(s, tarea, ahora))
-        texto = NO_ACEPTADA + ("\n\n" + coordinador.HORARIOS.format(horarios=", ".join(map(coordinador._fecha, ofrecidos)))
+        ofrecidos = ofrecer(contexto_de_tarea(s, tarea, ahora).agenda)
+        texto = NO_ACEPTADA + ("\n\n" + coordinador.HORARIOS.format(horarios=", ".join(map(fecha_texto, ofrecidos)))
                                if ofrecidos else "")
         _evento(s, tarea, "mensaje_agente", "sistema", texto, ahora)
 

@@ -154,6 +154,8 @@ def escribir(proveedor: ProveedorDelLink, tarea_id: int, texto: str, ahora: date
                 raise conversacion.TareaNoDisponible(tarea_id)
             if tarea.estado not in ESTADOS_TAREA_ABIERTA:
                 raise PedidoCerrado(tarea_id)
+            if conversacion.es_repetido(s, tarea, texto, ahora):  # un doble envío: se ignora y no cuenta para los límites
+                return None
             aviso = _sin_cupo(s, proveedor, ahora)
             if aviso:
                 return aviso

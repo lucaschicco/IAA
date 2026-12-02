@@ -44,6 +44,17 @@ def _tarea_id(valor: str) -> int:
     return numero
 
 
+def _fragmento(request: Request, plantilla: str, status_code: int = 200, **datos) -> Response:
+    """Lo que pide `conversacion.js`: solo los mensajes nuevos, o el aviso. La cabecera le dice que es un fragmento."""
+    return plantillas.TemplateResponse(request, plantilla, datos, status_code=status_code, headers={"X-Fragmento": "1"})
+
+
+def _desde(request: Request) -> int | None:
+    """Cuántos mensajes ya muestra la página, si el pedido viene de `conversacion.js`."""
+    valor = request.headers.get("X-Fragmento", "")
+    return int(valor) if valor.isdecimal() and len(valor) < 6 else None
+
+
 def _pantalla_pedido(request: Request, token: str, proveedor: portal.ProveedorDelLink, tarea_id: int,
                      status_code: int = 200, aviso: str = "", texto: str = "") -> Response:
     datos = portal.pedido(proveedor, tarea_id)
@@ -82,14 +93,20 @@ def escribir(request: Request, token: str, tarea_id: str, datos: Formulario) -> 
     enviado = _campo(datos, "csrf").encode("utf-8", "replace")
     if not hmac.compare_digest(enviado, token_csrf_proveedor(proveedor.token_hash).encode()):
         raise HTTPException(status_code=403)
-    texto = _campo(datos, "mensaje")
+    texto, desde = _campo(datos, "mensaje"), _desde(request)
     try:
         aviso = portal.escribir(proveedor, numero, texto, datetime.now(ZONA))
     except conversacion.TareaNoDisponible:
         return _no_valido(request)
     except portal.PedidoCerrado:
-        return _pantalla_pedido(request, token, proveedor, numero, 409, "Este pedido está cerrado: ya no se puede escribir.")
+        aviso, codigo = "Este pedido está cerrado: ya no se puede escribir.", 409
+    else:
+        codigo = 429 if aviso in (portal.SIN_CUPO_MINUTO, portal.SIN_CUPO_DIA) else 422
+    if desde is not None:  # con JavaScript: sin recargar
+        if aviso:
+            return _fragmento(request, "_conv_aviso.html", codigo, aviso=aviso)
+        mensajes = portal.pedido(proveedor, numero)["mensajes"]
+        return _fragmento(request, "_conv_mensajes.html", mensajes=mensajes[desde:], ancla=False, para_admin=False)
     if aviso:
-        sin_cupo = aviso in (portal.SIN_CUPO_MINUTO, portal.SIN_CUPO_DIA)
-        return _pantalla_pedido(request, token, proveedor, numero, 429 if sin_cupo else 422, aviso, texto)
+        return _pantalla_pedido(request, token, proveedor, numero, codigo, aviso, texto if codigo != 409 else "")
     return _ir_a(f"/proveedor/{token}/tareas/{numero}#ultimo")

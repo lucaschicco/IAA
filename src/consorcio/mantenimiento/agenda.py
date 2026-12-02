@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 import holidays
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ..almacen.postgres import (
@@ -84,7 +84,7 @@ def _visitas(s: Session, consorcio_id: str) -> list[dict]:
     que sigue en pie hasta que se apruebe la nueva. Una tarea en otro estado no cuenta."""
     filas = s.execute(
         select(Tarea.id, PlanMantenimiento.equipo, PlanMantenimiento.tipo, Proveedor.nombre, Tarea.fecha_confirmada,
-               PlanMantenimiento.duracion_minutos)
+               func.coalesce(Tarea.duracion_minutos, PlanMantenimiento.duracion_minutos))
         .join(PlanMantenimiento, PlanMantenimiento.id == Tarea.plan_id)
         .join(Proveedor, Proveedor.id == Tarea.proveedor_id)
         .where(Tarea.consorcio_id == consorcio_id, Tarea.estado.in_(("confirmada", "fecha_propuesta")),
@@ -124,7 +124,8 @@ def _semana(s: Session, consorcio_id: str) -> dict[int, tuple[time, time]]:
 def _agenda(s: Session, consorcio_id: str, tarea_id: int, ahora: datetime) -> _Agenda:
     exigir_consorcio(consorcio_id)
     vencimiento, minutos, tolerancia = s.execute(
-        select(Tarea.vencimiento, PlanMantenimiento.duracion_minutos, PlanMantenimiento.dias_tolerancia)
+        select(Tarea.vencimiento, func.coalesce(Tarea.duracion_minutos, PlanMantenimiento.duracion_minutos),
+               PlanMantenimiento.dias_tolerancia)
         .join(PlanMantenimiento, PlanMantenimiento.id == Tarea.plan_id)
         .where(Tarea.id == tarea_id, Tarea.consorcio_id == consorcio_id)).one()
     hoy = ahora.astimezone(ZONA).date()
