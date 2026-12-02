@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     _args_modelo(p)
 
     p = sub.add_parser("calentar", help="verifica el ONNX y Ollama de la POC y manda una pregunta sin guardarla")
-    p.add_argument("pregunta", nargs="?", default="¿Puedo tener dos autos en mi cochera?")
+    p.add_argument("pregunta", nargs="?", default="¿Se pueden tener mascotas en el edificio?")
     _arg_consorcio(p)
 
     p = sub.add_parser("expensas", help="consulta las liquidaciones por SQL, sin modelo")

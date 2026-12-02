@@ -328,6 +328,8 @@ def _ollama_forzado(contador: Contador, nodo: str, sistema: str, usuario: str, m
         "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
         "options": {"temperature": 0, "num_predict": max_tokens or config.max_tokens_salida},
     }
+    if config.ollama_num_thread:
+        cuerpo["options"]["num_thread"] = config.ollama_num_thread
     url = config.ollama_base_url.removesuffix("/").removesuffix("/v1") + "/api/chat"
     pedido = urllib.request.Request(url, json.dumps(cuerpo).encode(), {"Content-Type": "application/json"})
     t0 = time.perf_counter()

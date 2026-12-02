@@ -60,6 +60,9 @@ class Config(BaseSettings):
     llm_model_redactar: str = ""
     # Ollama: pasa el schema como `format` por la API nativa (salida forzada por gramática), sin razonamiento
     ollama_salida_forzada: bool = False
+    # Hilos de llama.cpp en `redactar`: las CPU del contenedor de Ollama (= OLLAMA_CPUS). 0 = no se manda y Ollama usa
+    # 8 aunque tenga 4: Qwen tarda ~3 veces más (e2e del 2/12). Las CPU de la app no sirven: ve 16 y fue peor
+    ollama_num_thread: int = 0
     # `extraer` de la consulta: llm (modelo de chat) o reranker (cross-encoder ONNX int8, sin chat)
     consulta_extraer: str = "llm"
     reranker_umbral: float = -2.2  # logit del cross-encoder, ajustado en dev

@@ -107,11 +107,17 @@ def test_redactar_con_ollama_forzado_arma_el_pedido_y_cuenta_los_tokens(monkeypa
     assert url == "http://ollama:11434/api/chat" and timeout == 60
     assert cuerpo["model"] == "qwen3:1.7b" and cuerpo["think"] is False and cuerpo["stream"] is False
     assert cuerpo["format"] == RespuestaRedactada.model_json_schema()
+    assert "num_thread" not in cuerpo["options"]  # sin OLLAMA_NUM_THREAD, como antes: decide Ollama
     assert (contador.llamadas[0].nodo, contador.llamadas[0].tokens_entrada, contador.llamadas[0].tokens_salida) == (
         "redactar", 120, 9)
 
     def vencido(pedido, timeout):
         raise TimeoutError("timed out")
+
+    monkeypatch.setattr(config, "ollama_num_thread", 4)  # Ollama en otro contenedor, con 4 CPU
+    monkeypatch.setattr(urllib.request, "urlopen", abrir)
+    invocar_estructurado(Contador(), "redactar", "sistema", "usuario", RespuestaRedactada)
+    assert pedidos[-1][1]["options"]["num_thread"] == 4
 
     monkeypatch.setattr(urllib.request, "urlopen", vencido)  # sube: `protegido` deriva el turno como cualquier error
     with pytest.raises(TimeoutError):
