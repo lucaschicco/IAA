@@ -10,7 +10,7 @@
                            (con modelo real sobre test, guarda docs/evaluaciones/<fecha>-consultas-test.json para el CRM)
   consorcio evaluar-agente <mensajes_agente.csv> [--particion dev|test] [--router modelo|palabras|ambos] [--test-final]
                            (sobre los datos de sembrar-demo; test pide --test-final; con modelo real guarda el JSON)
-  consorcio evaluar-mantenimiento [--metodo baseline] [--particion dev|test] [--confirmar-test]
+  consorcio evaluar-mantenimiento [--metodo baseline|agente] [--particion dev|test] [--confirmar-test]
                            (el set de datos/mantenimiento/casos.csv; guarda el JSON en docs/evaluaciones)
   consorcio documentos [--desactivar X | --activar X]   # lista lo que hay en Postgres; X: id o parte del nombre
   consorcio consorcios [--asignar-chat ID --a CONSORCIO] [--crear ID --nombre "..."]   # bases y chats

@@ -39,7 +39,7 @@ evaluar-consultas:  ## make evaluar-consultas [PARTICION=dev|test|todas] [CON_MO
 evaluar-agente:  ## make evaluar-agente [PARTICION=dev] [ROUTER=ambos|modelo|palabras] [DETALLE=1] [PAUSA=segundos]; test pide TEST_FINAL=1
 	$(RUN) consorcio evaluar-agente datos/evaluacion/mensajes_agente.csv --particion $(or $(PARTICION),dev) --router $(or $(ROUTER),ambos) $(if $(TEST_FINAL),--test-final) $(if $(DETALLE),,--sin-detalle) $(if $(PAUSA),--pausa $(PAUSA))
 
-evaluar-mantenimiento:  ## make evaluar-mantenimiento [METODO=baseline] [PARTICION=dev]; test pide CONFIRMAR_TEST=1
+evaluar-mantenimiento:  ## make evaluar-mantenimiento [METODO=baseline|agente] [PARTICION=dev]; test pide CONFIRMAR_TEST=1
 	$(RUN) consorcio evaluar-mantenimiento --metodo $(or $(METODO),baseline) --particion $(or $(PARTICION),dev) $(if $(CONFIRMAR_TEST),--confirmar-test)
 
 diagnosticar-agente:  ## make diagnosticar-agente [ARCHIVO=docs/evaluaciones/...json] [ROUTER=modelo|palabras] [COMPARAR=corrida-anterior.json]

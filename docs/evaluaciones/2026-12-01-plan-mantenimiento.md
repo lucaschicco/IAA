@@ -28,6 +28,15 @@ antes de escribir los casos de test.
 Su resultado en dev (32 de 33 en paso siguiente) está inflado: las palabras clave se eligieron mirando esos mismos casos.
 No dice cuánto generaliza, y en dev el agente casi no tiene margen para superarlo: la comparación que vale es la de test.
 
+## Agente
+
+`mantenimiento/coordinador.py`, con los prompts de `skills/mantenimiento/SKILL.md`. El modelo es `claude-haiku-5-5`
+(`anthropic`), el mismo con el que el grupo corrió test. Fijado el 01/12, antes de la primera corrida.
+
+Al interpretar, el código le pasa también un calendario de los 28 días que siguen a `ahora`, con su día de la semana. Es
+parte del método: sale solo de `ahora`, que el baseline también recibe, y evita que el modelo calcule en qué fecha cae
+un día, que es una cuenta y no una interpretación.
+
 ## Set
 
 `datos/mantenimiento/casos.csv`: 64 mensajes inventados, 33 en dev y 31 en test. Los de dev y 23 de test los escribió
@@ -77,10 +86,13 @@ La observación del cierre no se mide: es texto libre.
 4. Test se corre una sola vez por método, con la versión final, y no se ajusta nada mirándolo. Lo que salga se informa,
    gane quien gane. El baseline corre en test el mismo día que el agente.
 5. Los dos métodos corren sobre los mismos casos, con el mismo `paso_siguiente` y la misma versión de `holidays`.
-6. Los resultados crudos se guardan en JSON en esta carpeta: `<fecha>-mantenimiento-<método>-<partición>.json`.
+6. Los resultados crudos se guardan en JSON en esta carpeta: `<fecha>-mantenimiento-<método>-<partición>.json`. Con el
+   modelo simulado llevan `-fake` y no son resultados.
+7. Un caso en el que el modelo falla cuenta como error: sin etiqueta y con paso `escalar`.
 
 ## Limitaciones
 
-- Los casos los escribió un modelo (Claude) de la misma familia que podría usar el agente, y eso puede favorecerlo.
+- El agente usa Claude Haiku 5.5, y los casos los escribió un modelo de la misma familia (Claude Code): eso puede
+  favorecerlo.
   Además, quien arma el agente conoce los mensajes con los que se lo mide. Casos de test escritos por Daniela: 8 de 31.
   El plan original pedía reescribir al menos 12 de los otros 23: se reemplazó por esos 8 antes de correr ningún modelo.

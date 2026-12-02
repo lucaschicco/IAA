@@ -159,8 +159,12 @@ def _motivo(agenda: _Agenda, inicio: datetime) -> str | None:
 def horarios_libres(s: Session, consorcio_id: str, tarea_id: int, ahora: datetime) -> list[datetime]:
     """Los inicios posibles para la tarea, en hora de Buenos Aires: desde mañana hasta el vencimiento más la tolerancia
     o, si esa fecha ya pasó, hasta `DIAS_TRAS_VENCER` días después de hoy."""
-    agenda = _agenda(s, consorcio_id, tarea_id, ahora)
-    libres = []
+    return libres(_agenda(s, consorcio_id, tarea_id, ahora))
+
+
+def libres(agenda: _Agenda) -> list[datetime]:
+    """`horarios_libres` sin base: los inicios posibles contra una agenda dada."""
+    inicios = []
     dia = agenda.hoy + timedelta(days=1)
     while dia <= agenda.hasta:
         if dia.weekday() in agenda.semana:
@@ -168,10 +172,10 @@ def horarios_libres(s: Session, consorcio_id: str, tarea_id: int, ahora: datetim
             inicio = datetime.combine(dia, desde, ZONA)
             while inicio + agenda.duracion <= datetime.combine(dia, hasta, ZONA):
                 if _motivo(agenda, inicio) is None:
-                    libres.append(inicio)
+                    inicios.append(inicio)
                 inicio += PASO
         dia += timedelta(days=1)
-    return libres
+    return inicios
 
 
 def validar_horario(s: Session, consorcio_id: str, tarea_id: int, inicio: datetime,

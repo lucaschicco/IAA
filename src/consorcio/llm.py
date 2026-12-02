@@ -185,11 +185,11 @@ def _tiene_imagen(contenido: Any) -> bool:
 # --------------------------------------------------------------------------- real
 
 
-def obtener_llm(modelo: str | None = None, max_tokens: int | None = None) -> BaseChatModel:
-    """Devuelve el chat model configurado. `modelo` permite pedir otro (p. ej. visión);
+def obtener_llm(modelo: str | None = None, max_tokens: int | None = None, proveedor: str | None = None) -> BaseChatModel:
+    """Devuelve el chat model configurado. `modelo` y `proveedor` permiten pedir otro (p. ej. visión);
     `max_tokens` acota la salida (por defecto `max_tokens_salida` de la config): es el freno
     a los bucles de repetición, que sin tope cuestan cientos de miles de tokens."""
-    proveedor = config.llm_provider
+    proveedor = proveedor or config.llm_provider
     modelo = modelo or config.modelo
     if proveedor == "fake":
         return _FakeChatModel()
@@ -236,11 +236,12 @@ def invocar_texto(
     usuario: str | list,
     modelo: str | None = None,
     max_tokens: int | None = None,
+    proveedor: str | None = None,
 ) -> str:
     """Una llamada de texto (o multimodal si `usuario` es una lista de bloques)."""
     contador.verificar_presupuesto()
     modelo = modelo or config.modelo
-    llm = obtener_llm(modelo, max_tokens)
+    llm = obtener_llm(modelo, max_tokens, proveedor)
     t0 = time.perf_counter()
     resp = llm.invoke([SystemMessage(content=sistema), HumanMessage(content=usuario)])
     contador.registrar(nodo, modelo, getattr(resp, "usage_metadata", None), time.perf_counter() - t0)
@@ -254,6 +255,7 @@ def invocar_estructurado[T: BaseModel](
     usuario: str,
     esquema: type[T],
     modelo: str | None = None,
+    proveedor: str | None = None,
 ) -> T:
     """Una llamada con salida estructurada (pydantic), independiente del proveedor.
 
@@ -264,9 +266,9 @@ def invocar_estructurado[T: BaseModel](
     """
     contador.verificar_presupuesto()
     modelo = modelo or config.modelo
-    if config.llm_provider in ESTRUCTURADO_POR_PROMPT:
-        return _estructurado_por_prompt(contador, nodo, sistema, usuario, esquema, modelo)
-    llm = obtener_llm(modelo).with_structured_output(esquema, include_raw=True)
+    if (proveedor or config.llm_provider) in ESTRUCTURADO_POR_PROMPT:
+        return _estructurado_por_prompt(contador, nodo, sistema, usuario, esquema, modelo, proveedor)
+    llm = obtener_llm(modelo, proveedor=proveedor).with_structured_output(esquema, include_raw=True)
     t0 = time.perf_counter()
     resp = llm.invoke([SystemMessage(content=sistema), HumanMessage(content=usuario)])
     segundos = time.perf_counter() - t0
@@ -287,7 +289,8 @@ ESTRUCTURADO_POR_PROMPT = {"ollama", "openrouter"}
 
 
 def _estructurado_por_prompt[T: BaseModel](
-    contador: Contador, nodo: str, sistema: str, usuario: str, esquema: type[T], modelo: str
+    contador: Contador, nodo: str, sistema: str, usuario: str, esquema: type[T], modelo: str,
+    proveedor: str | None = None,
 ) -> T:
     import json
 
@@ -297,7 +300,7 @@ def _estructurado_por_prompt[T: BaseModel](
         "Los campos opcionales que no figuren van en null; las listas vacías, como [].\n"
         + json.dumps(esquema.model_json_schema(), ensure_ascii=False)
     )
-    crudo = invocar_texto(contador, nodo, sistema + instrucciones, usuario, modelo)
+    crudo = invocar_texto(contador, nodo, sistema + instrucciones, usuario, modelo, proveedor=proveedor)
     try:
         # strict=False tolera saltos de línea y tabs crudos dentro de las cadenas (gpt-oss los manda)
         return esquema.model_validate(json.loads(_extraer_json(crudo), strict=False))

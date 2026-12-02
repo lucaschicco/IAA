@@ -38,11 +38,14 @@ class Contexto:
     ocupados: list[tuple[datetime, datetime]] = field(default_factory=list)
 
 
+def agenda_de(c: Contexto) -> _Agenda:
+    return _Agenda(hoy=c.ahora.astimezone(ZONA).date(), hasta=c.limite, duracion=c.duracion, semana=c.horario,
+                   visitas=[{"inicio": desde, "fin": hasta} for desde, hasta in c.ocupados])
+
+
 def _fecha_valida(inicio: datetime, c: Contexto) -> bool:
     inicio = inicio.replace(tzinfo=ZONA) if inicio.tzinfo is None else inicio.astimezone(ZONA)
-    agenda = _Agenda(hoy=c.ahora.astimezone(ZONA).date(), hasta=c.limite, duracion=c.duracion, semana=c.horario,
-                     visitas=[{"inicio": desde, "fin": hasta} for desde, hasta in c.ocupados])
-    return _motivo(agenda, inicio) is None
+    return _motivo(agenda_de(c), inicio) is None
 
 
 def paso_siguiente(interpretacion: InterpretacionProveedor | InterpretacionCierre, contexto: Contexto) -> Paso:
