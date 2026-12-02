@@ -920,3 +920,9 @@ a.opcion-consorcio { display: flex; text-decoration: none; }
 .avisos-item { margin-bottom: 12px; padding: 16px 18px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); }
 .avisos-item p { margin: 0 0 8px; }
 .avisos-datos { margin: 0; padding-left: 20px; color: var(--suave); }
+
+/* Los campos que la regla de los de texto no nombraba (los usan los formularios de mantenimiento): mismos valores */
+input[type="tel"], input[type="number"], input[type="date"], input[type="time"], input[type="datetime-local"] {
+  width: 100%; padding: 13px 15px; border: 1.5px solid var(--borde); border-radius: 14px;
+  background: var(--superficie); color: var(--texto); font: inherit;
+}
