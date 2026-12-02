@@ -2,7 +2,7 @@
 
 Solo con el selector de usuarios prendido (el modo demo) y solo sobre los consorcios que crea `sembrar-demo`. Borra las
 tareas, sus eventos y sus avisos, y deja los mantenimientos programados de la siembra como recién sembrados: activos,
-con su proveedor y con el vencimiento contado desde hoy (`semilla.PLANES`). No toca proveedores, links, horario de
+con su proveedor, con sus destinatarios y con el vencimiento contado desde hoy (`semilla.PLANES`). No toca proveedores, links, horario de
 visitas, usuarios ni el libro de gastos.
 """
 from __future__ import annotations
@@ -49,9 +49,10 @@ def reiniciar(consorcios: list[str] | None = None) -> dict:
         resumen["eventos"] = s.execute(delete(TareaEvento).where(TareaEvento.tarea_id.in_(tareas))).rowcount
         resumen["tareas"] = s.execute(delete(Tarea).where(Tarea.consorcio_id.in_(consorcios))).rowcount
         for cid in consorcios:
-            for equipo, tipo, _meses, dias, proveedor, _minutos, _vecinos in PLANES:
+            for equipo, tipo, _meses, dias, proveedor, _minutos, vecinos in PLANES:
                 proveedor_id = select(Proveedor.id).where(Proveedor.consorcio_id == cid, Proveedor.nombre == proveedor)
                 s.execute(update(PlanMantenimiento).where(
                     PlanMantenimiento.consorcio_id == cid, PlanMantenimiento.equipo == equipo, PlanMantenimiento.tipo == tipo,
-                ).values(proximo_vencimiento=hoy + timedelta(days=dias), activo=True, proveedor_id=proveedor_id.scalar_subquery()))
+                ).values(proximo_vencimiento=hoy + timedelta(days=dias), activo=True, avisar_vecinos=vecinos,
+                         proveedor_id=proveedor_id.scalar_subquery()))
     return resumen

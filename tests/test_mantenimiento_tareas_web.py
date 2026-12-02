@@ -68,7 +68,7 @@ def test_quien_no_administra_el_consorcio_elegido_no_entra(selector):
 
 
 def test_la_lista_muestra_abiertas_y_cerradas_del_consorcio_en_castellano():
-    escalada = _insertar_tarea(PALMERAS, "Tanques de agua", "escalada", "sin_fecha_confirmada")
+    escalada = _insertar_tarea(PALMERAS, "Tanque de agua", "escalada", "sin_fecha_confirmada")
     esperando = _insertar_tarea(PALMERAS, "Ascensor", "esperando_proveedor")
     cerrada = _insertar_tarea(PALMERAS, "Matafuegos", "realizada")
     ajena = _insertar_tarea(ROBLES, "Ascensor", "confirmada")
@@ -105,6 +105,18 @@ def test_el_detalle_muestra_el_historial_y_solo_el_propio():
     ajena = _insertar_tarea(ROBLES, "Ascensor", "confirmada")
     for ruta in (ajena, 999999, "abc"):
         assert admin.get(f"/mantenimiento/tareas/{ruta}").status_code == 404
+
+
+def test_el_historial_muestra_una_vez_el_texto_si_propuesto_y_final_son_iguales():
+    revisar_consorcio(PALMERAS, datetime.now(ZONA))  # el pedido sale con propuesto y final iguales al texto
+    with postgres.engine().begin() as con:
+        tarea = con.execute(text("SELECT id FROM tareas WHERE consorcio_id = :c"), {"c": PALMERAS}).scalar()
+        pedido = con.execute(text("SELECT texto FROM tareas_eventos WHERE tarea_id = :t AND tipo = 'pedido'"),
+                             {"t": tarea}).scalar()
+        con.execute(text("UPDATE tareas_eventos SET propuesto = final WHERE tarea_id = :t AND tipo = 'pedido'"), {"t": tarea})
+    historial = _visible(cliente_como(ADMIN, PALMERAS).get(f"/mantenimiento/tareas/{tarea}").text).split("Historial", 1)[1]
+    assert historial.count(pedido) == 1
+    assert "Propuesto:" not in historial and "Final:" not in historial
 
 
 def test_con_el_selector_apagado_no_hay_boton_y_el_post_da_404():
@@ -156,7 +168,7 @@ def test_cambiar_el_proveedor_del_programado_no_cambia_el_de_una_tarea_existente
     revisar_consorcio(PALMERAS, datetime.now(ZONA))  # la del ascensor
     with postgres.engine().connect() as con:
         tarea, plan, original = con.execute(text("SELECT id, plan_id, proveedor_id FROM tareas")).one()
-        otro = con.execute(text("SELECT id FROM proveedores WHERE consorcio_id = :c AND rubro = 'matafuegos'"),
+        otro = con.execute(text("SELECT id FROM proveedores WHERE consorcio_id = :c AND rubro = 'Matafuegos y seguridad contra incendios'"),
                            {"c": PALMERAS}).scalar()
     identidad = resolver_identidad(ADMIN, PALMERAS)
     configuracion.guardar_plan(identidad, {**configuracion.plan(identidad, plan), "proveedor_id": str(otro)}, plan)

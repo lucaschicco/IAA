@@ -11,7 +11,7 @@ import hashlib
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..almacen.postgres import (
@@ -73,19 +73,28 @@ EDIFICIOS = {
 
 
 # Mantenimiento preventivo, igual en los dos consorcios: (nombre, rubro, contacto)
+# Rubros, equipos y tipos salen de las listas de mantenimiento/configuracion.py
 PROVEEDORES = [
-    ("Ascensores Inventados (demo)", "ascensores", "ascensores@demo.test"),
-    ("Matafuegos Inventados (demo)", "matafuegos", "matafuegos@demo.test"),
-    ("Higiene Inventada (demo)", "desinfección y tanques", "higiene@demo.test"),
+    ("Ascensores Inventados (demo)", "Ascensores", "ascensores@demo.test"),
+    ("Matafuegos Inventados (demo)", "Matafuegos y seguridad contra incendios", "matafuegos@demo.test"),
+    ("Higiene Inventada (demo)", "Control de plagas", "higiene@demo.test"),
 ]
 # equipo, tipo, meses, días hasta el vencimiento (desde el día en que se siembra), proveedor, minutos, avisa a los
 # vecinos. El ascensor ya está dentro del plazo de coordinación (7 días)
 PLANES = [
-    ("Ascensor", "Mantenimiento mensual", 1, 5, "Ascensores Inventados (demo)", 60, False),
-    ("Matafuegos", "Control y recarga anual", 12, 90, "Matafuegos Inventados (demo)", 120, False),
-    ("Espacios comunes", "Desinfección trimestral", 3, 20, "Higiene Inventada (demo)", 90, True),
-    ("Tanques de agua", "Limpieza semestral", 6, 45, "Higiene Inventada (demo)", 240, True),
+    ("Ascensor", "Revisión mensual", 1, 5, "Ascensores Inventados (demo)", 60, True),
+    ("Matafuegos", "Control y recarga", 12, 90, "Matafuegos Inventados (demo)", 120, False),
+    ("Espacios comunes", "Desinfección y desratización", 3, 20, "Higiene Inventada (demo)", 90, True),
+    ("Tanque de agua", "Limpieza y desinfección", 6, 45, "Higiene Inventada (demo)", 240, True),
 ]
+# Los nombres de antes de las listas cerradas (02/12/2026): una base sembrada antes los pasa a los nuevos en vez de
+# duplicar los planes
+NOMBRES_ANTERIORES = {
+    ("Ascensor", "Mantenimiento mensual"): ("Ascensor", "Revisión mensual"),
+    ("Matafuegos", "Control y recarga anual"): ("Matafuegos", "Control y recarga"),
+    ("Espacios comunes", "Desinfección trimestral"): ("Espacios comunes", "Desinfección y desratización"),
+    ("Tanques de agua", "Limpieza semestral"): ("Tanque de agua", "Limpieza y desinfección"),
+}
 # Horario de visitas: (día, desde, hasta), con 0 el lunes
 HORARIO = [(dia, time(9), time(18)) for dia in range(5)] + [(5, time(9), time(12))]
 
@@ -220,7 +229,8 @@ def _administracion() -> None:
 def _mantenimiento() -> None:
     """Proveedores, planes y horario de visitas de cada consorcio. El horario se siembra solo si no hay ninguno;
     proveedores y planes se buscan por nombre y por equipo y tipo: sembrar dos veces no
-    duplica, y a un plan que ya existe no se le cambia la fecha. El acceso lo da el encargado.
+    duplica, y a un plan que ya existe no se le cambia la fecha. Los rubros de los proveedores y los nombres de antes de
+    las listas cerradas (`NOMBRES_ANTERIORES`) se pasan a los de las listas. El acceso lo da el encargado.
     "Hoy" es en Buenos Aires, como en el resto del mantenimiento."""
     hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
     with Session(engine()) as s, s.begin():
@@ -233,7 +243,12 @@ def _mantenimiento() -> None:
                     proveedor = Proveedor(consorcio_id=cid, nombre=nombre, rubro=rubro, contacto=contacto, habitual=True)
                     s.add(proveedor)
                     s.flush()
+                proveedor.rubro = rubro  # uno sembrado antes de las listas cerradas pasa al de la lista
                 ids[nombre] = proveedor.id
+            for (equipo, tipo), (nuevo_equipo, nuevo_tipo) in NOMBRES_ANTERIORES.items():
+                s.execute(update(PlanMantenimiento).where(
+                    PlanMantenimiento.consorcio_id == cid, PlanMantenimiento.equipo == equipo, PlanMantenimiento.tipo == tipo,
+                ).values(equipo=nuevo_equipo, tipo=nuevo_tipo))
             for equipo, tipo, meses, dias, proveedor, minutos, vecinos in PLANES:
                 existe = s.scalars(select(PlanMantenimiento.id).where(
                     PlanMantenimiento.consorcio_id == cid, PlanMantenimiento.equipo == equipo,

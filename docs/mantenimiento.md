@@ -30,12 +30,18 @@ Acá se dice qué información guarda cada concepto. Las tablas se diseñan en l
 
 | Concepto | Qué guarda |
 |---|---|
-| **Proveedor** | Nombre, rubro, contacto, si es habitual y si está activo (para darlo de baja sin borrarlo). Historial de cumplimiento: visitas hechas, reprogramadas y en las que no se presentó |
+| **Proveedor** | Nombre, rubro, contacto, teléfono, si es habitual y si está activo (para darlo de baja sin borrarlo). Historial de cumplimiento: visitas hechas, reprogramadas y en las que no se presentó |
 | **Plan de mantenimiento** | Equipo o sector, tipo, frecuencia, próximo vencimiento, proveedor asignado y duración estimada. Si requiere acceso y quién lo da. Plazos de coordinación, aviso y escalado. Días de tolerancia. Destinatarios del aviso: todos los vecinos, unidades funcionales afectadas, consejo. Si está activo |
 | **Tarea** | Una por vencimiento de un plan. Guarda el estado, la fecha propuesta, la fecha confirmada, las respuestas del proveedor (texto e interpretación), el reporte de la visita (texto e interpretación) y el comprobante, si lo hay |
 | **Horario de visitas** | Cuándo recibe visitas el edificio: un rango desde-hasta por día de la semana. Un día sin rango es un día sin visitas. Vale para todos los trabajos, abra quien abra |
 | **Aviso** | Tarea de origen, tipo (`visita`, `reprogramacion` o `cancelacion`, cuando se cancela una visita ya avisada), destinatarios, texto, el bloque fijo con los datos de la visita, estado (`borrador`, `aprobado`, `publicado` o `retirado`) y si cada destinatario lo leyó. Los destinatarios son siempre usuarios con membresía en el consorcio |
 
+- **Listas cerradas** (`configuracion.py`): el rubro del proveedor (`RUBROS`), el equipo o sector (`EQUIPOS`) y el tipo de
+  mantenimiento (`TIPOS`) se eligen en un select, sin "Otro". Un valor guardado antes que no está en la lista se sigue
+  viendo, pero al editar hay que elegir uno. Al elegir el proveedor de un mantenimiento programado van primero los del
+  rubro del equipo (`RUBRO_DEL_EQUIPO`; `estaticos/programado.js` los reordena al cambiar el equipo).
+- **Teléfono del proveedor:** opcional (migración 0021). Se valida como número argentino con `phonenumbers` y se guarda en
+  formato internacional (+54…, con el 9 de los celulares); en Proveedores es un link `tel:`.
 - **Frecuencia y duración:** la frecuencia va en meses (`frecuencia_meses`: 1, 3, 6, 12) y la duración estimada en
   minutos (`duracion_minutos`).
 - **Acceso:** si el plan lo requiere, `acceso_lo_da` es `encargado`, `administracion` o `unidad`. En el último
@@ -103,7 +109,7 @@ otro significado: acá quiere decir que la tarea está creada y el pedido al pro
 | `confirmada` | Pasa el día de la visita y no se reportó nada | `escalada`, marcada "sin reporte" | Sistema, al día siguiente |
 | `confirmada` (o `escalada` por `sin_reporte`) | La administración reporta que el trabajo se hizo | `realizada`, y el proveedor recibe un agradecimiento fijo | Administración. Suma una visita hecha al historial |
 | `escalada` | La administración decide cerrar la tarea | `realizada` | Administración |
-| `escalada` | La administración retoma la coordinación | `esperando_proveedor`, con un mensaje opcional al proveedor | Administración |
+| `escalada` | La administración retoma la coordinación, con "Retomar" o al responder en el chat con la casilla "Devolverle la conversación al asistente" (marcada por defecto) | `confirmada` si la visita confirmada sigue en pie (todavía no pasó), con sus avisos; si no, `esperando_proveedor`, sin fecha. Con un mensaje opcional al proveedor | Administración |
 | Cualquiera menos `realizada`, `escalada` y `cancelada` | Se pasa el vencimiento siguiente del plan con la tarea todavía abierta | `escalada` | Sistema |
 | Cualquiera menos `realizada` | La administración cancela o desactiva el plan | `cancelada` | Administración |
 
@@ -211,6 +217,10 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
   con `agenda.py`, y los estados los cambian las herramientas en la transacción del mensaje.
   - Hasta 5 llamadas a herramientas por mensaje; si se pasa, respuesta fija y pregunta para la administración.
   - Tres mensajes seguidos fuera de tema escalan con `fuera_de_tema`; uno que no lo es vuelve la cuenta a cero.
+  - Escalar no saca la visita: con una visita confirmada, `fuera_de_tema` y `agresivo` no cambian el estado. Quedan como
+    pregunta para la administración, como `pasar_a_administracion`, y la visita sigue en pie, en el calendario y con sus
+    avisos. Solo `proveedor_rechaza` y `segunda_cancelacion` sacan la visita: la tarea escala sin fecha y, si el aviso ya
+    salió, sale uno de cancelación.
   - Si el proveedor dice que el trabajo dura más o menos, `registrar_duracion` (30 a 480 minutos) la guarda en la tarea
     (`tareas.duracion_minutos`; vacía, la del plan) y queda un evento, que se ve en las novedades. Los horarios libres, la
     validación y las visitas ocupadas usan esa duración. Más de 8 horas va a la administración. Si había una visita

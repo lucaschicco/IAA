@@ -33,6 +33,7 @@ from .coordinador import ContextoCoordinador, Trabajo
 from .herramientas import fecha_texto, ofrecer
 from .interpretacion import Contexto
 from .tareas import (
+    MOTIVO_PROVEEDOR_RECHAZA,
     MOTIVO_SEGUNDA_CANCELACION,
     ZONA,
     aprueba_fechas,
@@ -181,7 +182,8 @@ class AlmacenBase:
     def escalar(self, motivo: str) -> None:
         abiertas = [e for e in ESTADOS_TAREA_ABIERTA if e != "escalada"]
         cambiar_estado(self.s, self.tarea.id, abiertas, "escalada", "proveedor", motivo=motivo, ahora=self.ahora)
-        if motivo == MOTIVO_SEGUNDA_CANCELACION:  # el proveedor tampoco viene a esta visita
+        if motivo in (MOTIVO_SEGUNDA_CANCELACION, MOTIVO_PROVEEDOR_RECHAZA):  # el proveedor no viene a la visita
+            self.s.execute(update(Tarea).where(Tarea.id == self.tarea.id).values(fecha_confirmada=None, fecha_propuesta=None))
             avisos.al_cancelar(self.s, self.tarea.id, self.ahora)
 
     def registrar_duracion(self, minutos: int) -> None:
@@ -278,13 +280,16 @@ def _validar(s: Session, tarea: Tarea, inicio: datetime, ahora: datetime) -> Non
         raise DatosInvalidos(f"Esa fecha no sirve: {motivo[1]}")
 
 
-def responder(identidad: Identidad, tarea_id: int, texto: str, ahora: datetime) -> None:
-    """Lo ve el proveedor en su portal, y cierra la pregunta pendiente si había una."""
+def responder(identidad: Identidad, tarea_id: int, texto: str, ahora: datetime, devolver: bool = False) -> None:
+    """Lo ve el proveedor en su portal, y cierra la pregunta pendiente si había una. Con `devolver`, una tarea escalada
+    se retoma: el asistente sigue la conversación."""
     texto = _texto(texto)
     with Session(engine()) as s, s.begin():
         tarea = _tarea_de(s, identidad, tarea_id)
         _exigir_estado(tarea, ESTADOS_TAREA_ABIERTA, "La tarea está cerrada: la conversación es solo para leer.")
         _evento(s, tarea, "mensaje_administracion", "administracion", texto, ahora, identidad.usuario_id)
+        if devolver and tarea.estado == "escalada":
+            _retomar(s, identidad, tarea, ahora)
 
 
 def _confirmar(s: Session, identidad: Identidad, tarea: Tarea, origenes: tuple[str, ...], inicio: datetime,
@@ -339,15 +344,26 @@ def cargar_fecha(identidad: Identidad, tarea_id: int, fecha: str, hora: str, aho
         _confirmar(s, identidad, tarea, origenes, inicio, ahora)
 
 
+def _retomar(s: Session, identidad: Identidad, tarea: Tarea, ahora: datetime) -> None:
+    """Si la visita confirmada sigue en pie (todavía no pasó), la tarea vuelve a `confirmada` con sus avisos; si no, a
+    `esperando_proveedor`, sin fecha."""
+    vigente = tarea.fecha_confirmada is not None and tarea.fecha_confirmada > ahora
+    cambiar_estado(s, tarea.id, ("escalada",), "confirmada" if vigente else "esperando_proveedor", "administracion",
+                   identidad.usuario_id, ahora=ahora)
+    if vigente:
+        s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_propuesta=None))
+    else:
+        s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_confirmada=None, fecha_propuesta=None))
+        avisos.al_cancelar(s, tarea.id, ahora)
+
+
 def retomar(identidad: Identidad, tarea_id: int, texto: str, ahora: datetime) -> None:
-    """La escalada vuelve a `esperando_proveedor`, con un mensaje al proveedor si se escribió uno."""
+    """La escalada vuelve a manos del asistente (`_retomar`), con un mensaje al proveedor si se escribió uno."""
     texto = texto.strip() and _texto(texto)
     with Session(engine()) as s, s.begin():
         tarea = _tarea_de(s, identidad, tarea_id)
         _exigir_estado(tarea, ("escalada",), "Solo se retoma una tarea escalada.")
-        cambiar_estado(s, tarea.id, ("escalada",), "esperando_proveedor", "administracion", identidad.usuario_id, ahora=ahora)
-        s.execute(update(Tarea).where(Tarea.id == tarea.id).values(fecha_confirmada=None, fecha_propuesta=None))
-        avisos.al_cancelar(s, tarea.id, ahora)
+        _retomar(s, identidad, tarea, ahora)
         if texto:
             _evento(s, tarea, "mensaje_administracion", "administracion", texto, ahora, identidad.usuario_id)
 

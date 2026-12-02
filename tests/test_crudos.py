@@ -67,6 +67,15 @@ def test_endpoint_inalcanzable_lanza_crudo_no_disponible(monkeypatch, pdf):
         crudos.subir_crudo(str(pdf), CONSORCIO, SHA)
 
 
+def test_leer_sin_endpoint_o_inalcanzable_lanza_crudo_no_disponible(monkeypatch):
+    monkeypatch.setattr(config, "s3_endpoint_url", "")
+    with pytest.raises(crudos.CrudoNoDisponible):
+        crudos.leer_crudo("x/y.pdf")
+    monkeypatch.setattr(config, "s3_endpoint_url", CERRADO)
+    with pytest.raises(crudos.CrudoNoDisponible):
+        crudos.leer_crudo("x/y.pdf")
+
+
 def test_borrar_es_best_effort(monkeypatch, caplog):
     monkeypatch.setattr(config, "s3_endpoint_url", CERRADO)
     with caplog.at_level(logging.WARNING, logger="consorcio.crudos"):
@@ -106,6 +115,14 @@ def test_subir_y_borrar_conserva_los_bytes(pdf, s3):
     assert crudos.borrar_crudo(clave) is True
     res = s3.list_objects_v2(Bucket=config.s3_bucket, Prefix=f"{CONSORCIO}/")
     assert not res.get("Contents")
+
+
+@requiere_s3
+def test_leer_devuelve_los_bytes_subidos(pdf, s3):
+    clave = crudos.subir_crudo(str(pdf), CONSORCIO, SHA)
+    assert crudos.leer_crudo(clave) == pdf.read_bytes()
+    with pytest.raises(crudos.CrudoNoDisponible):  # objeto que no está
+        crudos.leer_crudo(f"{CONSORCIO}/{'c' * 64}.pdf")
 
 
 @requiere_s3

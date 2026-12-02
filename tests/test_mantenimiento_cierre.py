@@ -1,5 +1,5 @@
 """Cierre de la visita, comprobante, cumplimiento del proveedor y vista del consejo. Datos de `sembrar-demo`: la tarea es la
-del ascensor de Las Palmeras (no avisa a los vecinos). El modelo se reemplaza por uno que devuelve lo que se le pide, y el
+del ascensor de Las Palmeras. El modelo se reemplaza por uno que devuelve lo que se le pide, y el
 bucket por uno en memoria."""
 from __future__ import annotations
 

@@ -22,13 +22,14 @@
 <section class="tabla-marco">
   {% if lista %}
   <table>
-    <thead><tr><th>Nombre</th><th>Rubro</th><th>Contacto</th><th>Habitual</th><th>Estado</th><th>Cumplimiento</th><th>Link</th><th></th></tr></thead>
+    <thead><tr><th>Nombre</th><th>Rubro</th><th>Contacto</th><th>Teléfono</th><th>Habitual</th><th>Estado</th><th>Cumplimiento</th><th>Link</th><th></th></tr></thead>
     <tbody>
       {% for p in lista %}
       <tr>
         <td><a href="/mantenimiento/proveedores/{{ p.id }}">{{ p.nombre }}</a></td>
         <td>{{ p.rubro }}</td>
         <td>{{ p.contacto }}</td>
+        <td>{% if p.telefono %}<a href="tel:{{ p.telefono }}">{{ p.telefono_visible }}</a>{% endif %}</td>
         <td>{{ "Sí" if p.habitual else "No" }}</td>
         <td><span class="estado">{{ "Activo" if p.activo else "Dado de baja" }}</span></td>
         <td>{% with c = cumplimiento.get(p.id) %}{% include "_cumplimiento.html" %}{% endwith %}</td>
@@ -62,8 +63,14 @@
   <form method="post" action="/mantenimiento/proveedores{% if editando %}/{{ editando }}{% endif %}" class="pila acceso">
     {% include "_csrf.html" %}
     <label>Nombre <input type="text" name="nombre" value="{{ valores.nombre or '' }}" required maxlength="200" autocomplete="off"></label>
-    <label>Rubro <input type="text" name="rubro" value="{{ valores.rubro or '' }}" required maxlength="200" autocomplete="off" placeholder="ascensores"></label>
+    <label>Rubro
+      <select name="rubro" required>
+        {% with actual = valores.rubro, opciones = rubros %}{% include "_opcion_actual.html" %}{% endwith %}
+        {% for r in rubros %}<option value="{{ r }}"{% if valores.rubro == r %} selected{% endif %}>{{ r }}</option>{% endfor %}
+      </select>
+    </label>
     <label>Contacto (opcional) <input type="text" name="contacto" value="{{ valores.contacto or '' }}" maxlength="200" autocomplete="off"></label>
+    <label>Teléfono (opcional) <input type="tel" name="telefono" value="{{ valores.telefono or '' }}" maxlength="40" autocomplete="off" placeholder="011 15 1234-5678"></label>
     <label><span><input type="checkbox" name="habitual" value="si"{% if valores.habitual %} checked{% endif %}> Es un proveedor habitual</span></label>
     {% if error %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error }}</span></p>{% endif %}
     <button type="submit">{{ i.icono("listo") }}{{ "Guardar cambios" if editando else "Agregar proveedor" }}</button>

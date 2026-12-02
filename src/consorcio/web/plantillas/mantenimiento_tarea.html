@@ -123,10 +123,14 @@
 <section class="tarjeta">
   <h2>Responder en el chat</h2>
   <div class="conv-aviso" aria-live="polite"></div>
+  {# Escalada: sin JavaScript, porque devolverla cambia el estado y la página se tiene que recargar #}
   <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/responder" class="pila acceso"
-        data-conversacion="conversacion" data-clase="administracion" data-espera="enviando…">
+        {% if tarea.estado != "escalada" %}data-conversacion="conversacion" data-clase="administracion" data-espera="enviando…"{% endif %}>
     {% include "_csrf.html" %}
     <label>Mensaje para el proveedor <textarea name="mensaje" rows="3" maxlength="{{ maximo }}" required>{{ valores.mensaje or "" }}</textarea></label>
+    {% if tarea.estado == "escalada" %}
+    <label><span><input type="checkbox" name="devolver" value="si" checked> Devolverle la conversación al asistente</span></label>
+    {% endif %}
     <button type="submit">{{ i.icono("enviar") }}Enviar</button>
   </form>
 </section>
@@ -181,9 +185,9 @@
         <td>{% if e.motivo %}{{ motivos.get(e.motivo, e.motivo) }}{% endif %}</td>
         <td>
           {% if e.texto %}<p>{{ e.texto }}</p>{% endif %}
-          {% for rotulo, valor in [("Propuesto", e.propuesto), ("Final", e.final)] if valor %}
-          <p>{{ rotulo }}: {% if valor is mapping %}{% for clave, v in valor.items() %}{{ clave }}: {{ v }}{{ ", " if not loop.last }}{% endfor %}{% else %}{{ valor }}{% endif %}</p>
-          {% endfor %}
+          {% if e.propuesto %}<p>Propuesto: {{ e.propuesto }}</p>{% endif %}
+          {% if e.final %}<p>Final: {{ e.final }}</p>{% endif %}
+          {% if e.nota %}<p class="nota">{{ e.nota }}</p>{% endif %}
         </td>
       </tr>
       {% endfor %}

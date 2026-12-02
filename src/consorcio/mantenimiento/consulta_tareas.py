@@ -26,6 +26,7 @@ from .tareas import MOTIVO_NO_VINO, MOTIVO_SEGUNDA_CANCELACION
 
 MAX_CERRADAS = 50
 SIN_HISTORIAL = {"realizadas": 0, "cancelaciones": 0, "no_vino": 0, "ultimo": None}
+SOLO_DATOS = ("aviso_publicado", "duracion_informada")  # su `final` es para el código: repite el texto
 
 ROTULOS_ESTADO = {
     "pendiente": "Pendiente", "esperando_proveedor": "Esperando al proveedor", "fecha_propuesta": "Fecha propuesta",
@@ -100,13 +101,44 @@ def tarea(identidad: Identidad, tarea_id: int) -> dict | None:
         ).all()
         historial = [{"fecha": e.creado_en.astimezone(ZONA), "tipo": e.tipo, "estado_origen": e.estado_origen,
                       "estado_destino": e.estado_destino, "actor": e.actor, "usuario": nombre, "motivo": e.motivo,
-                      "texto": e.texto, "propuesto": e.propuesto, "final": e.final} for e, nombre in eventos]
+                      "texto": e.texto, **_detalle(e)} for e, nombre in eventos]
         return {**_fila(*fila), "historial": historial, "conversacion": conversacion.mensajes(s, tarea_id),
                 "pregunta_pendiente": conversacion.pregunta_pendiente(s, tarea_id), "abierta": fila[0].estado in ESTADOS_TAREA_ABIERTA,
                 "fecha_propuesta": fila[0].fecha_propuesta and fila[0].fecha_propuesta.astimezone(ZONA),
                 "duracion_minutos": fila[0].duracion_minutos, "avisos": avisos.de_tarea(s, tarea_id),
                 "se_puede_cerrar": cierre.se_puede_cerrar(fila[0].estado, fila[0].motivo_escalado),
                 "comprobante": fila[0].comprobante_clave is not None, "observacion": _observaciones(s, [tarea_id]).get(tarea_id, "")}
+
+
+def _como_texto(valor) -> str:
+    if isinstance(valor, dict):
+        return ", ".join(f"{clave}: {v}" for clave, v in valor.items())
+    return str(valor)
+
+
+def _interpretacion(final) -> str | None:
+    """Lo que hizo el agente con un mensaje del proveedor, en una línea."""
+    if not isinstance(final, dict):
+        return None
+    partes = [", ".join(u["herramienta"] for u in final.get("herramientas") or []) or "sin herramientas"]
+    if final.get("fuera_de_tema"):
+        partes.append("fuera de tema")
+    if final.get("resumen"):
+        partes.append(f"para la administración: {final['resumen']}")
+    if final.get("error"):
+        partes.append("no lo pudo procesar")
+    return "Asistente: " + " · ".join(partes)
+
+
+def _detalle(e: TareaEvento) -> dict:
+    """Lo que el historial muestra además del texto, sin repetirlo: "Final" si dice otra cosa que el texto y "Propuesto"
+    si es distinto del final (la administración editó o corrigió). De un mensaje del proveedor, en cambio, una nota con
+    lo que hizo el agente."""
+    if e.tipo in conversacion.DEL_PROVEEDOR:
+        return {"propuesto": None, "final": None, "nota": _interpretacion(e.final)}
+    final = None if e.final is None or e.final == e.texto or e.tipo in SOLO_DATOS else _como_texto(e.final)
+    propuesto = None if e.propuesto is None or e.propuesto == e.final else _como_texto(e.propuesto)
+    return {"propuesto": propuesto, "final": final, "nota": None}
 
 
 def _observaciones(s: Session, tarea_ids: list[int]) -> dict[int, str]:

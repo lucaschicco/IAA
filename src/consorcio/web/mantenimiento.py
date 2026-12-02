@@ -54,7 +54,7 @@ def limitar_comprobante(request: Request) -> None:
 
 POST_CON_COMPROBANTE = [Depends(exigir_administrador), Depends(limitar_comprobante), Depends(verificar_csrf)]
 
-CAMPOS_PROVEEDOR = ("nombre", "rubro", "contacto", "habitual")
+CAMPOS_PROVEEDOR = ("nombre", "rubro", "contacto", "telefono", "habitual")
 CAMPOS_PLAN = ("equipo", "tipo", "frecuencia_meses", "proximo_vencimiento", "proveedor_id", "duracion_minutos",
                "requiere_acceso", "acceso_lo_da", "acceso_unidad_id", "plazo_coordinacion_dias", "plazo_aviso_horas",
                "plazo_escalado_dias", "dias_tolerancia", "avisar_vecinos", "avisar_consejo")
@@ -85,7 +85,7 @@ def _pantalla_proveedores(request: Request, sesion: Sesion, identidad: Identidad
     return pagina(request, "mantenimiento_proveedores.html", sesion, identidad, status_code=status_code,
                   lista=configuracion.proveedores(identidad), para_copiar=configuracion.proveedores_para_copiar(identidad),
                   editando=editando, valores=valores or {}, error=error, aviso=aviso,
-                  con_link=portal.con_link_activo(identidad), link_nuevo=link_nuevo,
+                  con_link=portal.con_link_activo(identidad), link_nuevo=link_nuevo, rubros=configuracion.RUBROS,
                   cumplimiento=consulta_tareas.cumplimiento(identidad))
 
 
@@ -170,10 +170,14 @@ def proveedor_activo(request: Request, proveedor_id: str, sesion: SesionActual, 
 
 def _pantalla_plan(request: Request, sesion: Sesion, identidad: Identidad, valores: dict, plan_id: int | None = None,
                    status_code: int = 200, error: str = "") -> Response:
+    """Los proveedores del rubro del equipo van primero; `programado.js` los reordena al cambiar el equipo."""
+    rubro = configuracion.RUBRO_DEL_EQUIPO.get(valores.get("equipo", ""))
+    proveedores = sorted((p for p in configuracion.proveedores(identidad) if p["activo"]),
+                         key=lambda p: (p["rubro"] != rubro, p["nombre"]))
     return pagina(request, "mantenimiento_plan.html", sesion, identidad, status_code=status_code,
                   plan_id=plan_id, valores=valores, error=error, quien_da_acceso=configuracion.QUIEN_DA_ACCESO,
-                  proveedores=[p for p in configuracion.proveedores(identidad) if p["activo"]],
-                  unidades=configuracion.unidades(identidad))
+                  proveedores=proveedores, unidades=configuracion.unidades(identidad), equipos=configuracion.EQUIPOS,
+                  tipos=configuracion.TIPOS, rubro_del_equipo=configuracion.RUBRO_DEL_EQUIPO)
 
 
 def _datos_plan(datos: FormData) -> dict:
@@ -333,11 +337,12 @@ def _accion(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: st
 @router.post("/mantenimiento/tareas/{tarea_id}/responder", dependencies=POST_ADMINISTRADOR)
 def tarea_responder(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador,
                     datos: Formulario) -> Response:
-    texto = _campo(datos, "mensaje")
+    """Con una tarea escalada, la casilla "devolver" la retoma (el formulario va sin JavaScript: cambia el estado)."""
+    texto, devolver = _campo(datos, "mensaje"), _campo(datos, "devolver") == "si"
     desde = request.headers.get("X-Fragmento", "")
     if not (desde.isdecimal() and len(desde) < 6):
         return _accion(request, sesion, identidad, tarea_id,
-                       lambda t, ahora: conversacion.responder(identidad, t, texto, ahora), {"mensaje": texto})
+                       lambda t, ahora: conversacion.responder(identidad, t, texto, ahora, devolver), {"mensaje": texto})
     # Con JavaScript (conversacion.js): sin recargar, solo los mensajes nuevos o el motivo
     numero = _id(tarea_id)
     cabecera = {"X-Fragmento": "1"}

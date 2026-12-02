@@ -665,6 +665,7 @@ class Proveedor(Base):
     nombre: Mapped[str] = mapped_column(Text)
     rubro: Mapped[str] = mapped_column(Text)
     contacto: Mapped[str | None] = mapped_column(Text)
+    telefono: Mapped[str | None] = mapped_column(Text)  # en formato internacional: +54…
     habitual: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     activo: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
@@ -1217,6 +1218,16 @@ def listar_documentos(consorcio_id: str | None = None) -> list[dict]:
         return [_fila_documento(d) for d in s.scalars(q).all()]
 
 
+def crudo_de_documento(documento_id: str, consorcio_id: str) -> dict | None:
+    """Nombre y clave del PDF de un documento, solo si es de `consorcio_id`: el de otro consorcio da None,
+    igual que uno que no existe. `crudo_clave` es None si el PDF no se subió al bucket."""
+    cid = exigir_consorcio(consorcio_id)
+    with Session(engine()) as s:
+        fila = s.execute(select(Documento.nombre_archivo, Documento.crudo_clave)
+                         .where(Documento.id == documento_id, Documento.consorcio_id == cid)).first()
+    return {"archivo": fila.nombre_archivo, "crudo_clave": fila.crudo_clave} if fila else None
+
+
 def unidades_de(consorcio_id: str) -> list[dict]:
     """Piso y depto de las unidades funcionales cargadas en el consorcio."""
     cid = exigir_consorcio(consorcio_id)
@@ -1239,6 +1250,7 @@ def _fila_documento(d: Documento) -> dict:
         "id": d.id, "consorcio": d.consorcio_id, "archivo": d.nombre_archivo, "tipo": d.tipo_documento, "titulo": d.titulo,
         "fecha": d.fecha_documento, "paginas": d.total_paginas, "metodo": d.metodo_extraccion,
         "estado": d.estado, "activo": d.activo, "costo_usd": (d.costo or {}).get("costo_usd"),
+        "tiene_pdf": bool(d.crudo_clave),
     }
 
 
