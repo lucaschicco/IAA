@@ -47,6 +47,7 @@ MEMBRESIAS = {  # lo que siembra agente/semilla.py
     "demo-multi": {PALMERAS: "propietario", ROBLES: "administracion"},
     "demo-admin-palmeras": {PALMERAS: "administracion"},
     "demo-admin-dos": {PALMERAS: "administracion", ROBLES: "administracion"},
+    "demo-consejo": {PALMERAS: "consejo", ROBLES: "consejo"},
     "demo-plataforma": {},
 }
 CONTEXTOS = [(u, c) for u, ms in MEMBRESIAS.items() for c in (None, *ms)]

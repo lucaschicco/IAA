@@ -4,11 +4,15 @@ La clave es `<consorcio>/<sha256>.pdf`: el mismo PDF en dos consorcios son dos o
 son dos documentos. Sin `S3_ENDPOINT_URL` la ingesta sigue solo en local, con un warning; con endpoint,
 cualquier fallo lanza `CrudoNoDisponible` y frena la ingesta, salvo `borrar_crudo`, que es best effort.
 
+En el mismo bucket van los comprobantes de las visitas de mantenimiento (`subir_comprobante`, `leer_comprobante`), con
+clave `<consorcio>/comprobantes/<sha256>.<ext>`. No pasan por la ingesta.
+
 El cliente se crea en cada operación: no hay caché que sobreviva a un cambio de configuración, y una
 sesión propia evita compartir la sesión global de boto3, que no es segura entre hilos.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 
 from ..config import config
@@ -18,6 +22,7 @@ log = logging.getLogger("consorcio.crudos")
 _REGION = "us-east-1"  # SeaweedFS no usa región, pero la firma de S3 necesita una
 _CODIGOS_SIN_BUCKET = {"404", "NoSuchBucket", "NotFound"}
 _CODIGOS_BUCKET_YA_CREADO = {"BucketAlreadyOwnedByYou", "BucketAlreadyExists"}
+TIPOS_COMPROBANTE = {"pdf": "application/pdf", "jpg": "image/jpeg", "png": "image/png"}
 
 
 class CrudoNoDisponible(RuntimeError):
@@ -112,3 +117,34 @@ def borrar_crudo(clave: str) -> bool:
     except Exception as e:
         log.warning("no se pudo borrar el crudo %s: %s: %s", clave, type(e).__name__, e)
         return False
+
+
+# ------------------------------------------------------------------ comprobantes de mantenimiento
+
+
+def clave_comprobante(consorcio_id: str, sha256: str, extension: str) -> str:
+    return f"{consorcio_id}/comprobantes/{sha256}.{extension}"
+
+
+def subir_comprobante(contenido: bytes, consorcio_id: str, extension: str) -> str:
+    """Sube el comprobante y devuelve su clave. Quien llama ya miró `configurado()` y validó el tipo. Subirlo de nuevo es
+    idempotente: la clave depende del contenido."""
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    clave = clave_comprobante(consorcio_id, hashlib.sha256(contenido).hexdigest(), extension)
+    verificar_bucket()
+    try:
+        _cliente().put_object(Bucket=config.s3_bucket, Key=clave, Body=contenido,
+                              ContentType=TIPOS_COMPROBANTE[extension])
+    except (BotoCoreError, ClientError, OSError) as e:
+        raise CrudoNoDisponible(f"no se pudo subir {clave}: {type(e).__name__}: {e}") from e
+    return clave
+
+
+def leer_comprobante(clave: str) -> bytes:
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    try:
+        return _cliente().get_object(Bucket=config.s3_bucket, Key=clave)["Body"].read()
+    except (BotoCoreError, ClientError, OSError) as e:
+        raise CrudoNoDisponible(f"no se pudo leer {clave}: {type(e).__name__}: {e}") from e

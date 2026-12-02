@@ -25,6 +25,8 @@ MOTIVO_SIN_REPORTE = "sin_reporte"
 MOTIVO_VENCIMIENTO_SIGUIENTE = "vencimiento_siguiente"
 MOTIVO_SEGUNDA_CANCELACION = "segunda_cancelacion"
 MOTIVO_AVISO_SIN_APROBAR = "aviso_sin_aprobar"
+# El cierre de la visita: "no se presentó" vuelve a esperar al proveedor; los otros tres escalan
+MOTIVO_NO_VINO = "no_vino"
 
 
 def cambiar_estado(

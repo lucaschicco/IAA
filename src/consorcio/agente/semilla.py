@@ -47,6 +47,7 @@ USUARIOS = [
     ("demo-prop-robles", "Rita Propietaria (demo)", False, [(ROBLES, "propietario", (1,))]),
     ("demo-multi", "Marta Multiconsorcio (demo)", False, [(PALMERAS, "propietario", (5,)), (ROBLES, "administracion", ())]),
     ("demo-admin-dos", "Daniela Administradora (demo)", False, [(PALMERAS, "administracion", ()), (ROBLES, "administracion", ())]),
+    ("demo-consejo", "Carlos Consejero (demo)", False, [(PALMERAS, "consejo", ()), (ROBLES, "consejo", ())]),
     ("demo-plataforma", "Equipo de plataforma (demo)", True, []),
 ]
 

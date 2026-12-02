@@ -20,7 +20,7 @@ from consorcio.mantenimiento.revision_diaria import revisar_consorcio
 from consorcio.mantenimiento.tareas import ZONA
 
 ADMIN, PABLO, MARTA, RITA = "demo-admin-palmeras", "demo-prop-palmeras", "demo-multi", "demo-prop-robles"
-CONSEJO = "prueba-consejo-palmeras"
+CONSEJO = "demo-consejo"
 AHORA = datetime.now(ZONA)
 
 
@@ -43,9 +43,7 @@ def _uf(numero: int, consorcio: str = PALMERAS) -> int:
 
 
 def _sumar_personas() -> None:
-    """Un miembro del consejo, y la administradora además propietaria de la UF 4: igual no recibe avisos."""
-    consejo = _uno("INSERT INTO usuarios (sujeto_externo, nombre) VALUES (:s, 'Consejo (prueba)') RETURNING id", s=CONSEJO)
-    _sql("INSERT INTO membresias (usuario_id, consorcio_id, rol) VALUES (:u, :c, 'consejo')", u=consejo, c=PALMERAS)
+    """La administradora además propietaria de la UF 4: igual no recibe avisos."""
     admin = _uno("SELECT id FROM usuarios WHERE sujeto_externo = :s", s=ADMIN)
     _sql("INSERT INTO membresias (usuario_id, consorcio_id, unidad_id, rol) VALUES (:u, :c, :uf, 'propietario')",
          u=admin, c=PALMERAS, uf=_uf(4))

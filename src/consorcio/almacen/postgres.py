@@ -648,7 +648,8 @@ MOTIVOS_ESCALADO = ("proveedor_sin_respuesta", "proveedor_rechaza", "sin_fecha_c
                     "sin_acceso", "parcial", "requiere_seguimiento", "sin_reporte", "vencimiento_siguiente",
                     "modelo_no_disponible", "segunda_cancelacion", "fuera_de_tema", "agresivo")
 TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_visita", "cambio_estado", "recordatorio", "mensaje_agente",
-                      "mensaje_administracion", "pregunta_derivada", "duracion_informada", "aviso_publicado")
+                      "mensaje_administracion", "pregunta_derivada", "duracion_informada", "aviso_publicado",
+                      "comprobante_adjuntado")
 ACTORES_TAREA = ("sistema", "administracion", "proveedor")
 TIPOS_AVISO = ("visita", "reprogramacion", "cancelacion")
 ESTADOS_AVISO = ("borrador", "aprobado", "publicado", "retirado")

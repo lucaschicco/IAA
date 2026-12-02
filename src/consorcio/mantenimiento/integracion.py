@@ -29,7 +29,7 @@ from ..almacen.postgres import (
 from ..identidad import Identidad
 from . import agenda
 from .consulta_tareas import ROTULOS_MOTIVO
-from .tareas import ZONA
+from .tareas import MOTIVO_NO_VINO, ZONA
 
 DIAS = 7  # hacia adelante, las próximas visitas; hacia atrás, las novedades
 MAX_NOVEDADES = 10
@@ -37,10 +37,10 @@ ESPERAN_A_LA_ADMINISTRACION = {"fecha_propuesta": "Aprobar la fecha propuesta", 
                                "esperando_proveedor": "El proveedor no responde"}
 PREGUNTA = "Responder una pregunta del proveedor"
 APROBAR_AVISO = "Aprobar aviso"
-NOVEDADES = {"fecha_propuesta": "Fecha propuesta", "confirmada": "Visita confirmada", "realizada": "Tarea realizada",
+NOVEDADES = {"fecha_propuesta": "Fecha propuesta", "confirmada": "Visita confirmada", "realizada": "Visita realizada",
              "cancelada": "Tarea cancelada", "escalada": "Escalada"}
 OTRAS_NOVEDADES = {"recordatorio": "El proveedor no responde", "pregunta_derivada": "Pregunta derivada a la administración",
-                   "mensaje_administracion": "Respuesta de la administración"}
+                   "mensaje_administracion": "Respuesta de la administración", "comprobante_adjuntado": "Comprobante adjuntado"}
 
 
 def _pregunta_pendiente():
@@ -148,9 +148,9 @@ def novedades(identidades: list[Identidad], ahora: datetime) -> list[dict]:
             .where(TareaEvento.consorcio_id.in_([i.consorcio_id for i in identidades]),
                    TareaEvento.creado_en >= ahora - timedelta(days=DIAS),
                    or_(TareaEvento.tipo.in_(("recordatorio", "pregunta_derivada", "mensaje_administracion", "duracion_informada",
-                                             "aviso_publicado")),
+                                             "aviso_publicado", "comprobante_adjuntado")),
                        and_(TareaEvento.tipo == "cambio_estado",
-                            or_(creada, TareaEvento.estado_destino.in_(NOVEDADES)))))
+                            or_(creada, TareaEvento.estado_destino.in_(NOVEDADES), TareaEvento.motivo == MOTIVO_NO_VINO))))
             .order_by(TareaEvento.creado_en.desc(), TareaEvento.id.desc()).limit(MAX_NOVEDADES)
         ).all()
         return [{"consorcio_id": e.consorcio_id, "consorcio": consorcio, "tarea_id": e.tarea_id, "equipo": equipo,
@@ -165,6 +165,8 @@ def _novedad(evento: TareaEvento) -> str:
         return evento.texto
     if evento.tipo in OTRAS_NOVEDADES:
         return OTRAS_NOVEDADES[evento.tipo]
+    if evento.motivo == MOTIVO_NO_VINO:
+        return "El proveedor no se presentó"
     if evento.estado_origen == evento.estado_destino == "confirmada":
         return "Cambio de fecha"
     if evento.estado_destino == "pendiente":

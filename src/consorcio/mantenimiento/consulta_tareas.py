@@ -1,9 +1,12 @@
-"""Lo que muestran las pantallas de tareas de mantenimiento: solo lectura, siempre sobre `identidad.consorcio_id`.
-Las fechas con hora salen en hora de Buenos Aires. Acá están también los rótulos de estados y motivos.
+"""Lo que muestran las pantallas de tareas de mantenimiento, el cumplimiento de los proveedores y la vista del consejo:
+solo lectura, siempre sobre `identidad.consorcio_id`. Las fechas con hora salen en hora de Buenos Aires. Acá están también
+los rótulos de estados y motivos.
 """
 from __future__ import annotations
 
-from sqlalchemy import select
+from datetime import datetime
+
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..almacen.postgres import (
@@ -17,10 +20,12 @@ from ..almacen.postgres import (
     engine,
 )
 from ..identidad import Identidad
-from . import avisos, conversacion
+from . import agenda, avisos, cierre, conversacion
 from .revision_diaria import ZONA
+from .tareas import MOTIVO_NO_VINO, MOTIVO_SEGUNDA_CANCELACION
 
 MAX_CERRADAS = 50
+SIN_HISTORIAL = {"realizadas": 0, "cancelaciones": 0, "no_vino": 0, "ultimo": None}
 
 ROTULOS_ESTADO = {
     "pendiente": "Pendiente", "esperando_proveedor": "Esperando al proveedor", "fecha_propuesta": "Fecha propuesta",
@@ -42,6 +47,7 @@ ROTULOS_MOTIVO = {
     "segunda_cancelacion": "El proveedor canceló por segunda vez",
     "fuera_de_tema": "Tres mensajes seguidos fuera de tema",
     "agresivo": "El proveedor fue agresivo",
+    "no_vino": "El proveedor no se presentó",
 }
 ROTULOS_EVENTO = {
     "pedido": "Pedido al proveedor", "respuesta_proveedor": "Respuesta del proveedor",
@@ -49,6 +55,7 @@ ROTULOS_EVENTO = {
     "mensaje_agente": "Mensaje del asistente", "mensaje_administracion": "Mensaje de la administración",
     "pregunta_derivada": "Pregunta del proveedor para la administración",
     "duracion_informada": "Duración informada por el proveedor", "aviso_publicado": "Aviso publicado",
+    "comprobante_adjuntado": "Comprobante adjuntado",
 }
 ROTULOS_ACTOR = {"sistema": "Sistema", "administracion": "Administración", "proveedor": "Proveedor"}
 
@@ -97,4 +104,63 @@ def tarea(identidad: Identidad, tarea_id: int) -> dict | None:
         return {**_fila(*fila), "historial": historial, "conversacion": conversacion.mensajes(s, tarea_id),
                 "pregunta_pendiente": conversacion.pregunta_pendiente(s, tarea_id), "abierta": fila[0].estado in ESTADOS_TAREA_ABIERTA,
                 "fecha_propuesta": fila[0].fecha_propuesta and fila[0].fecha_propuesta.astimezone(ZONA),
-                "duracion_minutos": fila[0].duracion_minutos, "avisos": avisos.de_tarea(s, tarea_id)}
+                "duracion_minutos": fila[0].duracion_minutos, "avisos": avisos.de_tarea(s, tarea_id),
+                "se_puede_cerrar": cierre.se_puede_cerrar(fila[0].estado, fila[0].motivo_escalado),
+                "comprobante": fila[0].comprobante_clave is not None, "observacion": _observaciones(s, [tarea_id]).get(tarea_id, "")}
+
+
+def _observaciones(s: Session, tarea_ids: list[int]) -> dict[int, str]:
+    """La observación del último reporte de la visita de cada tarea."""
+    filas = s.execute(select(TareaEvento.tarea_id, TareaEvento.final).where(
+        TareaEvento.tarea_id.in_(tarea_ids), TareaEvento.tipo == "reporte_visita").order_by(TareaEvento.id)).all()
+    return {tarea_id: final.get("observacion", "") for tarea_id, final in filas if isinstance(final, dict)}
+
+
+def cumplimiento(identidad: Identidad) -> dict[int, dict]:
+    """Por proveedor, de los cambios de estado de sus tareas: visitas realizadas, visitas confirmadas que canceló (también
+    la segunda cancelación, que escala), veces que no se presentó y la fecha del último servicio (la de la visita o, si no
+    tenía, la del cierre). Un proveedor sin tareas no aparece."""
+    e = TareaEvento
+    realizada = e.estado_destino == "realizada"
+    cancelo = and_(e.actor == "proveedor", or_(
+        and_(e.estado_origen.in_(("confirmada", "fecha_propuesta")), e.estado_destino == "esperando_proveedor"),
+        e.motivo == MOTIVO_SEGUNDA_CANCELACION))
+    crear_tablas()
+    with Session(engine()) as s:
+        filas = s.execute(
+            select(Tarea.proveedor_id, func.count().filter(realizada), func.count().filter(cancelo),
+                   func.count().filter(e.motivo == MOTIVO_NO_VINO),
+                   func.max(func.coalesce(Tarea.fecha_confirmada, e.creado_en)).filter(realizada))
+            .join(Tarea, Tarea.id == e.tarea_id)
+            .where(e.consorcio_id == identidad.consorcio_id, e.tipo == "cambio_estado").group_by(Tarea.proveedor_id)).all()
+    return {proveedor_id: {"realizadas": hechas, "cancelaciones": canceladas, "no_vino": no_vino,
+                           "ultimo": ultimo and ultimo.astimezone(ZONA)}
+            for proveedor_id, hechas, canceladas, no_vino, ultimo in filas}
+
+
+def consejo(identidad: Identidad, ahora: datetime) -> dict:
+    """La vista del consejo, solo para mirar: los mantenimientos programados activos, las próximas visitas, lo realizado
+    (las `MAX_CERRADAS` más recientes) y el cumplimiento de los proveedores. Sin datos de los vecinos."""
+    cid = identidad.consorcio_id
+    crear_tablas()
+    with Session(engine()) as s:
+        planes = s.execute(
+            select(PlanMantenimiento, Proveedor.nombre).join(Proveedor, Proveedor.id == PlanMantenimiento.proveedor_id)
+            .where(PlanMantenimiento.consorcio_id == cid, PlanMantenimiento.activo)
+            .order_by(PlanMantenimiento.proximo_vencimiento, PlanMantenimiento.id)).all()
+        realizadas = s.execute(_consulta(identidad).where(Tarea.estado == "realizada")
+                               .order_by(Tarea.vencimiento.desc(), Tarea.id.desc()).limit(MAX_CERRADAS)).all()
+        observaciones = _observaciones(s, [t.id for t, *_ in realizadas])
+        nombres = s.execute(select(Proveedor.id, Proveedor.nombre, Proveedor.activo).where(Proveedor.consorcio_id == cid)
+                            .order_by(Proveedor.nombre)).all()
+    numeros = cumplimiento(identidad)
+    return {
+        "planes": [{"equipo": p.equipo, "tipo": p.tipo, "frecuencia_meses": p.frecuencia_meses,
+                    "proximo_vencimiento": p.proximo_vencimiento, "proveedor": proveedor} for p, proveedor in planes],
+        "visitas": agenda.proximas_visitas(identidad, ahora),
+        "realizadas": [{**_fila(*f), "observacion": observaciones.get(f[0].id, ""),
+                        "comprobante": f[0].comprobante_clave is not None} for f in realizadas],
+        # los activos y los dados de baja que tienen historial
+        "proveedores": [{"nombre": nombre, **numeros.get(pid, SIN_HISTORIAL)} for pid, nombre, activo in nombres
+                        if activo or pid in numeros],
+    }

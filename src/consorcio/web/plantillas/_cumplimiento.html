@@ -1,0 +1,2 @@
+{# El historial de cumplimiento de un proveedor (`c`, de consulta_tareas.cumplimiento). Sin tareas, `c` viene vacío. #}
+{% if c %}{{ c.realizadas }} realizada{{ "s" if c.realizadas != 1 }} · canceló {{ c.cancelaciones }} · no se presentó {{ c.no_vino }}{% if c.ultimo %} · último servicio: {{ c.ultimo.strftime("%d/%m/%Y") }}{% endif %}{% else %}Sin visitas todavía{% endif %}

@@ -60,10 +60,12 @@ Acá se dice qué información guarda cada concepto. Las tablas se diseñan en l
       `vencimiento_proximo`; en la cancelación por desactivar el plan, `plan_desactivado`. Los valores son
       constantes de `mantenimiento/tareas.py`, sin CheckConstraint.
   - El pedido al proveedor, también el de una reprogramación, es un evento `pedido`.
-  - El historial del proveedor sale de los cambios de estado:
-    - hecha: pasa a `realizada` por un reporte de la visita;
-    - reprogramada: pasa de `confirmada` a `pendiente` y actúa el proveedor;
-    - no se presentó: pasa de `confirmada` a `pendiente` y actúa la administración.
+  - El historial del proveedor sale de los cambios de estado de sus tareas (`consulta_tareas.cumplimiento`):
+    - realizada: pasa a `realizada`, por el cierre o por "Cerrar como realizada" desde una escalada;
+    - canceló: el proveedor cancela una visita confirmada (pasa a `esperando_proveedor`), también la segunda
+      cancelación, que escala;
+    - no se presentó: el cierre con `no_vino`, que pasa a `esperando_proveedor` con el motivo `no_vino`;
+    - último servicio: la fecha de la visita de la última realizada (o la del cierre, si no tenía visita).
 - **Destinatarios de un aviso:** al nacer el aviso se crea una fila en `avisos_lecturas` por cada usuario
   destinatario, con `leido_en` vacío hasta que lo lea. Esa tabla es la lista de destinatarios; la persona lo ve cuando
   está publicado.
@@ -96,10 +98,10 @@ otro significado: acá quiere decir que la tarea está creada y el pedido al pro
 | `confirmada` | El proveedor escribe otra fecha válida | `confirmada`, con la fecha nueva | Agente |
 | `confirmada` | El proveedor cancela por segunda vez en la misma tarea | `escalada` | Agente |
 | `confirmada` | El proveedor cancela en la conversación | `pendiente`, con un pedido nuevo | Proveedor. Suma una reprogramada al historial y se vuelve a avisar a quienes ya habían recibido el aviso |
-| `confirmada` | La administración reporta que el proveedor no vino | `pendiente`, con un pedido nuevo | Administración. Suma un "no se presentó" al historial y se vuelve a avisar a quienes ya habían recibido el aviso |
-| `confirmada` | La administración reporta que no se pudo dar acceso, que el trabajo quedó a medias o que requiere seguimiento | `escalada` | Administración |
+| `confirmada` (o `escalada` por `sin_reporte`) | La administración reporta que el proveedor no vino | `esperando_proveedor`, sin fecha, y el proveedor recibe un mensaje fijo que le pide otra fecha | Administración. Suma un "no se presentó" al historial; al confirmar otra fecha, quienes recibieron el aviso reciben uno de reprogramación |
+| `confirmada` (o `escalada` por `sin_reporte`) | La administración reporta que no se pudo dar acceso, que el trabajo quedó a medias o que requiere seguimiento | `escalada` (`sin_acceso`, `parcial` o `requiere_seguimiento`) | Administración |
 | `confirmada` | Pasa el día de la visita y no se reportó nada | `escalada`, marcada "sin reporte" | Sistema, al día siguiente |
-| `confirmada` | La administración reporta que el trabajo se hizo | `realizada` | Administración. Suma una visita hecha al historial |
+| `confirmada` (o `escalada` por `sin_reporte`) | La administración reporta que el trabajo se hizo | `realizada`, y el proveedor recibe un agradecimiento fijo | Administración. Suma una visita hecha al historial |
 | `escalada` | La administración decide cerrar la tarea | `realizada` | Administración |
 | `escalada` | La administración retoma la coordinación | `esperando_proveedor`, con un mensaje opcional al proveedor | Administración |
 | Cualquiera menos `realizada`, `escalada` y `cancelada` | Se pasa el vencimiento siguiente del plan con la tarea todavía abierta | `escalada` | Sistema |
@@ -284,7 +286,8 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 
 | Pantalla | Quién | Qué muestra |
 |---|---|---|
-| Proveedores | Administración | Alta, edición e historial de cumplimiento de cada proveedor |
+| Proveedores | Administración | Alta, edición e historial de cumplimiento de cada proveedor: realizadas, cancelaciones, veces que no se presentó y último servicio |
+| Mantenimiento del consejo (`/mantenimiento/consejo`) | Consejo (propietarios, inquilinos y la administración reciben 403) | Solo para mirar: los mantenimientos programados activos, las próximas visitas, lo realizado (fecha, mantenimiento, proveedor, observación y comprobante) y el cumplimiento de los proveedores. Sin formularios ni datos de los vecinos. Ítem "Mantenimiento" en el menú |
 | Planes | Administración | Alta, edición y desactivación de planes, con sus plazos y destinatarios |
 | Tareas | Administración | Las tareas abiertas y las cerradas (las 50 de vencimiento más reciente), y el interruptor de aprobación. En el detalle, el historial, la conversación con el proveedor, los avisos (estado, a cuántos llegó y cuántos lo leyeron; editar o aprobar el texto antes de publicar y retirar uno publicado) y las acciones: responder en el chat, aprobar o no aceptar la fecha propuesta, cargar una fecha a mano, retomar una escalada y cancelar |
 | Panel de mantenimiento | Administración | Vencimientos próximos, tareas atrasadas y lo que espera aprobación. Escalados. Alertas de proveedor sin respuesta. Tareas cerradas sin comprobante. Unidades afectadas sin usuario: de cada visita de los próximos 7 días con aviso a los vecinos, las unidades afectadas (o todas, si el programado no eligió) sin propietario ni inquilino con cuenta, para que la administración les avise por su cuenta. Historial |
@@ -341,14 +344,26 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 
 ## 9. Comprobante
 
-- **Qué es:** un PDF o una foto (JPG o PNG) del comprobante o certificado.
-- **Quién lo adjunta:** la administración.
+- **Qué es:** un PDF o una foto (JPG o PNG) del comprobante o certificado, hasta 10 MB. El tipo se reconoce por el
+  contenido, no por el nombre.
+- **Quién lo adjunta:** la administración, al registrar el cierre o después, en una tarea realizada sin comprobante.
+- **Quién lo ve:** la administración y el consejo del consorcio, en `/mantenimiento/tareas/<id>/comprobante`, que lo
+  sirve desde el bucket. Un vecino recibe 403 y una tarea de otro consorcio da 404.
 - **No es obligatorio para cerrar la tarea.** Una tarea cerrada sin comprobante queda marcada así en el panel.
 - **Dónde se guarda:** en el bucket que ya existe, con una función nueva de `almacen/crudos.py`. La función
   existente no cambia.
   - La clave es `<consorcio>/comprobantes/<sha256>.<ext>`.
   - No pasa por la ingesta de documentos: no se extrae texto ni entra en la búsqueda.
 - **Sin bucket configurado:** la web dice que no se puede adjuntar, y la tarea se puede cerrar igual.
+
+**Cierre de la visita** (`mantenimiento/cierre.py`), en el detalle de una tarea confirmada o escalada por `sin_reporte`, en
+dos pasos. La administración cuenta qué pasó y adjunta el comprobante si quiere; `interpretar_cierre` (tal cual se evaluó)
+propone el resultado y la observación, y la pantalla muestra "Entendimos: …" con el resultado en un select para corregirlo
+y Confirmar. Si el modelo falla, el select viene vacío; con el modelo simulado propone el baseline. El comprobante se sube
+en el primer paso y viaja al segundo como `<sha256>.<ext>`. Al confirmar queda un `reporte_visita` con lo propuesto y lo
+final, y se borra la marca `sin_reporte`. Las novedades suman "Visita realizada", "El proveedor no se presentó" y
+"Comprobante adjuntado" (evento `comprobante_adjuntado`, migración 0020). Una visita cerrada ya no está en `confirmada`, así
+que deja de verse en el calendario y en las próximas visitas.
 
 ## 10. Fuera de alcance
 
@@ -394,7 +409,8 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
   - la tabla `solicitudes`: lo de mantenimiento se lee de las tareas.
 - **Toca:**
   - `web/app.py`, que suma el router del portal, y `web/sesion.py`, que suma el CSRF atado al link;
-  - el menú de la web (el ítem "Avisos" y su número, desde `contexto_menu` en `rutas.py`) y el chat de los vecinos (un
+  - el menú de la web (el ítem "Avisos" y su número, desde `contexto_menu` en `rutas.py`, y el ítem "Mantenimiento" del
+    consejo) y el chat de los vecinos (un
     include con el recuadro de los avisos);
   - la Bandeja, el contador de pendientes y el Panel, que leen de `mantenimiento/integracion.py` (§8);
   - el bucket, con una función nueva en `crudos.py`;

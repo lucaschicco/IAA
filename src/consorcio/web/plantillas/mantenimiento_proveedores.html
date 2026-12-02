@@ -22,7 +22,7 @@
 <section class="tabla-marco">
   {% if lista %}
   <table>
-    <thead><tr><th>Nombre</th><th>Rubro</th><th>Contacto</th><th>Habitual</th><th>Estado</th><th>Link</th><th></th></tr></thead>
+    <thead><tr><th>Nombre</th><th>Rubro</th><th>Contacto</th><th>Habitual</th><th>Estado</th><th>Cumplimiento</th><th>Link</th><th></th></tr></thead>
     <tbody>
       {% for p in lista %}
       <tr>
@@ -31,6 +31,7 @@
         <td>{{ p.contacto }}</td>
         <td>{{ "Sí" if p.habitual else "No" }}</td>
         <td><span class="estado">{{ "Activo" if p.activo else "Dado de baja" }}</span></td>
+        <td>{% with c = cumplimiento.get(p.id) %}{% include "_cumplimiento.html" %}{% endwith %}</td>
         <td>
           {{ "Activo" if p.id in con_link else "Sin link" }}
           {% if p.activo %}

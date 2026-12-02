@@ -1,8 +1,9 @@
 """Rutas del mantenimiento: proveedores (con el link a su portal), planes (en pantalla, "mantenimientos programados"),
 tareas (con su conversación, sus avisos y las acciones de la administración), agenda y calendario de visitas. El portal del
 proveedor, que no tiene login, está en `portal.py`. Solo la administración del consorcio elegido; el resto recibe 403, como en las otras pantallas de
-administración. Un id de otro consorcio da 404. La excepción es `/avisos`, la pantalla de los vecinos y el consejo, donde la
-administración recibe 403.
+administración. Un id de otro consorcio da 404. Las excepciones son `/avisos`, la pantalla de los vecinos y el consejo, y
+`/mantenimiento/consejo`, la del consejo, donde la administración recibe 403; el comprobante de una tarea lo ven la
+administración y el consejo.
 
 La lógica y las validaciones están en `mantenimiento/`: acá solo se lee el formulario y se elige la pantalla.
 """
@@ -10,36 +11,48 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
-from starlette.datastructures import FormData
+from starlette.datastructures import FormData, UploadFile
 
+from ..almacen import crudos
 from ..config import config
 from ..identidad import Identidad
 from ..mantenimiento import (
     agenda,
     avisos,
+    cierre,
     configuracion,
     consulta_tareas,
     conversacion,
     demo,
     portal,
 )
+from ..mantenimiento.interpretacion import InterpretacionCierre
 from ..mantenimiento.revision_diaria import ZONA, revisar_consorcio
 from .rutas import (
+    MARGEN_MULTIPART,
     POST_ADMINISTRADOR,
     Administrador,
     Formulario,
     Miembro,
     _campo,
+    _exigir_longitud,
     _id,
     _ir_a,
     pagina,
     plantillas,
 )
-from .sesion import Sesion, SesionActual
+from .sesion import Sesion, SesionActual, exigir_administrador, verificar_csrf
 
 router = APIRouter()
+
+
+def limitar_comprobante(request: Request) -> None:
+    _exigir_longitud(request, cierre.MAX_COMPROBANTE + MARGEN_MULTIPART)
+
+
+POST_CON_COMPROBANTE = [Depends(exigir_administrador), Depends(limitar_comprobante), Depends(verificar_csrf)]
 
 CAMPOS_PROVEEDOR = ("nombre", "rubro", "contacto", "habitual")
 CAMPOS_PLAN = ("equipo", "tipo", "frecuencia_meses", "proximo_vencimiento", "proveedor_id", "duracion_minutos",
@@ -72,7 +85,8 @@ def _pantalla_proveedores(request: Request, sesion: Sesion, identidad: Identidad
     return pagina(request, "mantenimiento_proveedores.html", sesion, identidad, status_code=status_code,
                   lista=configuracion.proveedores(identidad), para_copiar=configuracion.proveedores_para_copiar(identidad),
                   editando=editando, valores=valores or {}, error=error, aviso=aviso,
-                  con_link=portal.con_link_activo(identidad), link_nuevo=link_nuevo)
+                  con_link=portal.con_link_activo(identidad), link_nuevo=link_nuevo,
+                  cumplimiento=consulta_tareas.cumplimiento(identidad))
 
 
 def _datos_proveedor(datos: FormData) -> dict:
@@ -285,15 +299,17 @@ def tareas_reiniciar_demo(request: Request, sesion: SesionActual, identidad: Adm
 
 
 def _pantalla_tarea(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: int, status_code: int = 200,
-                    error: str = "", valores: dict | None = None) -> Response:
-    """`error` y `valores` son de la acción que se rechazó."""
+                    error: str = "", valores: dict | None = None, paso_cierre: dict | None = None) -> Response:
+    """`error` y `valores` son de la acción que se rechazó. `paso_cierre`: lo que se entendió del cierre, para confirmar."""
     datos = consulta_tareas.tarea(identidad, tarea_id)
     if datos is None:
         raise HTTPException(status_code=404)
     return pagina(request, "mantenimiento_tarea.html", sesion, identidad, status_code=status_code, tarea=datos,
                   estados=consulta_tareas.ROTULOS_ESTADO, motivos=consulta_tareas.ROTULOS_MOTIVO,
                   eventos=consulta_tareas.ROTULOS_EVENTO, actores=consulta_tareas.ROTULOS_ACTOR, error=error,
-                  valores=valores or {}, maximo=conversacion.MAX_MENSAJE, maximo_aviso=avisos.MAX_TEXTO)
+                  valores=valores or {}, maximo=conversacion.MAX_MENSAJE, maximo_aviso=avisos.MAX_TEXTO,
+                  paso_cierre=paso_cierre, resultados=cierre.RESULTADOS, con_bucket=crudos.configurado(),
+                  maximo_observacion=cierre.MAX_OBSERVACION)
 
 
 @router.get("/mantenimiento/tareas/{tarea_id}")
@@ -380,6 +396,104 @@ def tarea_aviso_aprobar(request: Request, tarea_id: str, aviso_id: str, sesion: 
 def tarea_aviso_retirar(request: Request, tarea_id: str, aviso_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
     numero = _id(aviso_id)
     return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: avisos.retirar(identidad, t, numero), ancla="avisos")
+
+
+# ------------------------------------------------------------------ cierre de la visita y comprobante
+
+
+def _archivo(datos: FormData) -> bytes | None:
+    """El comprobante, si se eligió uno. Se lee uno más que el máximo, para saber si se pasa."""
+    archivo = datos.get("comprobante")
+    if not isinstance(archivo, UploadFile) or not archivo.filename:
+        return None
+    return archivo.file.read(cierre.MAX_COMPROBANTE + 1)
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/cierre", dependencies=POST_CON_COMPROBANTE)
+def tarea_cierre(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador,
+                 datos: Formulario) -> Response:
+    """Primer paso: interpreta lo que contó la administración y sube el comprobante. No toca la tarea: muestra lo que se
+    entendió para confirmarlo o corregirlo."""
+    numero, texto = _id(tarea_id), _campo(datos, "texto")
+    try:
+        contenido = _archivo(datos)
+        propuesto = cierre.interpretar(identidad, numero, texto)
+        comprobante = "" if contenido is None else cierre.subir_comprobante(identidad, contenido)
+    except conversacion.TareaNoDisponible as e:
+        raise HTTPException(status_code=404) from e
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_tarea(request, sesion, identidad, numero, 422, str(e), {"texto_cierre": texto})
+    return _pantalla_tarea(request, sesion, identidad, numero, paso_cierre={
+        "texto": texto, "propuesto": propuesto, "comprobante": comprobante,
+        "observacion": propuesto.observacion[:cierre.MAX_OBSERVACION] if propuesto else ""})
+
+
+def _propuesto(datos: FormData) -> InterpretacionCierre | None:
+    resultado = _campo(datos, "propuesto_resultado")
+    if resultado not in cierre.RESULTADOS:
+        return None
+    return InterpretacionCierre(resultado=resultado, observacion=_campo(datos, "propuesto_observacion")[:300])
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/cierre/confirmar", dependencies=POST_ADMINISTRADOR)
+def tarea_cierre_confirmar(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador,
+                           datos: Formulario) -> Response:
+    """Segundo paso: vale el resultado que eligió la administración."""
+    numero = _id(tarea_id)
+    paso = {"texto": _campo(datos, "texto"), "propuesto": _propuesto(datos), "comprobante": _campo(datos, "comprobante"),
+            "observacion": _campo(datos, "observacion")}
+    try:
+        cierre.confirmar(identidad, numero, paso["texto"], _campo(datos, "resultado"), paso["propuesto"], paso["comprobante"],
+                         datetime.now(ZONA), paso["observacion"])
+    except conversacion.TareaNoDisponible as e:
+        raise HTTPException(status_code=404) from e
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_tarea(request, sesion, identidad, numero, 422, str(e), paso_cierre=paso)
+    return _ir_a(f"/mantenimiento/tareas/{numero}#ultimo")
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/cerrar", dependencies=POST_ADMINISTRADOR)
+def tarea_cerrar(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: cierre.cerrar_como_realizada(identidad, t, ahora))
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/comprobante", dependencies=POST_CON_COMPROBANTE)
+def tarea_comprobante_adjuntar(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador,
+                               datos: Formulario) -> Response:
+    """Después del cierre, a una tarea realizada sin comprobante."""
+    contenido = _archivo(datos)
+
+    def adjuntar(numero: int, ahora: datetime) -> None:
+        if contenido is None:
+            raise configuracion.DatosInvalidos("Elegí el archivo del comprobante.")
+        cierre.adjuntar(identidad, numero, cierre.subir_comprobante(identidad, contenido), ahora)
+
+    return _accion(request, sesion, identidad, tarea_id, adjuntar)
+
+
+@router.get("/mantenimiento/tareas/{tarea_id}/comprobante")
+def tarea_comprobante(tarea_id: str, identidad: Miembro) -> Response:
+    """Lo ven la administración y el consejo del consorcio; un vecino recibe 403 y una tarea de otro consorcio da 404."""
+    if not (identidad.es_administracion or "consejo" in identidad.roles):
+        raise HTTPException(status_code=403)
+    archivo = cierre.leer(identidad, _id_o_404(tarea_id))
+    if archivo is None:
+        raise HTTPException(status_code=404)
+    contenido, tipo, extension = archivo
+    return Response(contenido, media_type=tipo, headers={
+        "Content-Disposition": f'inline; filename="comprobante.{extension}"', "Cache-Control": "private, no-store"})
+
+
+# ------------------------------------------------------------------ vista del consejo
+
+
+@router.get("/mantenimiento/consejo")
+def consejo(request: Request, sesion: SesionActual, identidad: Miembro) -> Response:
+    """Solo para mirar. Propietarios, inquilinos y la administración (que tiene sus pantallas) reciben 403."""
+    if identidad.es_administracion or "consejo" not in identidad.roles:
+        raise HTTPException(status_code=403)
+    return pagina(request, "mantenimiento_consejo.html", sesion, identidad,
+                  **consulta_tareas.consejo(identidad, datetime.now(ZONA)))
 
 
 # ------------------------------------------------------------------ avisos de los vecinos y el consejo
