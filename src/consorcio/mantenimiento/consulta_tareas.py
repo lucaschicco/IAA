@@ -17,6 +17,7 @@ from ..almacen.postgres import (
     engine,
 )
 from ..identidad import Identidad
+from . import conversacion
 from .revision_diaria import ZONA
 
 MAX_CERRADAS = 50
@@ -38,10 +39,13 @@ ROTULOS_MOTIVO = {
     "modelo_no_disponible": "El asistente no estaba disponible",
     "vencimiento_proximo": "Se acerca el vencimiento",
     "plan_desactivado": "Se desactivó el mantenimiento programado",
+    "segunda_cancelacion": "El proveedor canceló por segunda vez",
 }
 ROTULOS_EVENTO = {
     "pedido": "Pedido al proveedor", "respuesta_proveedor": "Respuesta del proveedor",
     "reporte_visita": "Reporte de la visita", "cambio_estado": "Cambio de estado", "recordatorio": "Recordatorio",
+    "mensaje_agente": "Mensaje del asistente", "mensaje_administracion": "Mensaje de la administración",
+    "pregunta_derivada": "Pregunta del proveedor para la administración",
 }
 ROTULOS_ACTOR = {"sistema": "Sistema", "administracion": "Administración", "proveedor": "Proveedor"}
 
@@ -87,4 +91,6 @@ def tarea(identidad: Identidad, tarea_id: int) -> dict | None:
         historial = [{"fecha": e.creado_en.astimezone(ZONA), "tipo": e.tipo, "estado_origen": e.estado_origen,
                       "estado_destino": e.estado_destino, "actor": e.actor, "usuario": nombre, "motivo": e.motivo,
                       "texto": e.texto, "propuesto": e.propuesto, "final": e.final} for e, nombre in eventos]
-        return {**_fila(*fila), "historial": historial}
+        return {**_fila(*fila), "historial": historial, "conversacion": conversacion.mensajes(s, tarea_id),
+                "pregunta_pendiente": conversacion.pregunta_pendiente(s, tarea_id), "abierta": fila[0].estado in ESTADOS_TAREA_ABIERTA,
+                "fecha_propuesta": fila[0].fecha_propuesta and fila[0].fecha_propuesta.astimezone(ZONA)}

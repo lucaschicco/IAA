@@ -23,6 +23,7 @@ MOTIVO_PROVEEDOR_SIN_RESPUESTA = "proveedor_sin_respuesta"
 MOTIVO_SIN_FECHA_CONFIRMADA = "sin_fecha_confirmada"
 MOTIVO_SIN_REPORTE = "sin_reporte"
 MOTIVO_VENCIMIENTO_SIGUIENTE = "vencimiento_siguiente"
+MOTIVO_SEGUNDA_CANCELACION = "segunda_cancelacion"
 
 
 def cambiar_estado(

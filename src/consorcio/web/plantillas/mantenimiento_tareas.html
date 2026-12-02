@@ -11,6 +11,16 @@
   </div>
 </header>
 
+<section class="tarjeta">
+  <form method="post" action="/mantenimiento/tareas/aprobacion">
+    {% include "_csrf.html" %}
+    <input type="hidden" name="activo" value="{{ 'no' if aprobar_fechas else 'si' }}">
+    <p><strong>Quiero aprobar las fechas y los avisos antes de que salgan:</strong> {{ "prendido" if aprobar_fechas else "apagado" }}.
+      {{ "Las fechas que acuerda el asistente esperan tu aprobación." if aprobar_fechas else "El asistente confirma solo las fechas válidas." }}</p>
+    <button type="submit" class="secundario">{{ "Apagar" if aprobar_fechas else "Prender" }}</button>
+  </form>
+</section>
+
 {% if revision_a_mano %}
 <section class="tarjeta">
   <h2>Correr revisión</h2>
@@ -24,6 +34,7 @@
   {% if resumen %}
   <div role="status">
     <p>Tareas creadas: {{ resumen.tareas_creadas }}</p>
+    <p>Pedidos publicados: {{ resumen.pedidos_publicados }}</p>
     <p>Recordatorios: {{ resumen.recordatorios }}</p>
     <p>Escaladas: {% for motivo, cantidad in resumen.escalados.items() %}{{ motivos.get(motivo, motivo) }} ({{ cantidad }}){{ ", " if not loop.last }}{% else %}ninguna{% endfor %}</p>
     <p>Mantenimientos programados salteados: {% for p in resumen.planes_salteados %}{{ p.plan }}{{ ", " if not loop.last }}{% else %}ninguno{% endfor %}</p>

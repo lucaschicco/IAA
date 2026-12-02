@@ -28,6 +28,7 @@ from ..llm import Contador, invocar_estructurado, invocar_texto
 from ..observabilidad import trazar_corrida
 from ..texto import normalizar
 from ..tope import tope_excedido
+from . import baseline
 from .agenda import DIAS, libres
 from .interpretacion import (
     Contexto,
@@ -49,6 +50,8 @@ MAX_TOKENS_REDACTADO = 400
 MAX_OFRECIDOS = 5
 DIAS_CALENDARIO = 28  # los que ve el modelo para ubicar un día de la semana
 
+PEDIDO = ("Hola, te escribimos de {edificio} por {trabajo} ({equipo}). Se puede hacer hasta el {limite}. ¿Qué día y a qué hora "
+          "podés venir?")
 CONFIRMADA = "Tu visita quedó confirmada para el {fecha}. Si no es así, respondé por acá y lo corregimos."
 PROPUESTA = "Gracias. Anotamos el {fecha}: la administración te lo confirma por acá."
 RECORDATORIO = ("Tu visita quedó confirmada para el {fecha}. Si la querés cambiar, escribí el día y la hora; si no podés venir, "
@@ -179,6 +182,13 @@ def redactar_pedido(contexto: ContextoCoordinador, contador: Contador) -> str | 
     return texto if _controlado(texto, datos) else None
 
 
+def pedido_plantilla(contexto: ContextoCoordinador) -> str:
+    """El pedido si el modelo no está o no lo pudo redactar."""
+    t = contexto.trabajo
+    return PEDIDO.format(edificio=t.edificio, trabajo=t.tipo.lower(), equipo=t.equipo,
+                         limite=contexto.agenda.limite.strftime("%d/%m/%Y"))
+
+
 # ------------------------------------------------------------------ datos del trabajo y control de lo redactado
 
 
@@ -220,6 +230,11 @@ def _controlado(texto: str, datos: str = "", prohibidas: tuple[str, ...] = ()) -
 
 def nodo_interpretar(estado: EstadoCoordinador, contexto: ContextoCoordinador, contador: Contador) -> dict:
     try:
+        if config.proveedor_mantenimiento == "fake":
+            # Solo la demo sin clave: el modelo simulado no interpreta, así que interpreta el baseline. Con Haiku no pasa
+            # nunca, y la evaluación llama a `interpretar_proveedor`, que no tiene este atajo
+            return {"interpretacion": baseline.interpretar_proveedor(estado["mensaje"], contexto.mensaje_previo,
+                                                                      contexto.agenda.ahora)}
         return {"interpretacion": interpretar_proveedor(estado["mensaje"], contexto.mensaje_previo, contexto.agenda.ahora, contador)}
     except Exception as e:
         log.warning("no se pudo interpretar el mensaje del proveedor: %s", type(e).__name__)

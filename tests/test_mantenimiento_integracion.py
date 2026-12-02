@@ -48,6 +48,13 @@ def _evento(tarea: int, tipo: str, hace_horas: float, destino: str | None = None
             {"i": tarea, "t": tipo, "o": origen, "d": destino, "m": motivo, "f": _hace(hace_horas)})
 
 
+def _pregunta(consorcio: str, equipo: str, hace_horas: float = 1, vence: str = "2027-06-15") -> int:
+    """Una tarea esperando al proveedor, con una pregunta que el agente le derivó a la administración."""
+    tarea = _tarea(consorcio, equipo, "esperando_proveedor", hace_horas, vence=vence)
+    _evento(tarea, "pregunta_derivada", hace_horas)
+    return tarea
+
+
 def _contenido(html: str) -> str:
     return html.split("<main", 1)[1]
 
@@ -63,10 +70,10 @@ def _bloque(html: str, titulo: str) -> str:
 
 def test_lo_que_espera_a_la_administracion_suma_al_menu_y_al_selector():
     _tarea(PALMERAS, "Ascensor", "escalada", motivo="sin_fecha_confirmada")
-    _tarea(PALMERAS, "Matafuegos", "pendiente")
+    _pregunta(PALMERAS, "Matafuegos")
     _tarea(PALMERAS, "Espacios comunes", "fecha_propuesta")
     _tarea(PALMERAS, "Tanques de agua", "confirmada", visita=_hace(-24))
-    _tarea(ROBLES, "Ascensor", "pendiente")
+    _pregunta(ROBLES, "Ascensor")
     html = cliente_como(DOS, PALMERAS).get("/documentos").text
     assert '<span class="aviso-numero">3</span>' in html
     assert "3 pendientes<" in _selector(html) and "1 pendiente<" in _selector(html)
@@ -85,14 +92,14 @@ def test_la_bandeja_muestra_la_seccion_mantenimiento_solo_si_hay_algo():
     html = admin.get("/bandeja").text
     assert "<h2>Mantenimiento</h2>" not in html and "No hay nada pendiente." in html
     confirmada = _tarea(PALMERAS, "Tanques de agua", "confirmada", visita=_hace(-24))
-    tardia = _tarea(PALMERAS, "Matafuegos", "pendiente", vence="2027-08-01")
+    tardia = _pregunta(PALMERAS, "Matafuegos", vence="2027-08-01")
     cercana = _tarea(PALMERAS, "Espacios comunes", "fecha_propuesta", vence="2027-07-01")
     escalada = _tarea(PALMERAS, "Ascensor", "escalada", motivo="sin_fecha_confirmada", vence="2027-09-01")
     html = _contenido(admin.get("/bandeja").text)
     assert "<h2>Mantenimiento</h2>" in html and "No hay nada pendiente." not in html
     # Las escaladas primero y después por vencimiento
     assert re.findall(r'href="/mantenimiento/tareas/(\d+)"', html) == [str(t) for t in (escalada, cercana, tardia)]
-    for esperado in ("Escalada: Sin fecha confirmada a tiempo", "Aprobar la fecha propuesta", "Aprobar el pedido",
+    for esperado in ("Escalada: Sin fecha confirmada a tiempo", "Aprobar la fecha propuesta", "Responder una pregunta del proveedor",
                      "Ascensores Inventados (demo)", "01/09/2027", f"{_hace(1).astimezone(ZONA):%d/%m/%Y}"):
         assert esperado in html
     assert f"/mantenimiento/tareas/{confirmada}" not in html
@@ -106,7 +113,7 @@ def test_la_bandeja_muestra_la_seccion_mantenimiento_solo_si_hay_algo():
 
 
 def test_el_panel_muestra_las_tareas_las_visitas_y_las_novedades():
-    pendiente = _tarea(PALMERAS, "Matafuegos", "pendiente", hace_horas=2)
+    pendiente = _pregunta(PALMERAS, "Matafuegos", hace_horas=2)
     escalada = _tarea(PALMERAS, "Ascensor", "escalada", hace_horas=5, motivo="sin_fecha_confirmada")
     _evento(escalada, "recordatorio", 24 * 8)  # de hace más de 7 días: no es novedad
     en_robles = _tarea(ROBLES, "Ascensor", "fecha_propuesta", hace_horas=3)
@@ -123,14 +130,14 @@ def test_el_panel_muestra_las_tareas_las_visitas_y_las_novedades():
 
     atender = _bloque(html, "Para atender")
     assert destinos(atender) == [(PALMERAS, str(escalada)), (ROBLES, str(en_robles)), (PALMERAS, str(pendiente))]
-    assert "Ascensor: Escalada: Sin fecha confirmada a tiempo" in atender and "Matafuegos: Aprobar el pedido" in atender
+    assert "Ascensor: Escalada: Sin fecha confirmada a tiempo" in atender and "Matafuegos: Responder una pregunta del proveedor" in atender
     visitas = _bloque(html, "Próximas visitas")
     assert destinos(visitas) == [(PALMERAS, str(confirmada))]
     assert f"Espacios comunes · {visita.astimezone(ZONA):%d/%m %H:%M}" in visitas and "Las Palmeras" in visitas
     novedades = _bloque(html, "Novedades de mantenimiento")
     assert destinos(novedades) == [(PALMERAS, str(confirmada)), (PALMERAS, str(pendiente)), (ROBLES, str(en_robles)),
                                    (PALMERAS, str(escalada))]
-    for esperado in ("Espacios comunes: Visita confirmada", "Matafuegos: Tarea creada", "Ascensor: Fecha propuesta",
+    for esperado in ("Espacios comunes: Visita confirmada", "Matafuegos: Pregunta derivada a la administración", "Ascensor: Fecha propuesta",
                      "Ascensor: Escalada: Sin fecha confirmada a tiempo"):
         assert esperado in novedades
     tarjetas = html.split('class="panel-consorcios"', 1)[1]

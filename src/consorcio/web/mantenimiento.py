@@ -1,5 +1,6 @@
-"""Rutas del mantenimiento: proveedores, planes (en pantalla, "mantenimientos programados"), tareas, agenda y
-calendario de visitas. Solo la administración del consorcio elegido; el resto recibe 403, como en las otras pantallas de
+"""Rutas del mantenimiento: proveedores (con el link a su portal), planes (en pantalla, "mantenimientos programados"),
+tareas (con su conversación y las acciones de la administración), agenda y calendario de visitas. El portal del
+proveedor, que no tiene login, está en `portal.py`. Solo la administración del consorcio elegido; el resto recibe 403, como en las otras pantallas de
 administración. Un id de otro consorcio da 404.
 
 La lógica y las validaciones están en `mantenimiento/`: acá solo se lee el formulario y se elige la pantalla.
@@ -14,7 +15,7 @@ from starlette.datastructures import FormData
 
 from ..config import config
 from ..identidad import Identidad
-from ..mantenimiento import agenda, configuracion, consulta_tareas
+from ..mantenimiento import agenda, configuracion, consulta_tareas, conversacion, portal
 from ..mantenimiento.revision_diaria import ZONA, revisar_consorcio
 from .rutas import (
     POST_ADMINISTRADOR,
@@ -55,11 +56,12 @@ def _id_o_404(valor: str) -> int:
 
 def _pantalla_proveedores(request: Request, sesion: Sesion, identidad: Identidad, status_code: int = 200,
                           editando: int | None = None, valores: dict | None = None, error: str = "",
-                          aviso: str = "") -> Response:
-    """`error` es del formulario de alta o edición; `aviso`, de dar de baja o copiar."""
+                          aviso: str = "", link_nuevo: dict | None = None) -> Response:
+    """`error` es del formulario de alta o edición; `aviso`, de dar de baja o copiar. `link_nuevo` se muestra una sola vez."""
     return pagina(request, "mantenimiento_proveedores.html", sesion, identidad, status_code=status_code,
                   lista=configuracion.proveedores(identidad), para_copiar=configuracion.proveedores_para_copiar(identidad),
-                  editando=editando, valores=valores or {}, error=error, aviso=aviso)
+                  editando=editando, valores=valores or {}, error=error, aviso=aviso,
+                  con_link=portal.con_link_activo(identidad), link_nuevo=link_nuevo)
 
 
 def _datos_proveedor(datos: FormData) -> dict:
@@ -114,6 +116,16 @@ def proveedor_guardar(request: Request, proveedor_id: str, sesion: SesionActual,
         return _pantalla_proveedores(request, sesion, identidad, 422, editando=_id(proveedor_id), valores=valores,
                                      error=str(e))
     return _ir_a("/mantenimiento/proveedores")
+
+
+@router.post("/mantenimiento/proveedores/{proveedor_id}/link", dependencies=POST_ADMINISTRADOR)
+def proveedor_link(request: Request, proveedor_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    """El link al portal del proveedor, que se ve una sola vez. Generar otro anula el anterior."""
+    token = portal.generar_link(identidad, _id(proveedor_id))
+    if token is None:
+        raise HTTPException(status_code=404)
+    url = f"{str(request.base_url).rstrip('/')}/proveedor/{token}"
+    return _pantalla_proveedores(request, sesion, identidad, link_nuevo={"proveedor_id": _id(proveedor_id), "url": url})
 
 
 @router.post("/mantenimiento/proveedores/{proveedor_id}/activo", dependencies=POST_ADMINISTRADOR)
@@ -214,7 +226,8 @@ def _pantalla_tareas(request: Request, sesion: Sesion, identidad: Identidad, sta
     return pagina(request, "mantenimiento_tareas.html", sesion, identidad, status_code=status_code,
                   **consulta_tareas.tareas(identidad), estados=consulta_tareas.ROTULOS_ESTADO,
                   motivos=consulta_tareas.ROTULOS_MOTIVO, revision_a_mano=config.web_selector_usuarios,
-                  fecha=hoy if fecha is None else fecha, error=error, resumen=resumen)
+                  fecha=hoy if fecha is None else fecha, error=error, resumen=resumen,
+                  aprobar_fechas=conversacion.aprobar_fechas(identidad))
 
 
 @router.get("/mantenimiento/tareas")
@@ -223,6 +236,13 @@ def tareas(request: Request, sesion: SesionActual, identidad: Administrador, tar
     if tarea:
         return _ir_a(f"/mantenimiento/tareas/{_id_o_404(tarea)}")
     return _pantalla_tareas(request, sesion, identidad)
+
+
+@router.post("/mantenimiento/tareas/aprobacion", dependencies=POST_ADMINISTRADOR)
+def tareas_aprobacion(identidad: Administrador, datos: Formulario) -> Response:
+    """El interruptor "quiero aprobar las fechas y los avisos antes de que salgan"."""
+    conversacion.cambiar_aprobar_fechas(identidad, _activo(datos))
+    return _ir_a("/mantenimiento/tareas")
 
 
 @router.post("/mantenimiento/tareas/revisar", dependencies=POST_ADMINISTRADOR)
@@ -239,14 +259,72 @@ def tareas_revisar(request: Request, sesion: SesionActual, identidad: Administra
     return _pantalla_tareas(request, sesion, identidad, fecha=fecha, resumen=resumen)
 
 
-@router.get("/mantenimiento/tareas/{tarea_id}")
-def tarea(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
-    datos = consulta_tareas.tarea(identidad, _id_o_404(tarea_id))
+def _pantalla_tarea(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: int, status_code: int = 200,
+                    error: str = "", valores: dict | None = None) -> Response:
+    """`error` y `valores` son de la acción que se rechazó."""
+    datos = consulta_tareas.tarea(identidad, tarea_id)
     if datos is None:
         raise HTTPException(status_code=404)
-    return pagina(request, "mantenimiento_tarea.html", sesion, identidad, tarea=datos,
+    return pagina(request, "mantenimiento_tarea.html", sesion, identidad, status_code=status_code, tarea=datos,
                   estados=consulta_tareas.ROTULOS_ESTADO, motivos=consulta_tareas.ROTULOS_MOTIVO,
-                  eventos=consulta_tareas.ROTULOS_EVENTO, actores=consulta_tareas.ROTULOS_ACTOR)
+                  eventos=consulta_tareas.ROTULOS_EVENTO, actores=consulta_tareas.ROTULOS_ACTOR, error=error,
+                  valores=valores or {}, maximo=conversacion.MAX_MENSAJE)
+
+
+@router.get("/mantenimiento/tareas/{tarea_id}")
+def tarea(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    return _pantalla_tarea(request, sesion, identidad, _id_o_404(tarea_id))
+
+
+def _accion(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: str, hacer, valores: dict | None = None) -> Response:
+    """Una acción de la administración sobre la tarea: si no se puede, la misma pantalla con el motivo."""
+    numero = _id(tarea_id)
+    try:
+        hacer(numero, datetime.now(ZONA))
+    except conversacion.TareaNoDisponible as e:
+        raise HTTPException(status_code=404) from e
+    except configuracion.DatosInvalidos as e:
+        return _pantalla_tarea(request, sesion, identidad, numero, 422, str(e), valores)
+    return _ir_a(f"/mantenimiento/tareas/{numero}")
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/responder", dependencies=POST_ADMINISTRADOR)
+def tarea_responder(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador,
+                    datos: Formulario) -> Response:
+    texto = _campo(datos, "mensaje")
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.responder(identidad, t, texto, ahora),
+                   {"mensaje": texto})
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/aprobar-fecha", dependencies=POST_ADMINISTRADOR)
+def tarea_aprobar_fecha(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.aprobar_fecha(identidad, t, ahora))
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/no-aceptar-fecha", dependencies=POST_ADMINISTRADOR)
+def tarea_no_aceptar_fecha(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.no_aceptar_fecha(identidad, t, ahora))
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/fecha", dependencies=POST_ADMINISTRADOR)
+def tarea_fecha(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador,
+                datos: Formulario) -> Response:
+    fecha, hora = _campo(datos, "fecha"), _campo(datos, "hora")
+    return _accion(request, sesion, identidad, tarea_id,
+                   lambda t, ahora: conversacion.cargar_fecha(identidad, t, fecha, hora, ahora), {"fecha": fecha, "hora": hora})
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/retomar", dependencies=POST_ADMINISTRADOR)
+def tarea_retomar(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador,
+                  datos: Formulario) -> Response:
+    texto = _campo(datos, "mensaje")
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.retomar(identidad, t, texto, ahora),
+                   {"retomar": texto})
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/cancelar", dependencies=POST_ADMINISTRADOR)
+def tarea_cancelar(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.cancelar(identidad, t, ahora))
 
 
 # ------------------------------------------------------------------ agenda y calendario

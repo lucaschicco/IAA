@@ -80,16 +80,16 @@ otro significado: acá quiere decir que la tarea está creada y el pedido al pro
 | Origen | Qué lo dispara | Destino | Quién actúa |
 |---|---|---|---|
 | — | La tarea diaria encuentra un plan activo dentro del plazo de coordinación y sin otra tarea abierta del mismo plan | `pendiente` | Sistema. El modelo redacta el pedido |
-| `pendiente` | Se redacta el pedido | `esperando_proveedor` | Agente. Lo publica en el portal del proveedor |
+| `pendiente` | Se redacta el pedido, después de la transacción de la tarea diaria | `esperando_proveedor` | Agente. Lo publica en el portal del proveedor; si el modelo falla o el tope está excedido, con una plantilla |
 | `esperando_proveedor` | Pasan 48 h sin respuesta | `esperando_proveedor`, con un recordatorio: una alerta en el panel | Sistema |
 | `esperando_proveedor` | Pasan otras 48 h desde el recordatorio sin respuesta | `escalada` | Sistema |
 | `esperando_proveedor` | El texto libre es ambiguo ("la semana que viene") o propone un horario que no está libre o es posterior a la fecha límite (§5) | `esperando_proveedor`. Repregunta con horarios libres. Si no queda ninguno, `escalada` | Agente |
 | `esperando_proveedor` | Pregunta algo | `esperando_proveedor`. Responde si está en los datos del trabajo; si no, se lo deriva a la administración, que contesta en el mismo chat | Agente |
 | `esperando_proveedor` | Acepta o propone una fecha válida | `confirmada` y se publica el aviso. Con el interruptor prendido, `fecha_propuesta` | Agente. La validación es de código |
 | `esperando_proveedor` | Rechaza el trabajo | `escalada` | Proveedor |
-| `fecha_propuesta` | La administración aprueba la fecha | `confirmada`. El modelo redacta el aviso | Administración |
+| `fecha_propuesta` | La administración aprueba la fecha, que se vuelve a validar | `confirmada`. El proveedor recibe la confirmación | Administración |
 | `fecha_propuesta` | La administración no acepta la fecha | `esperando_proveedor`. Se le ofrecen otros horarios | Administración |
-| `pendiente`, `esperando_proveedor`, `fecha_propuesta`, `escalada` | La administración carga a mano una fecha acordada por fuera (por teléfono) | `confirmada`, con la misma validación de horario libre | Administración |
+| `pendiente`, `esperando_proveedor`, `fecha_propuesta`, `escalada` | La administración carga a mano una fecha acordada por fuera (por teléfono) | `confirmada`, con la misma validación de horario libre. También desde `confirmada`, para cambiarla. El proveedor recibe un mensaje con la fecha | Administración |
 | `pendiente`, `esperando_proveedor`, `fecha_propuesta` | Faltan 3 días para el vencimiento y no hay fecha confirmada | `escalada` | Sistema |
 | `confirmada` | Le toca publicarse a un aviso y no está aprobado | `escalada`. El aviso no se publica | Sistema |
 | `confirmada` | El proveedor escribe otra fecha válida | `confirmada`, con la fecha nueva | Agente |
@@ -100,7 +100,7 @@ otro significado: acá quiere decir que la tarea está creada y el pedido al pro
 | `confirmada` | Pasa el día de la visita y no se reportó nada | `escalada`, marcada "sin reporte" | Sistema, al día siguiente |
 | `confirmada` | La administración reporta que el trabajo se hizo | `realizada` | Administración. Suma una visita hecha al historial |
 | `escalada` | La administración decide cerrar la tarea | `realizada` | Administración |
-| `escalada` | La administración retoma la coordinación | `pendiente` | Administración |
+| `escalada` | La administración retoma la coordinación | `esperando_proveedor`, con un mensaje opcional al proveedor | Administración |
 | Cualquiera menos `realizada`, `escalada` y `cancelada` | Se pasa el vencimiento siguiente del plan con la tarea todavía abierta | `escalada` | Sistema |
 | Cualquiera menos `realizada` | La administración cancela o desactiva el plan | `cancelada` | Administración |
 
@@ -162,7 +162,8 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
     se actualiza la librería.
 - **Zona horaria:** las fechas se guardan en UTC. El horario de visitas, los horarios libres y "el mismo día" de la tarea
   diaria se calculan en `America/Argentina/Buenos_Aires`.
-- **Tarea diaria:** revisa todo lo anterior sin modelo.
+- **Tarea diaria:** revisa todo lo anterior sin modelo. Después publica el pedido de cada tarea nueva, que sí usa el
+  modelo (§4).
   - Correrla dos veces el mismo día no duplica nada: hay una tarea por plan y vencimiento, y un solo
     recordatorio, escalado o publicación por tarea y por hecho.
   - No crea la tarea siguiente mientras haya una abierta del mismo plan. Si se pasa el vencimiento siguiente con
@@ -206,8 +207,8 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
   "te esperamos", "nos vemos"): si lo tiene, sale una plantilla. La respuesta a una pregunta y el
   pedido no pueden tener números ni días que no estén en los datos: si los tienen, la pregunta se deriva y el pedido se
   escala.
-- **Pendiente de la parte 6b:** un tope de mensajes del proveedor por tarea o por día. El tope de gasto se consulta antes
-  de cada llamada, pero un link público permite mandar mensajes sin límite.
+- **Tope de mensajes:** 5 por minuto y 40 por día por proveedor (§8). El tope de gasto se consulta además antes de cada
+  llamada.
 - **Modelo:** `MANTENIMIENTO_LLM_PROVIDER` y `MANTENIMIENTO_LLM_MODEL`; vacíos, los del sistema.
 - **Prompts:** van en un skill nuevo, `skills/mantenimiento/SKILL.md`, con `version:` en el frontmatter. No van
   en el código.
@@ -242,25 +243,45 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 |---|---|---|
 | Proveedores | Administración | Alta, edición e historial de cumplimiento de cada proveedor |
 | Planes | Administración | Alta, edición y desactivación de planes, con sus plazos y destinatarios |
-| Tareas | Administración | Las tareas abiertas y las cerradas (las 50 de vencimiento más reciente), y el detalle de cada una con su historial. Solo lectura |
+| Tareas | Administración | Las tareas abiertas y las cerradas (las 50 de vencimiento más reciente), y el interruptor de aprobación. En el detalle, el historial, la conversación con el proveedor y las acciones: responder en el chat, aprobar o no aceptar la fecha propuesta, cargar una fecha a mano, retomar una escalada y cancelar |
 | Panel de mantenimiento | Administración | Vencimientos próximos, tareas atrasadas y lo que espera aprobación. Escalados. Alertas de proveedor sin respuesta. Tareas cerradas sin comprobante. Unidades afectadas sin usuario, para que la administración les avise por su cuenta. Historial |
 | Agenda (`/mantenimiento/agenda`) | Administración | El horario de visitas, que se guarda completo, y las próximas visitas confirmadas |
 | Calendario (`/mantenimiento/calendario`) | Administración | La semana en una grilla de 30 minutos: disponible, visita confirmada, feriado, fuera de horario o pasado. Solo lectura |
-| Portal del proveedor (`/proveedor/<token>`) | Proveedor, sin login | Todos sus pedidos, con una conversación en cada uno. El detalle se completa en la parte 6b |
+| Portal del proveedor (`/proveedor/<token>`) | Proveedor, sin login | Sus pedidos abiertos y los 10 cerrados más recientes, y en cada uno la conversación y un cuadro para escribir |
 | Avisos | Cada usuario | Sus avisos, leídos y sin leer |
 
 - En la web, los planes se llaman "mantenimientos programados".
 - Solo en la demo (`WEB_SELECTOR_USUARIOS=true`), la pantalla de tareas tiene un botón "Correr revisión": corre la
   tarea diaria del consorcio elegido en la fecha que se indique, a las 08:00 de Buenos Aires.
-- Una tarea espera a la administración si está `pendiente`, `fecha_propuesta` o `escalada`, o si está
-  `esperando_proveedor` con un recordatorio posterior al último paso a ese estado. Se ve en:
+- Una tarea espera a la administración si está `fecha_propuesta` o `escalada`, si tiene una pregunta del proveedor sin
+  responder, o si está `esperando_proveedor` con un recordatorio posterior al último paso a ese estado. Se ve en:
   - la Bandeja: una sección "Mantenimiento", aparte de reclamos y derivaciones;
   - el número de la Bandeja en el menú y el de cada consorcio en la barra, sumadas a las solicitudes pendientes;
   - el Panel: "Para atender", con su total. El Panel tiene además las próximas visitas (7 días), las novedades de los
     últimos 7 días y, por consorcio, las tareas abiertas, las escaladas y el próximo vencimiento.
-- `/proveedor/<token>` se suma a las excepciones de la redirección a `/entrar`.
-  - El token del link es la autorización.
-  - El CSRF de esa página se ata al token del link, no a la sesión.
+- **Link del proveedor:** uno permanente por proveedor y por consorcio. En Proveedores, "Generar link" lo muestra una
+  sola vez para copiar, y generar otro anula el anterior. A la base va solo el hash del token, como en `invitaciones`.
+- **Portal (`web/portal.py`):** no pide sesión, así que no pasa por la redirección a `/entrar`.
+  - El token del link es la autorización. Un token inválido, anulado o de un proveedor dado de baja, y una tarea de
+    otro proveedor, dan siempre el mismo 404.
+  - El CSRF se ata al token del link, no a una sesión.
+  - Mensajes de hasta 1000 caracteres, 5 por minuto y 40 por día (de Buenos Aires) por proveedor. Pasado el límite, el
+    mensaje no se guarda y no se llama al modelo.
+  - Una tarea escalada guarda el mensaje y contesta con un texto fijo, sin pasar por el agente. Una cerrada es solo para
+    leer.
+  - Si algo falla al procesar un mensaje, se guarda igual como pregunta pendiente para la administración y el proveedor
+    lee "No pudimos procesar tu mensaje; la administración lo va a ver por acá".
+  - Un link que no sirve tiene su propia página ("Este link no es válido o ya no está activo"), con 404.
+  - Limitación conocida: el token va en la URL, así que queda en los logs de acceso de uvicorn, como el de las
+    invitaciones.
+- **Interruptor:** "Quiero aprobar las fechas y los avisos antes de que salgan", arriba en Tareas (`ajustes_mantenimiento`).
+  Con una visita ya confirmada, la fecha nueva queda propuesta y la confirmada sigue en pie (también en el calendario):
+  si la administración la aprueba, la reemplaza; si no, la tarea vuelve a la confirmada y el proveedor recibe "Se
+  mantiene la visita del …".
+- **Pregunta derivada:** queda pendiente hasta que la administración responde en el chat, y mientras tanto la tarea
+  aparece para atender.
+- **Demo sin clave:** con el modelo simulado, el pedido sale con la plantilla y la interpretación la hace el baseline. No
+  pasa con un modelo real ni en la evaluación.
 - Todo POST lleva CSRF, la CSP sigue siendo `default-src 'self'`, los tonos van en `web.css` y los íconos en
   `_iconos.html`.
 
@@ -318,7 +339,7 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
   - el agente de los vecinos ni su skill: el coordinador es otro grafo, con su propio skill;
   - la tabla `solicitudes`: lo de mantenimiento se lee de las tareas.
 - **Toca:**
-  - la redirección a `/entrar`, que suma la excepción `/proveedor/<token>`;
+  - `web/app.py`, que suma el router del portal, y `web/sesion.py`, que suma el CSRF atado al link;
   - el menú de la web;
   - la Bandeja, el contador de pendientes y el Panel, que leen de `mantenimiento/integracion.py` (§8);
   - el bucket, con una función nueva en `crudos.py`;

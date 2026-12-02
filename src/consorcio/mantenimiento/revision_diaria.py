@@ -1,4 +1,5 @@
-"""Revisión diaria del mantenimiento, sin modelo: `consorcio revisar-mantenimiento`.
+"""Revisión diaria del mantenimiento: `consorcio revisar-mantenimiento`. Sin modelo, salvo el pedido de cada tarea
+nueva, que se redacta después de la transacción (`conversacion.publicar_pedidos`).
 
 Recorre todos los consorcios, cada uno en su transacción: si uno falla, se deshace solo lo suyo y sigue con los
 demás. Cada paso mira el estado que dejó el anterior, y todo lo que hace queda registrado en la base: correrla dos
@@ -22,6 +23,7 @@ from ..almacen.postgres import (
     crear_tablas,
     engine,
 )
+from .conversacion import publicar_pedidos
 from .tareas import (
     MOTIVO_PROVEEDOR_SIN_RESPUESTA,
     MOTIVO_SIN_FECHA_CONFIRMADA,
@@ -42,11 +44,11 @@ log = logging.getLogger("consorcio.mantenimiento")
 
 
 def revisar(ahora: datetime) -> dict:
-    """Devuelve `{"tareas_creadas", "recordatorios", "escalados": {motivo: cantidad}, "planes_salteados": [...],
-    "tareas_salteadas": [...], "consorcios_con_error": [...]}`. De un consorcio que falló no se cuenta nada: lo suyo
+    """Devuelve `{"tareas_creadas", "pedidos_publicados", "recordatorios", "escalados": {motivo: cantidad},
+    "planes_salteados": [...], "tareas_salteadas": [...], "consorcios_con_error": [...]}`. De un consorcio que falló no se cuenta nada: lo suyo
     se deshizo."""
     crear_tablas()
-    total = {"tareas_creadas": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
+    total = {"tareas_creadas": 0, "pedidos_publicados": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
              "tareas_salteadas": [], "consorcios_con_error": []}
     with Session(engine()) as s:
         consorcios = s.scalars(select(Consorcio.id).order_by(Consorcio.id)).all()
@@ -58,6 +60,7 @@ def revisar(ahora: datetime) -> dict:
             total["consorcios_con_error"].append(cid)
             continue
         total["tareas_creadas"] += resumen["tareas_creadas"]
+        total["pedidos_publicados"] += resumen["pedidos_publicados"]
         total["recordatorios"] += resumen["recordatorios"]
         total["planes_salteados"] += resumen["planes_salteados"]
         total["tareas_salteadas"] += resumen["tareas_salteadas"]
@@ -69,7 +72,7 @@ def revisar(ahora: datetime) -> dict:
 def revisar_consorcio(cid: str, ahora: datetime) -> dict:
     """Un solo consorcio, en su transacción: el mismo resumen que `revisar`, sin `consorcios_con_error`."""
     hoy = ahora.astimezone(ZONA).date()
-    resumen = {"tareas_creadas": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
+    resumen = {"tareas_creadas": 0, "pedidos_publicados": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
                "tareas_salteadas": []}
     with Session(engine()) as s, s.begin():
         _crear_tareas(s, cid, hoy, ahora, resumen)
@@ -77,6 +80,10 @@ def revisar_consorcio(cid: str, ahora: datetime) -> dict:
         _sin_fecha_a_tiempo(s, cid, hoy, ahora, resumen)
         _sin_reporte(s, cid, hoy, ahora, resumen)
         _vencimiento_siguiente(s, cid, hoy, ahora, resumen)
+    try:  # fuera de la transacción: el pedido lo redacta el modelo. Si falla, queda en `pendiente` y sale mañana
+        resumen["pedidos_publicados"] = publicar_pedidos(cid, ahora)
+    except Exception:
+        log.exception("no se pudieron publicar los pedidos de %s", cid)
     return resumen
 
 

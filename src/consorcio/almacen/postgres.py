@@ -646,8 +646,9 @@ ESTADOS_TAREA = ("pendiente", "esperando_proveedor", "fecha_propuesta", "confirm
 ESTADOS_TAREA_ABIERTA = ("pendiente", "esperando_proveedor", "fecha_propuesta", "confirmada", "escalada")
 MOTIVOS_ESCALADO = ("proveedor_sin_respuesta", "proveedor_rechaza", "sin_fecha_confirmada", "aviso_sin_aprobar",
                     "sin_acceso", "parcial", "requiere_seguimiento", "sin_reporte", "vencimiento_siguiente",
-                    "modelo_no_disponible")
-TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_visita", "cambio_estado", "recordatorio")
+                    "modelo_no_disponible", "segunda_cancelacion")
+TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_visita", "cambio_estado", "recordatorio", "mensaje_agente",
+                      "mensaje_administracion", "pregunta_derivada")
 ACTORES_TAREA = ("sistema", "administracion", "proveedor")
 TIPOS_AVISO = ("visita", "reprogramacion", "cancelacion")
 ESTADOS_AVISO = ("borrador", "aprobado", "publicado")
@@ -818,18 +819,29 @@ class AvisoLectura(Base):
 
 
 class LinkProveedor(Base):
-    """Link de un proveedor a su tarea. Como en `invitaciones`, se guarda el hash del token, no el token.
-    Generar uno nuevo anula el anterior (`anulado_en`)."""
+    """El link permanente de un proveedor a su portal, con todos sus pedidos. Como en `invitaciones`, se guarda el hash
+    del token, no el token. Generar uno nuevo anula el anterior (`anulado_en`): hay uno solo activo por proveedor."""
 
     __tablename__ = "links_proveedor"
-    __table_args__ = (UniqueConstraint("token_hash", name="uq_links_proveedor_token_hash"),)
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_links_proveedor_token_hash"),
+        Index("uq_links_proveedor_activo", "proveedor_id", unique=True, postgresql_where=text("anulado_en IS NULL")),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
-    tarea_id: Mapped[int] = mapped_column(ForeignKey("tareas.id"))
+    proveedor_id: Mapped[int] = mapped_column(ForeignKey("proveedores.id"))
     token_hash: Mapped[str] = mapped_column(Text)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
-    vence_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     anulado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AjustesMantenimiento(Base):
+    """Ajustes del mantenimiento de un consorcio. Sin fila, todo apagado."""
+
+    __tablename__ = "ajustes_mantenimiento"
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"), primary_key=True)
+    # "Quiero aprobar las fechas y los avisos antes de que salgan"
+    aprobar_fechas: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
 
 
 # ------------------------------------------------------------------ operaciones

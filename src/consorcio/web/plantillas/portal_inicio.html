@@ -1,0 +1,29 @@
+{% extends "portal_base.html" %}
+{% block contenido %}
+<header>
+  <h1>Pedidos de mantenimiento</h1>
+  <p class="nota">{{ proveedor.nombre }}. Entrá a un pedido para ver la conversación y escribir.</p>
+</header>
+
+<h2>Abiertos</h2>
+{% for p in abiertos %}
+<a href="/proveedor/{{ token }}/tareas/{{ p.id }}" class="portal-pedido">
+  <strong>{{ p.equipo }}</strong>
+  <span>{{ p.tipo }} · {{ p.edificio }}</span>
+  <span class="estado">{{ p.estado }}{% if p.fecha_confirmada %}: {{ p.fecha_confirmada.strftime("%d/%m %H:%M") }}{% endif %}</span>
+</a>
+{% else %}
+<p class="nota">No tenés pedidos abiertos.</p>
+{% endfor %}
+
+{% if cerrados %}
+<h2>Cerrados</h2>
+{% for p in cerrados %}
+<a href="/proveedor/{{ token }}/tareas/{{ p.id }}" class="portal-pedido">
+  <strong>{{ p.equipo }}</strong>
+  <span>{{ p.tipo }} · {{ p.edificio }}</span>
+  <span class="estado">{{ p.estado }}</span>
+</a>
+{% endfor %}
+{% endif %}
+{% endblock %}

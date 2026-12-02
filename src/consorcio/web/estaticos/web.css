@@ -884,3 +884,14 @@ a.opcion-consorcio { display: flex; text-decoration: none; }
 .casilla-feriado { background: var(--rojo-fondo); color: var(--rojo); }
 .casilla-fuera_de_horario { background: var(--superficie-2); color: var(--suave); }
 .casilla-pasado { background: var(--borde); color: var(--suave); }
+
+/* Portal del proveedor y conversación de una tarea de mantenimiento */
+.portal { max-width: 720px; margin: 0 auto; padding: 16px; }
+.portal-pedido { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; padding: 14px 16px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); color: var(--texto); text-decoration: none; }
+.portal-pedido .estado { align-self: flex-start; }
+.chat { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+.chat-mensaje { max-width: 85%; padding: 10px 14px; border: 1px solid var(--borde); border-radius: 16px; background: var(--superficie); }
+.chat-mensaje small { color: var(--suave); }
+.chat-mensaje p { margin: 4px 0 0; }
+.chat-nosotros { align-self: flex-start; }
+.chat-proveedor { align-self: flex-end; background: var(--menu-activo); }

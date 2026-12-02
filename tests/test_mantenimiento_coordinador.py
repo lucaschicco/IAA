@@ -65,6 +65,8 @@ def modelo(monkeypatch):
     m = Modelo()
     monkeypatch.setattr(llm, "obtener_llm", lambda *a, **k: m)
     monkeypatch.setattr(coordinador, "tope_excedido", lambda: False)
+    # Con el proveedor simulado interpreta el baseline (la demo sin clave): acá se prueba el camino del modelo
+    monkeypatch.setattr(config, "mantenimiento_llm_provider", "anthropic")
     return m
 
 
@@ -195,6 +197,7 @@ def test_cada_llamada_registra_el_gasto_con_su_nodo(modelo, monkeypatch):
 
 def test_evaluar_con_el_agente_corre_dev_y_escribe_el_json(modelo, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(evaluar, "DIR_EVALUACIONES", tmp_path)
+    monkeypatch.setattr(config, "mantenimiento_llm_provider", "")  # el simulado: la evaluación no toma el atajo de la demo
     modelo.salidas["InterpretacionProveedor"] = InterpretacionProveedor(intencion="ambigua")
     # Sin la interpretación del cierre cargada, el modelo falla: cuenta como error y escala
     assert main(["evaluar-mantenimiento", "--metodo", "agente"]) == 0

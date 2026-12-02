@@ -80,13 +80,15 @@ def guardar_horario(identidad: Identidad, dias: list[tuple[str, str]]) -> None:
 
 
 def _visitas(s: Session, consorcio_id: str) -> list[dict]:
-    """Las confirmadas del consorcio, en hora de Buenos Aires. Una tarea en otro estado no cuenta."""
+    """Las confirmadas del consorcio, en hora de Buenos Aires. Cuenta también la de una tarea con otra fecha propuesta,
+    que sigue en pie hasta que se apruebe la nueva. Una tarea en otro estado no cuenta."""
     filas = s.execute(
         select(Tarea.id, PlanMantenimiento.equipo, PlanMantenimiento.tipo, Proveedor.nombre, Tarea.fecha_confirmada,
                PlanMantenimiento.duracion_minutos)
         .join(PlanMantenimiento, PlanMantenimiento.id == Tarea.plan_id)
         .join(Proveedor, Proveedor.id == Tarea.proveedor_id)
-        .where(Tarea.consorcio_id == consorcio_id, Tarea.estado == "confirmada", Tarea.fecha_confirmada.is_not(None))
+        .where(Tarea.consorcio_id == consorcio_id, Tarea.estado.in_(("confirmada", "fecha_propuesta")),
+               Tarea.fecha_confirmada.is_not(None))
         .order_by(Tarea.fecha_confirmada)
     ).all()
     return [{"tarea_id": tarea_id, "equipo": equipo, "tipo": tipo, "proveedor": proveedor,
@@ -126,11 +128,14 @@ def _agenda(s: Session, consorcio_id: str, tarea_id: int, ahora: datetime) -> _A
         .join(PlanMantenimiento, PlanMantenimiento.id == Tarea.plan_id)
         .where(Tarea.id == tarea_id, Tarea.consorcio_id == consorcio_id)).one()
     hoy = ahora.astimezone(ZONA).date()
-    limite = vencimiento + timedelta(days=tolerancia)
-    if limite < hoy:
-        limite = hoy + timedelta(days=DIAS_TRAS_VENCER)
-    return _Agenda(hoy=hoy, hasta=limite, duracion=timedelta(minutes=minutos), semana=_semana(s, consorcio_id),
+    return _Agenda(hoy=hoy, hasta=fecha_limite(vencimiento, tolerancia, hoy), duracion=timedelta(minutes=minutos), semana=_semana(s, consorcio_id),
                    visitas=[v for v in _visitas(s, consorcio_id) if v["tarea_id"] != tarea_id])
+
+
+def fecha_limite(vencimiento: date, tolerancia: int, hoy: date) -> date:
+    """El vencimiento más la tolerancia o, si esa fecha ya pasó, `DIAS_TRAS_VENCER` días después de hoy."""
+    limite = vencimiento + timedelta(days=tolerancia)
+    return limite if limite >= hoy else hoy + timedelta(days=DIAS_TRAS_VENCER)
 
 
 def _visita_que_choca(agenda: _Agenda, inicio: datetime) -> dict | None:

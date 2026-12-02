@@ -17,9 +17,71 @@
   <p>Proveedor: {{ tarea.proveedor }}</p>
   <p>Vencimiento: {{ tarea.vencimiento.strftime("%d/%m/%Y") }}</p>
   <p>Fecha confirmada: {{ tarea.fecha_confirmada.strftime("%d/%m/%Y %H:%M") if tarea.fecha_confirmada else "sin confirmar" }}</p>
+  {% if tarea.fecha_propuesta and tarea.estado == "fecha_propuesta" %}<p>Fecha propuesta: {{ tarea.fecha_propuesta.strftime("%d/%m/%Y %H:%M") }}</p>{% endif %}
   {% if tarea.sin_reporte %}<p>Sin reporte de la visita.</p>{% endif %}
   {% if tarea.sin_comprobante %}<p>Sin comprobante.</p>{% endif %}
 </section>
+{% if error %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error }}</span></p>{% endif %}
+
+{% if tarea.estado == "fecha_propuesta" %}
+<section class="tarjeta">
+  <h2>Fecha propuesta</h2>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/aprobar-fecha">{% include "_csrf.html" %}<button type="submit">{{ i.icono("listo") }}Aprobar la fecha</button></form>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/no-aceptar-fecha">{% include "_csrf.html" %}<button type="submit" class="secundario">No aceptarla y ofrecerle otros horarios</button></form>
+</section>
+{% endif %}
+
+<h2>Conversación con el proveedor</h2>
+{% if tarea.pregunta_pendiente %}<p class="alerta" role="status">{{ i.icono("alerta") }}<span>El proveedor hizo una pregunta que el asistente no pudo responder: contestala acá.</span></p>{% endif %}
+<section class="chat" aria-label="Conversación">
+  {% for m in tarea.conversacion %}
+  <div class="chat-mensaje {{ 'chat-nosotros' if m.de_nosotros else 'chat-proveedor' }}">
+    <small>{{ m.quien }} · {{ m.fecha.strftime("%d/%m %H:%M") }}{% if m.derivada %} · derivada a la administración{% endif %}</small>
+    <p class="texto">{{ m.texto }}</p>
+  </div>
+  {% else %}
+  <p class="nota">Todavía no hay mensajes.</p>
+  {% endfor %}
+</section>
+
+{% if tarea.abierta %}
+<section class="tarjeta">
+  <h2>Responder en el chat</h2>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/responder" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Mensaje para el proveedor <textarea name="mensaje" rows="3" maxlength="{{ maximo }}" required>{{ valores.mensaje or "" }}</textarea></label>
+    <button type="submit">{{ i.icono("enviar") }}Enviar</button>
+  </form>
+</section>
+
+<section class="tarjeta">
+  <h2>Cargar una fecha acordada por fuera</h2>
+  <p class="nota">Se valida contra el horario de visitas y queda confirmada. El proveedor recibe un mensaje con la fecha.</p>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/fecha" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Fecha <input type="date" name="fecha" value="{{ valores.fecha or '' }}" required></label>
+    <label>Hora <input type="time" name="hora" value="{{ valores.hora or '' }}" required></label>
+    <button type="submit" class="secundario">Confirmar esa fecha</button>
+  </form>
+</section>
+
+{% if tarea.estado == "escalada" %}
+<section class="tarjeta">
+  <h2>Retomar la coordinación</h2>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/retomar" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Mensaje para el proveedor (opcional) <textarea name="mensaje" rows="2" maxlength="{{ maximo }}">{{ valores.retomar or "" }}</textarea></label>
+    <button type="submit" class="secundario">Retomar</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="tarjeta">
+  <h2>Cancelar la tarea</h2>
+  <p class="nota">Pasa a cancelada y el próximo vencimiento avanza.</p>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/cancelar">{% include "_csrf.html" %}<button type="submit" class="peligro">{{ i.icono("cruz") }}Cancelar la tarea</button></form>
+</section>
+{% endif %}
 
 <h2>Historial</h2>
 <section class="tabla-marco">
