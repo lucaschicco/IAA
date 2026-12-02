@@ -10,6 +10,8 @@
                            (con modelo real sobre test, guarda docs/evaluaciones/<fecha>-consultas-test.json para el CRM)
   consorcio evaluar-agente <mensajes_agente.csv> [--particion dev|test] [--router modelo|palabras|ambos] [--test-final]
                            (sobre los datos de sembrar-demo; test pide --test-final; con modelo real guarda el JSON)
+  consorcio evaluar-mantenimiento [--metodo baseline|agente] [--particion dev|test] [--confirmar-test]
+                           (el set de datos/mantenimiento/casos.csv; guarda el JSON en docs/evaluaciones)
   consorcio documentos [--desactivar X | --activar X]   # lista lo que hay en Postgres; X: id o parte del nombre
   consorcio consorcios [--asignar-chat ID --a CONSORCIO] [--crear ID --nombre "..."]   # bases y chats
   consorcio administraciones [--crear "NOMBRE"] [--asignar CONSORCIO --a ID] [--quitar CONSORCIO]   # empresas y sus consorcios
@@ -17,6 +19,7 @@
   consorcio gasto                       # gasto del mes en modelos contra TOPE_USD_MENSUAL
   consorcio sembrar-demo                # consorcios y usuarios inventados para probar la web; sin modelo ni bucket
   consorcio revisar-mantenimiento [--fecha AAAA-MM-DD]   # tarea diaria del mantenimiento; con --fecha, simulada
+  consorcio reiniciar-demo-mantenimiento   # borra las tareas de la demo y vuelve sus vencimientos a los de la siembra
   consorcio migrar                      # migra una base anterior al 26/10 (ids sin consorcio)
   consorcio actualizar-base             # lleva la base a la última revisión de Alembic, venga de donde venga
   (ingestar, preguntar, expensas y evaluar-consultas aceptan --consorcio ID; por defecto CONSORCIO_POR_DEFECTO.
@@ -99,6 +102,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--sin-detalle", action="store_true")
     _args_modelo(p)
 
+    p = sub.add_parser("evaluar-mantenimiento", help="el set de mensajes de mantenimiento por un método de interpretación")
+    p.add_argument("--metodo", default="baseline")
+    p.add_argument("--particion", choices=["dev", "test"], default="dev")
+    p.add_argument("--confirmar-test", action="store_true", help="necesario para correr test: se corre una vez y a propósito")
+
     p = sub.add_parser("diagnosticar-agente", help="la causa de cada falla de una corrida de evaluar-agente en dev, sin modelo")
     p.add_argument("archivo", nargs="?", help="JSON de la corrida; por defecto la última de dev en docs/evaluaciones")
     p.add_argument("--router", choices=["modelo", "palabras"], default="modelo")
@@ -134,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
                                                      "escalados, sin modelo")
     p.add_argument("--fecha", type=_fecha, metavar="AAAA-MM-DD",
                    help="fecha simulada: ese día a las 08:00 de Buenos Aires (por defecto, ahora)")
+    sub.add_parser("reiniciar-demo-mantenimiento", help="borra las tareas de los consorcios de la demo y vuelve sus "
+                                                         "vencimientos a los de la siembra (solo con WEB_SELECTOR_USUARIOS)")
     p = sub.add_parser("dibujar-grafo", help="grafo de LangGraph en Mermaid")
     p.add_argument("cual", nargs="?", choices=["ingesta", "consulta", "agente"], default="ingesta")
     p = sub.add_parser("bot", help="bot de Telegram: recibe PDFs y preguntas por chat")
@@ -237,6 +247,18 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
 
+    if args.cmd == "evaluar-mantenimiento":
+        from .mantenimiento import evaluar
+
+        try:
+            res = evaluar.evaluar_mantenimiento(args.metodo, args.particion, args.confirmar_test)
+        except evaluar.EvaluacionNoPermitida as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        print(evaluar.texto_resumen(res))
+        print(f"guardada: {evaluar.guardar_evaluacion(res)}")
+        return 0
+
     if args.cmd == "diagnosticar-agente":
         from .agente.diagnostico import (
             DiagnosticoNoPermitido,
@@ -328,6 +350,17 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(sembrar_demo(), ensure_ascii=False))
         return 0
 
+    if args.cmd == "reiniciar-demo-mantenimiento":
+        from .mantenimiento import demo
+
+        try:
+            resumen = demo.reiniciar()
+        except demo.DemoNoDisponible as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        print(f"Tareas borradas: {resumen['tareas']}, eventos: {resumen['eventos']}, avisos: {resumen['avisos']}")
+        return 0
+
     if args.cmd == "revisar-mantenimiento":
         from .mantenimiento.revision_diaria import ZONA, revisar
 
@@ -335,7 +368,9 @@ def main(argv: list[str] | None = None) -> int:
         resumen = revisar(ahora)
         escalados = ", ".join(f"{motivo}: {n}" for motivo, n in resumen["escalados"].items()) or "ninguno"
         print(f"Tareas creadas: {resumen['tareas_creadas']}")
+        print(f"Pedidos publicados: {resumen['pedidos_publicados']}")
         print(f"Recordatorios: {resumen['recordatorios']}")
+        print(f"Avisos publicados: {resumen['avisos_publicados']}")
         print(f"Escalados: {escalados}")
         print(f"Planes salteados: {len(resumen['planes_salteados'])}")
         for p in resumen["planes_salteados"]:

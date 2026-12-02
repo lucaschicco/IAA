@@ -76,7 +76,7 @@ def test_la_lista_muestra_abiertas_y_cerradas_del_consorcio_en_castellano():
     abiertas, cerradas = html.split("<h2>Cerradas</h2>")
     for tarea, lista, otra in ((escalada, abiertas, cerradas), (esperando, abiertas, cerradas),
                                (cerrada, cerradas, abiertas)):
-        assert f'href="/mantenimiento/tareas/{tarea}"' in lista and f'href="/mantenimiento/tareas/{tarea}"' not in otra
+        assert f'href="/mantenimiento/tareas/{tarea}#ultimo"' in lista and f'href="/mantenimiento/tareas/{tarea}#ultimo"' not in otra
     assert "Escalada" in abiertas and "Sin fecha confirmada a tiempo" in abiertas
     assert "Esperando al proveedor" in abiertas and "Realizada" in cerradas
     assert "13/01/2026 23:30" in abiertas  # 14/1 02:30 UTC, en hora de Buenos Aires
@@ -99,7 +99,8 @@ def test_el_detalle_muestra_el_historial_y_solo_el_propio():
                      "Pedido al proveedor", "Administración (Ana Administradora (demo))", "Texto del pedido",
                      "Propuesto: Lo propuesto", "Final: pedido: Lo final"):
         assert esperado in visible
-    assert visible.index("Se acerca el vencimiento") < visible.index("Texto del pedido")
+    historial = visible.split("Historial", 1)[1]  # arriba está la conversación, que también muestra el pedido
+    assert historial.index("Se acerca el vencimiento") < historial.index("Texto del pedido")
 
     ajena = _insertar_tarea(ROBLES, "Ascensor", "confirmada")
     for ruta in (ajena, 999999, "abc"):
@@ -120,6 +121,7 @@ def test_con_el_selector_prendido_corre_la_revision_solo_del_consorcio_elegido(s
 
     r = _revisar(admin, _fecha())  # el ascensor vence en 5 días: dentro del plazo de coordinación
     assert r.status_code == 200 and "Tareas creadas: 1" in r.text and "Escaladas: ninguna" in r.text
+    assert "Pedidos publicados: 1" in r.text
     assert "Mantenimientos programados salteados: ninguno" in r.text
     assert (_tareas(PALMERAS), _tareas(ROBLES)) == (1, 0)
     r = _revisar(admin, _fecha(2))  # faltan 3 días y no hay fecha confirmada

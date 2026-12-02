@@ -105,6 +105,11 @@ def token_csrf_previo(nonce: str) -> str:
     return _firma(f"previo:{nonce}")
 
 
+def token_csrf_proveedor(token_hash: str) -> str:
+    """El CSRF del portal del proveedor (`web/portal.py`), que no tiene sesión: se ata al link."""
+    return _firma(f"proveedor:{token_hash}")
+
+
 def _poner(respuesta: Response, nombre: str, valor: str, segundos: int) -> None:
     respuesta.set_cookie(nombre, valor, max_age=segundos, path="/", httponly=True, samesite="lax",
                          secure=not config.web_selector_usuarios)

@@ -70,7 +70,7 @@ def test_cada_paso_deja_un_run_con_sus_etiquetas_y_el_costo(mlflow):
     assert mlflow.runs == ["mantenimiento-respuesta-proveedor"] and mlflow.estados == ["FINISHED"]
     assert {k: mlflow.tags[k] for k in ("consorcio", "tarea_id", "paso", "origen")} == {
         "consorcio": "demo-palmeras", "tarea_id": "7", "paso": "respuesta-proveedor", "origen": "web"}
-    assert mlflow.tags["skill_version"] == "sin-skill"  # skills/mantenimiento todavía no existe
+    assert mlflow.tags["skill_version"] == version_skill("mantenimiento") != "sin-skill"
     assert contador.consorcio_id == "demo-palmeras" and contador.llamadas[0].nodo == "mantenimiento_respuesta_proveedor"
     assert (mlflow.metricas["llamadas"], mlflow.metricas["tokens_entrada"], mlflow.metricas["tokens_salida"]) == (1, 120, 30)
 

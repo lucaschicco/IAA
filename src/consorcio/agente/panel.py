@@ -59,6 +59,7 @@ def panel(sujeto_externo: str, ahora: datetime | None = None) -> dict:
         "consultas": consultas[:MAX_LISTA],
         "visitas": integracion.proximas_visitas(identidades, ahora),
         "novedades": integracion.novedades(identidades, ahora),
+        "unidades_sin_usuario": integracion.unidades_sin_usuario(identidades, ahora),
         "totales": {
             "pendientes": sum(c["total_pendientes"] for c in consorcios),
             "consultas": sum(c["semana"]["consultas"] for c in consorcios),

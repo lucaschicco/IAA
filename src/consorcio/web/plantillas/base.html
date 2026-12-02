@@ -31,10 +31,12 @@
       {% if not identidad.es_administracion %}
       {{ item("/chat", "Chat", "chat", actual) }}
       {% block sub_chat %}{% endblock %}
+      {{ item("/avisos", "Avisos", "campana", actual, avisos_sin_leer) }}
       {% endif %}
       {{ item("/documentos", "Documentos", "documentos", actual) }}
       {% if not identidad.es_administracion %}
       {{ item("/mis-solicitudes", "Mis solicitudes", "solicitudes", actual) }}
+      {% if "consejo" in identidad.roles %}{{ item("/mantenimiento/consejo", "Mantenimiento", "edificio", actual) }}{% endif %}
       {% endif %}
       {% endif %}
       {% if administra %}

@@ -46,6 +46,9 @@ class Config(BaseSettings):
     llm_provider: str = "fake"
     llm_model: str = ""
     llm_model_vision: str = ""
+    # Modelo del mantenimiento; vacíos, los del sistema
+    mantenimiento_llm_provider: str = ""
+    mantenimiento_llm_model: str = ""
     google_api_key: str = ""
     anthropic_api_key: str = ""
     openai_api_key: str = ""
@@ -124,6 +127,19 @@ class Config(BaseSettings):
     @property
     def modelo_vision(self) -> str:
         return self.llm_model_vision or self.modelo
+
+    @property
+    def proveedor_mantenimiento(self) -> str:
+        return self.mantenimiento_llm_provider or self.llm_provider
+
+    @property
+    def modelo_mantenimiento(self) -> str:
+        """Con otro proveedor que el del sistema, LLM_MODEL no vale: es un modelo del otro."""
+        if self.mantenimiento_llm_model:
+            return self.mantenimiento_llm_model
+        if self.proveedor_mantenimiento == self.llm_provider:
+            return self.modelo
+        return MODELOS_POR_DEFECTO.get(self.proveedor_mantenimiento, "")
 
     def ruta_procesados(self) -> Path:
         return self._absoluta(self.dir_procesados)

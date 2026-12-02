@@ -1,7 +1,8 @@
 """Tope de gasto mensual en modelos, en la aplicación.
 
 Suma el libro `gastos_modelo` del mes calendario UTC. `atender` e `ingestar_pdf` lo consultan antes de
-empezar y, si se alcanzó, no llaman al modelo. `preguntar` por Telegram, CLI o evaluación y `evaluar-ocr`
+empezar y, si se alcanzó, no llaman al modelo. El mantenimiento (`mantenimiento/coordinador.py`) lo consulta antes de
+cada llamada. `preguntar` por Telegram, CLI o evaluación y `evaluar-ocr`
 cuentan pero no se bloquean (Telegram está congelado).
 
 Límites conocidos:

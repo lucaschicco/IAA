@@ -11,11 +11,18 @@
   </div>
 </header>
 {% if aviso %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ aviso }}</span></p>{% endif %}
+{% if link_nuevo %}
+<section class="tarjeta" role="status">
+  <h2>Link nuevo</h2>
+  <p class="nota">Copialo ahora y mandáselo al proveedor por donde quieras: no se vuelve a mostrar. Si se pierde, generá otro (el anterior deja de andar).</p>
+  <input type="text" value="{{ link_nuevo.url }}" readonly aria-label="Link al portal del proveedor">
+</section>
+{% endif %}
 
 <section class="tabla-marco">
   {% if lista %}
   <table>
-    <thead><tr><th>Nombre</th><th>Rubro</th><th>Contacto</th><th>Habitual</th><th>Estado</th><th></th></tr></thead>
+    <thead><tr><th>Nombre</th><th>Rubro</th><th>Contacto</th><th>Habitual</th><th>Estado</th><th>Cumplimiento</th><th>Link</th><th></th></tr></thead>
     <tbody>
       {% for p in lista %}
       <tr>
@@ -24,6 +31,16 @@
         <td>{{ p.contacto }}</td>
         <td>{{ "Sí" if p.habitual else "No" }}</td>
         <td><span class="estado">{{ "Activo" if p.activo else "Dado de baja" }}</span></td>
+        <td>{% with c = cumplimiento.get(p.id) %}{% include "_cumplimiento.html" %}{% endwith %}</td>
+        <td>
+          {{ "Activo" if p.id in con_link else "Sin link" }}
+          {% if p.activo %}
+          <form method="post" action="/mantenimiento/proveedores/{{ p.id }}/link">
+            {% include "_csrf.html" %}
+            <button type="submit" class="enlace">{{ "Generar otro" if p.id in con_link else "Generar link" }}</button>
+          </form>
+          {% endif %}
+        </td>
         <td>
           <form method="post" action="/mantenimiento/proveedores/{{ p.id }}/activo">
             {% include "_csrf.html" %}

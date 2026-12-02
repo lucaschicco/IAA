@@ -13,6 +13,8 @@ ENTORNO_FIJO = {
     "LLM_PROVIDER": "fake",
     "LLM_MODEL": "",
     "LLM_MODEL_VISION": "",
+    "MANTENIMIENTO_LLM_PROVIDER": "",
+    "MANTENIMIENTO_LLM_MODEL": "",
     "FAKE_GUIONADO": "false",
     "TOPE_USD_MENSUAL": "20",
     "MEMORIA_MENSAJES": "6",

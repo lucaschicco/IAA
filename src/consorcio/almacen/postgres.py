@@ -646,11 +646,13 @@ ESTADOS_TAREA = ("pendiente", "esperando_proveedor", "fecha_propuesta", "confirm
 ESTADOS_TAREA_ABIERTA = ("pendiente", "esperando_proveedor", "fecha_propuesta", "confirmada", "escalada")
 MOTIVOS_ESCALADO = ("proveedor_sin_respuesta", "proveedor_rechaza", "sin_fecha_confirmada", "aviso_sin_aprobar",
                     "sin_acceso", "parcial", "requiere_seguimiento", "sin_reporte", "vencimiento_siguiente",
-                    "modelo_no_disponible")
-TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_visita", "cambio_estado", "recordatorio")
+                    "modelo_no_disponible", "segunda_cancelacion", "fuera_de_tema", "agresivo")
+TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_visita", "cambio_estado", "recordatorio", "mensaje_agente",
+                      "mensaje_administracion", "pregunta_derivada", "duracion_informada", "aviso_publicado",
+                      "comprobante_adjuntado")
 ACTORES_TAREA = ("sistema", "administracion", "proveedor")
 TIPOS_AVISO = ("visita", "reprogramacion", "cancelacion")
-ESTADOS_AVISO = ("borrador", "aprobado", "publicado")
+ESTADOS_AVISO = ("borrador", "aprobado", "publicado", "retirado")
 
 
 class Proveedor(Base):
@@ -724,6 +726,7 @@ class Tarea(Base):
         CheckConstraint(f"motivo_escalado IN {MOTIVOS_ESCALADO}", name="ck_tareas_motivo_escalado"),
         # El motivo de un escalado anterior queda en `tareas_eventos`
         CheckConstraint("(estado = 'escalada') = (motivo_escalado IS NOT NULL)", name="ck_tareas_motivo_si_escalada"),
+        CheckConstraint("duracion_minutos BETWEEN 30 AND 480", name="ck_tareas_duracion"),
         UniqueConstraint("plan_id", "vencimiento", name="uq_tareas_plan_vencimiento"),
         Index("uq_tareas_plan_abierta", "plan_id", unique=True,
               postgresql_where=text(f"estado IN {ESTADOS_TAREA_ABIERTA}")),
@@ -734,6 +737,8 @@ class Tarea(Base):
     # El del plan al crear la tarea: se conserva aunque el plan cambie de proveedor
     proveedor_id: Mapped[int] = mapped_column(ForeignKey("proveedores.id"))
     vencimiento: Mapped[date] = mapped_column(Date)
+    # La que informó el proveedor; vacía, la del plan
+    duracion_minutos: Mapped[int | None] = mapped_column(Integer)
     estado: Mapped[str] = mapped_column(String(30), default="pendiente", server_default="pendiente")
     fecha_propuesta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fecha_confirmada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -789,8 +794,9 @@ class HorarioVisitas(Base):
 
 
 class Aviso(Base):
-    """Un aviso de una tarea. `texto` es lo que propuso el modelo (o la plantilla) y `texto_final` lo que
-    aprobó la administración. Los destinatarios son las filas de `avisos_lecturas`."""
+    """Un aviso de una tarea. `texto` es lo que propuso el modelo (o la plantilla) y `texto_final` lo que se
+    publicó, con lo que editó la administración. `bloque` son los datos fijos que arma el código (trabajo, día, horario y
+    acceso) e `inicio` la visita que anuncia. Los destinatarios son las filas de `avisos_lecturas`."""
 
     __tablename__ = "avisos"
     __table_args__ = (
@@ -804,13 +810,18 @@ class Aviso(Base):
     estado: Mapped[str] = mapped_column(String(20), default="borrador", server_default="borrador")
     texto: Mapped[str] = mapped_column(Text)
     texto_final: Mapped[str | None] = mapped_column(Text)
+    inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    bloque: Mapped[str] = mapped_column(Text)
+    publicado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
 
 
 class AvisoLectura(Base):
-    """Un destinatario de un aviso publicado. `leido_en` NULL: todavía no lo leyó."""
+    """Un destinatario de un aviso: la fila nace con el aviso, y la persona lo ve cuando está publicado. `leido_en` NULL:
+    todavía no lo leyó."""
 
     __tablename__ = "avisos_lecturas"
+    __table_args__ = (Index("ix_avisos_lecturas_usuario", "usuario_id", "consorcio_id"),)
     aviso_id: Mapped[int] = mapped_column(ForeignKey("avisos.id"), primary_key=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), primary_key=True)
     consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
@@ -818,18 +829,29 @@ class AvisoLectura(Base):
 
 
 class LinkProveedor(Base):
-    """Link de un proveedor a su tarea. Como en `invitaciones`, se guarda el hash del token, no el token.
-    Generar uno nuevo anula el anterior (`anulado_en`)."""
+    """El link permanente de un proveedor a su portal, con todos sus pedidos. Como en `invitaciones`, se guarda el hash
+    del token, no el token. Generar uno nuevo anula el anterior (`anulado_en`): hay uno solo activo por proveedor."""
 
     __tablename__ = "links_proveedor"
-    __table_args__ = (UniqueConstraint("token_hash", name="uq_links_proveedor_token_hash"),)
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_links_proveedor_token_hash"),
+        Index("uq_links_proveedor_activo", "proveedor_id", unique=True, postgresql_where=text("anulado_en IS NULL")),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
-    tarea_id: Mapped[int] = mapped_column(ForeignKey("tareas.id"))
+    proveedor_id: Mapped[int] = mapped_column(ForeignKey("proveedores.id"))
     token_hash: Mapped[str] = mapped_column(Text)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
-    vence_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     anulado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AjustesMantenimiento(Base):
+    """Ajustes del mantenimiento de un consorcio. Sin fila, todo apagado."""
+
+    __tablename__ = "ajustes_mantenimiento"
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"), primary_key=True)
+    # "Quiero aprobar las fechas y los avisos antes de que salgan"
+    aprobar_fechas: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
 
 
 # ------------------------------------------------------------------ operaciones

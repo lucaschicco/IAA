@@ -12,37 +12,63 @@ from sqlalchemy.orm import Session, aliased
 
 from ..almacen.postgres import (
     ESTADOS_TAREA_ABIERTA,
+    ROLES_CON_UNIDAD,
+    Aviso,
     Consorcio,
+    Membresia,
     PlanMantenimiento,
+    PlanUnidad,
     Proveedor,
     Tarea,
     TareaEvento,
+    UnidadFuncional,
+    Usuario,
     crear_tablas,
     engine,
 )
 from ..identidad import Identidad
 from . import agenda
 from .consulta_tareas import ROTULOS_MOTIVO
-from .tareas import ZONA
+from .tareas import MOTIVO_NO_VINO, ZONA
 
 DIAS = 7  # hacia adelante, las próximas visitas; hacia atrás, las novedades
 MAX_NOVEDADES = 10
-ESPERAN_A_LA_ADMINISTRACION = {"pendiente": "Aprobar el pedido", "fecha_propuesta": "Aprobar la fecha propuesta",
-                               "escalada": "Escalada", "esperando_proveedor": "El proveedor no responde"}
-NOVEDADES = {"fecha_propuesta": "Fecha propuesta", "confirmada": "Visita confirmada", "realizada": "Tarea realizada",
+ESPERAN_A_LA_ADMINISTRACION = {"fecha_propuesta": "Aprobar la fecha propuesta", "escalada": "Escalada",
+                               "esperando_proveedor": "El proveedor no responde"}
+PREGUNTA = "Responder una pregunta del proveedor"
+APROBAR_AVISO = "Aprobar aviso"
+NOVEDADES = {"fecha_propuesta": "Fecha propuesta", "confirmada": "Visita confirmada", "realizada": "Visita realizada",
              "cancelada": "Tarea cancelada", "escalada": "Escalada"}
+OTRAS_NOVEDADES = {"recordatorio": "El proveedor no responde", "pregunta_derivada": "Pregunta derivada a la administración",
+                   "mensaje_administracion": "Respuesta de la administración", "comprobante_adjuntado": "Comprobante adjuntado"}
+
+
+def _pregunta_pendiente():
+    """Una pregunta derivada sin un mensaje de la administración después."""
+    pregunta, respuesta = aliased(TareaEvento), aliased(TareaEvento)
+    ultima_respuesta = select(func.max(respuesta.creado_en)).where(
+        respuesta.tarea_id == Tarea.id, respuesta.tipo == "mensaje_administracion").correlate(Tarea).scalar_subquery()
+    return exists().where(pregunta.tarea_id == Tarea.id, pregunta.tipo == "pregunta_derivada",
+                          or_(ultima_respuesta.is_(None), pregunta.creado_en > ultima_respuesta))
+
+
+def _aviso_borrador():
+    """Un aviso sin aprobar: solo existe si el interruptor estuvo prendido, y es el vigente de la tarea."""
+    return exists().where(Aviso.tarea_id == Tarea.id, Aviso.estado == "borrador")
 
 
 def _para_atender():
-    """Qué tareas necesitan a la administración: es la única definición, la usan el contador y la lista."""
+    """Qué tareas necesitan a la administración: es la única definición, la usan el contador y la lista. La fecha
+    propuesta y el aviso en borrador cuentan siempre: solo existen si el interruptor estuvo prendido, y apagarlo no los
+    tiene que esconder."""
     paso, recordatorio = aliased(TareaEvento), aliased(TareaEvento)
     esperando_desde = select(func.max(paso.creado_en)).where(
         paso.tarea_id == Tarea.id, paso.tipo == "cambio_estado",
         paso.estado_destino == "esperando_proveedor").correlate(Tarea).scalar_subquery()
     recordada = exists().where(recordatorio.tarea_id == Tarea.id, recordatorio.tipo == "recordatorio",
                                recordatorio.creado_en >= esperando_desde)
-    return or_(Tarea.estado.in_(("pendiente", "fecha_propuesta", "escalada")),
-               and_(Tarea.estado == "esperando_proveedor", recordada))
+    return or_(Tarea.estado.in_(("fecha_propuesta", "escalada")), and_(Tarea.estado == "esperando_proveedor", recordada),
+               and_(Tarea.estado.in_(ESTADOS_TAREA_ABIERTA), or_(_pregunta_pendiente(), _aviso_borrador())))
 
 
 def para_atender_por_consorcio(consorcio_ids: list[str]) -> dict[str, int]:
@@ -58,26 +84,31 @@ def para_atender_por_consorcio(consorcio_ids: list[str]) -> dict[str, int]:
 
 
 def para_atender(identidad: Identidad) -> list[dict]:
-    """Las escaladas primero y después por vencimiento. `desde` es el último paso a su estado o, si el proveedor no
-    responde, el recordatorio."""
+    """Las escaladas primero y después por vencimiento. `desde` es la pregunta pendiente, si hay; si no, el último paso a su
+    estado o, si el proveedor no responde, el recordatorio. Una tarea confirmada solo está acá por un aviso en borrador."""
     desde = select(func.max(TareaEvento.creado_en)).where(
         TareaEvento.tarea_id == Tarea.id,
         or_(and_(TareaEvento.tipo == "cambio_estado", TareaEvento.estado_destino == Tarea.estado),
             and_(TareaEvento.tipo == "recordatorio", Tarea.estado == "esperando_proveedor")),
     ).correlate(Tarea).scalar_subquery()
+    preguntada = select(func.max(TareaEvento.creado_en)).where(
+        TareaEvento.tarea_id == Tarea.id, TareaEvento.tipo == "pregunta_derivada").correlate(Tarea).scalar_subquery()
     crear_tablas()
     with Session(engine()) as s:
         filas = s.execute(
             select(Tarea, PlanMantenimiento.equipo, PlanMantenimiento.tipo, Proveedor.nombre,
-                   func.coalesce(desde, Tarea.creado_en))
+                   func.coalesce(desde, Tarea.creado_en), _pregunta_pendiente(), preguntada)
             .join(PlanMantenimiento, PlanMantenimiento.id == Tarea.plan_id)
             .join(Proveedor, Proveedor.id == Tarea.proveedor_id)
             .where(Tarea.consorcio_id == identidad.consorcio_id, _para_atender())
             .order_by(Tarea.estado != "escalada", Tarea.vencimiento, Tarea.id)
         ).all()
         return [{"tarea_id": t.id, "equipo": equipo, "tipo": tipo, "proveedor": proveedor,
-                 "vencimiento": t.vencimiento, "espera": _rotulo(ESPERAN_A_LA_ADMINISTRACION, t.estado, t.motivo_escalado),
-                 "desde": creado_en.astimezone(ZONA)} for t, equipo, tipo, proveedor, creado_en in filas]
+                 "vencimiento": t.vencimiento,
+                 "espera": PREGUNTA if pregunta else APROBAR_AVISO if t.estado == "confirmada" else
+                 _rotulo(ESPERAN_A_LA_ADMINISTRACION, t.estado, t.motivo_escalado),
+                 "desde": (preguntada if pregunta else creado_en).astimezone(ZONA)}
+                for t, equipo, tipo, proveedor, creado_en, pregunta, preguntada in filas]
 
 
 def _rotulo(rotulos: dict[str, str], estado: str, motivo: str | None) -> str:
@@ -116,9 +147,10 @@ def novedades(identidades: list[Identidad], ahora: datetime) -> list[dict]:
             .join(Consorcio, Consorcio.id == TareaEvento.consorcio_id)
             .where(TareaEvento.consorcio_id.in_([i.consorcio_id for i in identidades]),
                    TareaEvento.creado_en >= ahora - timedelta(days=DIAS),
-                   or_(TareaEvento.tipo == "recordatorio",
+                   or_(TareaEvento.tipo.in_(("recordatorio", "pregunta_derivada", "mensaje_administracion", "duracion_informada",
+                                             "aviso_publicado", "comprobante_adjuntado")),
                        and_(TareaEvento.tipo == "cambio_estado",
-                            or_(creada, TareaEvento.estado_destino.in_(NOVEDADES)))))
+                            or_(creada, TareaEvento.estado_destino.in_(NOVEDADES), TareaEvento.motivo == MOTIVO_NO_VINO))))
             .order_by(TareaEvento.creado_en.desc(), TareaEvento.id.desc()).limit(MAX_NOVEDADES)
         ).all()
         return [{"consorcio_id": e.consorcio_id, "consorcio": consorcio, "tarea_id": e.tarea_id, "equipo": equipo,
@@ -127,11 +159,50 @@ def novedades(identidades: list[Identidad], ahora: datetime) -> list[dict]:
 
 
 def _novedad(evento: TareaEvento) -> str:
-    if evento.tipo == "recordatorio":
-        return "El proveedor no responde"
+    if evento.tipo == "duracion_informada":
+        return f"Duración informada por el proveedor: {evento.texto}"
+    if evento.tipo == "aviso_publicado":
+        return evento.texto
+    if evento.tipo in OTRAS_NOVEDADES:
+        return OTRAS_NOVEDADES[evento.tipo]
+    if evento.motivo == MOTIVO_NO_VINO:
+        return "El proveedor no se presentó"
+    if evento.estado_origen == evento.estado_destino == "confirmada":
+        return "Cambio de fecha"
     if evento.estado_destino == "pendiente":
         return "Tarea creada"
     return _rotulo(NOVEDADES, evento.estado_destino, evento.motivo)
+
+
+def unidades_sin_usuario(identidades: list[Identidad], ahora: datetime) -> list[dict]:
+    """De cada visita de los próximos `DIAS` días con aviso a los vecinos, las unidades afectadas (las del mantenimiento
+    programado o, si no eligió, todas) sin ningún propietario o inquilino con cuenta: la administración las avisa por su
+    cuenta. Cuenta el último aviso de la tarea que no está retirado, aunque todavía no se haya publicado."""
+    ultimos = select(func.max(Aviso.id).label("id")).where(
+        Aviso.consorcio_id.in_([i.consorcio_id for i in identidades]), Aviso.estado != "retirado").group_by(Aviso.tarea_id).subquery()
+    con_usuario = select(Membresia.unidad_id).join(Usuario, Usuario.id == Membresia.usuario_id).where(
+        Membresia.rol.in_(ROLES_CON_UNIDAD), Membresia.activo, Usuario.activo)
+    crear_tablas()
+    with Session(engine()) as s:
+        filas = s.execute(
+            select(Aviso, PlanMantenimiento, Consorcio.nombre).join(ultimos, ultimos.c.id == Aviso.id)
+            .join(Tarea, Tarea.id == Aviso.tarea_id).join(PlanMantenimiento, PlanMantenimiento.id == Tarea.plan_id)
+            .join(Consorcio, Consorcio.id == Aviso.consorcio_id)
+            .where(PlanMantenimiento.avisar_vecinos, Aviso.inicio >= ahora, Aviso.inicio < ahora + timedelta(days=DIAS))
+            .order_by(Aviso.inicio)).all()
+        resultado = []
+        for aviso, plan, consorcio in filas:
+            elegidas = select(PlanUnidad.unidad_id).where(PlanUnidad.plan_id == plan.id)
+            unidades = select(UnidadFuncional).where(UnidadFuncional.consorcio_id == plan.consorcio_id,
+                                                     UnidadFuncional.id.not_in(con_usuario))
+            if s.scalar(elegidas.limit(1)) is not None:
+                unidades = unidades.where(UnidadFuncional.id.in_(elegidas))
+            nombres = [f"{u.piso}-{u.depto}" for u in s.scalars(unidades.order_by(UnidadFuncional.id))]
+            if nombres:
+                resultado.append({"consorcio_id": aviso.consorcio_id, "consorcio": consorcio, "tarea_id": aviso.tarea_id,
+                                  "equipo": plan.equipo, "inicio": aviso.inicio.astimezone(ZONA),
+                                  "cancelada": aviso.tipo == "cancelacion", "unidades": nombres})
+        return resultado
 
 
 def resumen_consorcio(identidad: Identidad) -> dict:

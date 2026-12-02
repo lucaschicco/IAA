@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from ..almacen.postgres import PlanMantenimiento, Tarea, TareaEvento
+from ..almacen.postgres import AjustesMantenimiento, PlanMantenimiento, Tarea, TareaEvento
 
 ZONA = ZoneInfo("America/Argentina/Buenos_Aires")
 
@@ -23,6 +23,10 @@ MOTIVO_PROVEEDOR_SIN_RESPUESTA = "proveedor_sin_respuesta"
 MOTIVO_SIN_FECHA_CONFIRMADA = "sin_fecha_confirmada"
 MOTIVO_SIN_REPORTE = "sin_reporte"
 MOTIVO_VENCIMIENTO_SIGUIENTE = "vencimiento_siguiente"
+MOTIVO_SEGUNDA_CANCELACION = "segunda_cancelacion"
+MOTIVO_AVISO_SIN_APROBAR = "aviso_sin_aprobar"
+# El cierre de la visita: "no se presentó" vuelve a esperar al proveedor; los otros tres escalan
+MOTIVO_NO_VINO = "no_vino"
 
 
 def cambiar_estado(
@@ -48,6 +52,11 @@ def cambiar_estado(
                       motivo=motivo, creado_en=ahora or datetime.now(UTC)))
     s.flush()
     return True
+
+
+def aprueba_fechas(s: Session, consorcio_id: str) -> bool:
+    """El interruptor "quiero aprobar las fechas y los avisos antes de que salgan". Sin fila, apagado."""
+    return bool(s.scalar(select(AjustesMantenimiento.aprobar_fechas).where(AjustesMantenimiento.consorcio_id == consorcio_id)))
 
 
 def sumar_meses(fecha: date, meses: int) -> date:

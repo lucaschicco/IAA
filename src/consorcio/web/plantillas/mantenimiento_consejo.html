@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% block titulo %}Mantenimiento{% endblock %}
+{% block contenido %}
+<div class="ancho">
+<header class="encabezado">
+  <div>
+    <h1>Mantenimiento del edificio</h1>
+    <p class="nota">Lo que se hace, lo que viene y cómo cumplen los proveedores. Solo para mirar: lo coordina la administración.</p>
+  </div>
+</header>
+
+<h2>Mantenimientos programados</h2>
+<section class="tabla-marco">
+  {% if planes %}
+  <table>
+    <thead><tr><th>Equipo o sector</th><th>Tipo</th><th>Frecuencia</th><th>Próximo vencimiento</th><th>Proveedor</th></tr></thead>
+    <tbody>
+      {% for p in planes %}
+      <tr><td>{{ p.equipo }}</td><td>{{ p.tipo }}</td><td>{{ "Mensual" if p.frecuencia_meses == 1 else "Cada " ~ p.frecuencia_meses ~ " meses" }}</td><td>{{ p.proximo_vencimiento.strftime("%d/%m/%Y") }}</td><td>{{ p.proveedor }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">No hay mantenimientos programados.</p>
+  {% endif %}
+</section>
+
+<h2>Próximas visitas</h2>
+<section class="tabla-marco">
+  {% if visitas %}
+  <table>
+    <thead><tr><th>Día y hora</th><th>Mantenimiento</th><th>Proveedor</th></tr></thead>
+    <tbody>
+      {% for v in visitas %}
+      <tr><td>{{ v.inicio.strftime("%d/%m/%Y %H:%M") }} a {{ v.fin.strftime("%H:%M") }}</td><td>{{ v.equipo }} ({{ v.tipo }})</td><td>{{ v.proveedor }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">No hay visitas confirmadas.</p>
+  {% endif %}
+</section>
+
+<h2>Lo realizado</h2>
+<section class="tabla-marco">
+  {% if realizadas %}
+  <table>
+    <thead><tr><th>Fecha</th><th>Mantenimiento</th><th>Proveedor</th><th>Observación</th><th>Comprobante</th></tr></thead>
+    <tbody>
+      {% for t in realizadas %}
+      <tr>
+        <td>{{ t.fecha_confirmada.strftime("%d/%m/%Y") if t.fecha_confirmada else "vencía el " ~ t.vencimiento.strftime("%d/%m/%Y") }}</td>
+        <td>{{ t.equipo }} ({{ t.tipo }})</td>
+        <td>{{ t.proveedor }}</td>
+        <td>{{ t.observacion }}</td>
+        <td>{% if t.comprobante %}<a href="/mantenimiento/tareas/{{ t.id }}/comprobante">Ver</a>{% else %}No tiene{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">Todavía no hay mantenimientos realizados.</p>
+  {% endif %}
+</section>
+
+<h2>Cumplimiento de los proveedores</h2>
+<section class="tabla-marco">
+  {% if proveedores %}
+  <table>
+    <thead><tr><th>Proveedor</th><th>Cumplimiento</th></tr></thead>
+    <tbody>
+      {% for p in proveedores %}
+      <tr><td>{{ p.nombre }}</td><td>{% with c = p %}{% include "_cumplimiento.html" %}{% endwith %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">No hay proveedores.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

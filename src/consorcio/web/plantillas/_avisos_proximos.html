@@ -1,0 +1,12 @@
+{# Recuadro arriba del chat de los vecinos: los avisos de visitas de los próximos días. Sin avisos, no se muestra. #}
+{% import "_iconos.html" as i %}
+{% if avisos_proximos %}
+<section class="avisos-recuadro" aria-label="Próximas visitas en el edificio">
+  <header><strong>{{ i.icono("campana") }}Próximas visitas en el edificio</strong><a href="/avisos">Ver avisos</a></header>
+  <ul>
+    {% for a in avisos_proximos %}
+    <li>{{ a.equipo }}: {% if a.tipo == "cancelacion" %}cancelada la visita del {% endif %}{{ a.inicio.strftime("%d/%m a las %H:%M") }}{% if a.tipo == "reprogramacion" %} (fecha nueva){% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

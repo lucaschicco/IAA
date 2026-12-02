@@ -94,7 +94,7 @@ def test_crea_la_tarea_el_primer_dia_del_plazo_de_coordinacion():
     ahora = _ahora(date(2027, 3, 24), 0, 0)
     assert revisar(ahora)["tareas_creadas"] == 1
     tarea, evento = _tarea(), _eventos("cambio_estado")[0]
-    assert (tarea.estado, tarea.vencimiento) == ("pendiente", VENCE)
+    assert (tarea.estado, tarea.vencimiento) == ("esperando_proveedor", VENCE)  # con el pedido ya publicado
     assert (evento.estado_origen, evento.estado_destino, evento.actor, evento.motivo, evento.creado_en) == (
         None, "pendiente", "sistema", "vencimiento_proximo", ahora)
 
@@ -164,8 +164,8 @@ def test_correr_dos_veces_con_el_mismo_ahora_deja_lo_mismo():
         ahora = _ahora(dia, 11)
         revisar(ahora)
         antes = (_contar(Tarea), _contar(TareaEvento), _tarea().estado)
-        assert revisar(ahora) == {"tareas_creadas": 0, "recordatorios": 0, "escalados": {}, "planes_salteados": [],
-                                  "tareas_salteadas": [], "consorcios_con_error": []}
+        assert revisar(ahora) == {"tareas_creadas": 0, "pedidos_publicados": 0, "recordatorios": 0, "avisos_publicados": 0,
+                                  "escalados": {}, "planes_salteados": [], "tareas_salteadas": [], "consorcios_con_error": []}
         assert (_contar(Tarea), _contar(TareaEvento), _tarea().estado) == antes
     assert _tarea().estado == "escalada"
 
@@ -205,8 +205,8 @@ def test_el_cambio_de_estado_no_hace_nada_fuera_del_estado_de_origen():
     revisar(_ahora(date(2027, 3, 24)))
     eventos = _contar(TareaEvento)
     with Session(postgres.engine()) as s, s.begin():
-        assert cambiar_estado(s, _tarea().id, ("esperando_proveedor",), "fecha_propuesta", "proveedor") is False
-    assert _tarea().estado == "pendiente" and _contar(TareaEvento) == eventos
+        assert cambiar_estado(s, _tarea().id, ("confirmada",), "fecha_propuesta", "proveedor") is False
+    assert _tarea().estado == "esperando_proveedor" and _contar(TareaEvento) == eventos
 
 
 def test_con_un_reporte_posterior_a_la_confirmacion_no_se_escala_por_sin_reporte():
@@ -228,8 +228,8 @@ def test_un_plan_con_una_tarea_cerrada_del_mismo_vencimiento_se_saltea_y_los_dem
     assert resumen["planes_salteados"] == [{"consorcio": "a", "plan_id": repetido, "plan": "Ascensor (Mensual)"}]
     assert resumen["tareas_creadas"] == 2 and resumen["consorcios_con_error"] == []
     with Session(postgres.engine()) as s:
-        pendientes = s.scalars(select(Tarea.plan_id).where(Tarea.estado == "pendiente").order_by(Tarea.plan_id)).all()
-    assert pendientes == [sano, de_otro]
+        nuevas = s.scalars(select(Tarea.plan_id).where(Tarea.estado == "esperando_proveedor").order_by(Tarea.plan_id)).all()
+    assert nuevas == [sano, de_otro]
 
 
 def test_si_falla_un_consorcio_los_otros_se_revisan_igual(monkeypatch):
@@ -272,4 +272,4 @@ def test_una_tarea_sin_su_evento_se_saltea_y_el_resto_del_consorcio_se_revisa(es
     assert resumen["tareas_creadas"] == 1 and resumen["consorcios_con_error"] == []
     with Session(postgres.engine()) as s:
         assert s.get(Tarea, tarea_id).estado == estado
-        assert s.scalar(select(Tarea.plan_id).where(Tarea.estado == "pendiente")) == sano
+        assert s.scalar(select(Tarea.plan_id).where(Tarea.estado == "esperando_proveedor", Tarea.plan_id != rota)) == sano

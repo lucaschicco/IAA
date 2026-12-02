@@ -295,11 +295,11 @@ def trazar_corrida(nombre: str, etiquetas: dict[str, Any]):
 
 def _skill_de(nombre_corrida: str) -> str:
     """Skill cuya versión se registra: `agente` para los turnos y su evaluación, `consulta` para preguntas y
-    su evaluación, `mantenimiento` para sus llamadas al modelo, `ingesta` para el resto."""
+    su evaluación, `mantenimiento` para lo suyo, `ingesta` para el resto."""
+    if nombre_corrida.startswith(("mantenimiento", "evaluacion-mantenimiento")):
+        return "mantenimiento"
     if nombre_corrida.startswith(("agente", "evaluacion-agente")):
         return "agente"
-    if nombre_corrida.startswith("mantenimiento"):
-        return "mantenimiento"
     return "consulta" if nombre_corrida.startswith(("consulta", "evaluacion-consultas")) else "ingesta"
 
 
