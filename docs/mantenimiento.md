@@ -196,7 +196,9 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
     va a MLflow. No se usa `llamadas_modelo`;
   - consultan `tope_excedido()` antes de llamar al modelo. El docstring de `tope.py` se actualiza al
     implementarlo;
-  - quedan trazadas en MLflow como el resto del sistema.
+  - quedan trazadas en MLflow como el resto del sistema: cada llamada corre dentro de `trazar_paso`
+    (`mantenimiento/trazas.py`, spec en `docs/2026-12-01-spec-mlflow-mantenimiento.md`), que le da un run
+    `mantenimiento-<paso>`, la traza con los datos tapados y el nodo `mantenimiento_<paso>` del contador.
 - **Prompts:** van en un skill nuevo, `skills/mantenimiento/SKILL.md`, con `version:` en el frontmatter. No van
   en el código.
 
