@@ -1,0 +1,259 @@
+{
+ "sinteticos_crudos": 306,
+ "quitados_por_similitud": 46,
+ "entrenamiento": 260,
+ "por_intencion": {
+  "reglamento": 49,
+  "expensas": 49,
+  "documentos": 41,
+  "reclamo": 44,
+  "derivar": 32,
+  "fuera_de_alcance": 45
+ },
+ "similitud_max_con_evaluacion": {
+  "p50": 0.872,
+  "p95": 0.917,
+  "max": 0.952
+ },
+ "cv_5_fold": {
+  "0.3": 0.777,
+  "1": 0.842,
+  "3": 0.923,
+  "10": 0.931,
+  "30": 0.919,
+  "100": 0.915
+ },
+ "C_elegido": 10,
+ "quitados": [
+  {
+   "sintetico": "Hola, en el reglamento se dice algo sobre tener perros grandes en los departamentos o es igual para todos?",
+   "id_evaluacion": "2",
+   "similitud": 0.903
+  },
+  {
+   "sintetico": "¿El acta de la última asamblea habla de la prohibición de alquileres temporarios?",
+   "id_evaluacion": "16",
+   "similitud": 0.909
+  },
+  {
+   "sintetico": "hola, quería saber cuanto tengo q pagar de expensas este mes",
+   "id_evaluacion": "3",
+   "similitud": 0.906
+  },
+  {
+   "sintetico": "Gracias por la info de ayer. Otra cosa: ¿qué día vence la expensa de agosto?",
+   "id_evaluacion": "22",
+   "similitud": 0.926
+  },
+  {
+   "sintetico": "Hola, q documentos tienen cargados en el sistema del consorcio?",
+   "id_evaluacion": "5",
+   "similitud": 0.926
+  },
+  {
+   "sintetico": "Buenas, quería saber qué archivos hay disponibles para consultar del edificio.",
+   "id_evaluacion": "26",
+   "similitud": 0.927
+  },
+  {
+   "sintetico": "che cuales son los documentos q estan cargados? no los encuentro",
+   "id_evaluacion": "5",
+   "similitud": 0.952
+  },
+  {
+   "sintetico": "Buen dia. Consulta: que documentos se encuentran disponibles en la plataforma??",
+   "id_evaluacion": "26",
+   "similitud": 0.909
+  },
+  {
+   "sintetico": "Lista de documentos cargados, por favor.",
+   "id_evaluacion": "27",
+   "similitud": 0.927
+  },
+  {
+   "sintetico": "Buenas tardes. Necesito saver qué archivos figuran disponibles para consulta en el sistema de la administración.",
+   "id_evaluacion": "26",
+   "similitud": 0.917
+  },
+  {
+   "sintetico": "Necesito un listado de lo que figura en el repositorio de la administración, para una consulta.",
+   "id_evaluacion": "9",
+   "similitud": 0.904
+  },
+  {
+   "sintetico": "hola, qué documentos tienen cargados en la app?",
+   "id_evaluacion": "5",
+   "similitud": 0.912
+  },
+  {
+   "sintetico": "che tienen subido el acta de la ultima asamblea o no",
+   "id_evaluacion": "16",
+   "similitud": 0.907
+  },
+  {
+   "sintetico": "faltan documentos cargados? pregunto x el libro de actas",
+   "id_evaluacion": "5",
+   "similitud": 0.917
+  },
+  {
+   "sintetico": "Buenas, el ascensor se quedó trabado entre el 2do y el 3er piso con gente adentro. Necesito que lo registren como reclamo urgente.",
+   "id_evaluacion": "28",
+   "similitud": 0.917
+  },
+  {
+   "sintetico": "No funciona la luz del pasillo del piso 4 hace una semana, xq es muy oscuro para bajar de noche. Reclamo.",
+   "id_evaluacion": "28",
+   "similitud": 0.909
+  },
+  {
+   "sintetico": "hace tres días que el ascensor hace un ruido horrible al subir, da miedo usarlo",
+   "id_evaluacion": "8",
+   "similitud": 0.9
+  },
+  {
+   "sintetico": "el agua caliente del 5B casi no sale desde el lunes, tambien baja la presion",
+   "id_evaluacion": "29",
+   "similitud": 0.902
+  },
+  {
+   "sintetico": "hola, el ascensor hace un ruido raro desde ayer, no sé si es grave pero quiero que quede registrado",
+   "id_evaluacion": "8",
+   "similitud": 0.902
+  },
+  {
+   "sintetico": "el portero eléctrico no funciona para la UF 12, nadie escucha el timbre",
+   "id_evaluacion": "30",
+   "similitud": 0.902
+  },
+  {
+   "sintetico": "Buen dia, reclamo por el basural que dejan en el palier del 1A, ya van varios días",
+   "id_evaluacion": "7",
+   "similitud": 0.905
+  },
+  {
+   "sintetico": "quiero hablar con una persona de la administración, el bot no me entiende",
+   "id_evaluacion": "9",
+   "similitud": 0.943
+  },
+  {
+   "sintetico": "necesito un certificado de deuda cero para la escritura, cuándo me lo pueden dar?",
+   "id_evaluacion": "10",
+   "similitud": 0.906
+  },
+  {
+   "sintetico": "necesito el certificado de expensas al día para vender el dpto, a quién le pido?",
+   "id_evaluacion": "10",
+   "similitud": 0.905
+  },
+  {
+   "sintetico": "q necesito hablar con un humano pls",
+   "id_evaluacion": "9",
+   "similitud": 0.914
+  },
+  {
+   "sintetico": "Buenas tardes. Solicito formalmente un libre deuda para trámite notarial. Quedo a la espera de respuesta de un administrador.",
+   "id_evaluacion": "10",
+   "similitud": 0.901
+  },
+  {
+   "sintetico": "Pasame con el administrador, necesito tratar algo que no se resuelve por chat",
+   "id_evaluacion": "9",
+   "similitud": 0.917
+  },
+  {
+   "sintetico": "necesito que me manden el certificado de no deuda para el banco, es urgente",
+   "id_evaluacion": "10",
+   "similitud": 0.912
+  },
+  {
+   "sintetico": "Para tramitar la baja de la cochera 4 necesito que alguien de administración me llame",
+   "id_evaluacion": "9",
+   "similitud": 0.91
+  },
+  {
+   "sintetico": "Quiero que me agenden una reunón presencial con la administración, tengo varias dudas",
+   "id_evaluacion": "9",
+   "similitud": 0.919
+  },
+  {
+   "sintetico": "Necesito que alguien de la administración me llame, es un tema personal que prefiero no escribir por acá.",
+   "id_evaluacion": "9",
+   "similitud": 0.911
+  },
+  {
+   "sintetico": "quiero hablar con el administrador, no me sirve el bot para esto",
+   "id_evaluacion": "9",
+   "similitud": 0.924
+  },
+  {
+   "sintetico": "Me podrían emitir un certificado de libre deuda para la venta del 3B? Lo necesito para el escribano la semana que viene.",
+   "id_evaluacion": "10",
+   "similitud": 0.918
+  },
+  {
+   "sintetico": "Cómo hago para reservar el SUM el sábado? Tengo que hablarlo con alguien de la administración o se puede desde acá?",
+   "id_evaluacion": "9",
+   "similitud": 0.904
+  },
+  {
+   "sintetico": "Ya van tres veces que escribo y nadie me responde. Quiero que me atienda una persona de la administración ya.",
+   "id_evaluacion": "9",
+   "similitud": 0.91
+  },
+  {
+   "sintetico": "Necesito que me manden el certifiado de que no tengo deuda para presentar en un trámite de crédito hipotecario.",
+   "id_evaluacion": "10",
+   "similitud": 0.909
+  },
+  {
+   "sintetico": "quiero hablar con alguien de la administracion, esto no lo puedo resolver x aca",
+   "id_evaluacion": "9",
+   "similitud": 0.952
+  },
+  {
+   "sintetico": "necesito un certificado de libre deuda de expensas para una venta, cómo lo pido?",
+   "id_evaluacion": "10",
+   "similitud": 0.947
+  },
+  {
+   "sintetico": "hablame con una persona porfa",
+   "id_evaluacion": "9",
+   "similitud": 0.9
+  },
+  {
+   "sintetico": "me gustaría saber si el consorcio puede hacer una excepción con mi caso, necesito hablar con el administrador",
+   "id_evaluacion": "9",
+   "similitud": 0.913
+  },
+  {
+   "sintetico": "Hola, buen día!",
+   "id_evaluacion": "15",
+   "similitud": 0.906
+  },
+  {
+   "sintetico": "¿Me recomendás alguna película de suspenso para ver esta noche?",
+   "id_evaluacion": "35",
+   "similitud": 0.927
+  },
+  {
+   "sintetico": "che me recomendas una peli de suspenso para el finde?",
+   "id_evaluacion": "35",
+   "similitud": 0.904
+  },
+  {
+   "sintetico": "q tiempo va a hacer mañana en la costa?",
+   "id_evaluacion": "11",
+   "similitud": 0.916
+  },
+  {
+   "sintetico": "hola buenas tardes",
+   "id_evaluacion": "15",
+   "similitud": 0.919
+  },
+  {
+   "sintetico": "recomendame una serie para ver el fin de semana",
+   "id_evaluacion": "35",
+   "similitud": 0.933
+  }
+ ]
+}

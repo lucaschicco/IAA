@@ -22,7 +22,6 @@ from ..almacen.postgres import (
     Solicitud,
     UnidadFuncional,
     Usuario,
-    crear_tablas,
     engine,
     listar_documentos,
 )
@@ -40,7 +39,6 @@ def secciones_para(identidad: Identidad) -> dict[str, str]:
 
 
 def ficha(identidad: Identidad) -> dict:
-    crear_tablas()
     cid = identidad.consorcio_id
     datos: dict = {"secciones": secciones_para(identidad), "documentos": listar_documentos(cid)}
     with Session(engine()) as s:

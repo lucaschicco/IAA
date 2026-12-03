@@ -1,0 +1,16 @@
+# LFM3-1.7B Q4_K_M (LiquidAI/LFM3-1.7B-GGUF). Template traducido de tokenizer.chat_template (sin tools ni imágenes).
+FROM /modelos/LFM3-1.7B-Q4_K_M.gguf
+TEMPLATE """{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}
+{{- range $i, $m := .Messages }}
+{{- if eq $m.Role "user" }}<|im_start|>user
+{{ $m.Content }}<|im_end|>
+{{ else if eq $m.Role "assistant" }}<|im_start|>assistant
+<think></think>{{ $m.Content }}<|im_end|>
+{{ end }}
+{{- end }}<|im_start|>assistant
+{{ if and .IsThinkSet (not .Think) }}<think></think>{{ else }}<think>{{ end }}"""
+PARAMETER stop "<|im_end|>"
+PARAMETER temperature 0
+PARAMETER num_ctx 8192

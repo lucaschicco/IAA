@@ -136,6 +136,24 @@ def test_pagina_de_cita_sale_del_texto():
     assert pagina_de_cita("texto de la pagina. La cita", paginas, None) is None
 
 
+def test_extraer_liquidacion_con_el_modelo_fake(monkeypatch):
+    """Hueco de `red_seguridad.md`: el modelo no ve el prorrateo ni los sueldos, y la llamada queda contada."""
+    from consorcio import llm
+    from consorcio.ingesta.liquidacion import extraer_liquidacion
+
+    vistos = []
+    monkeypatch.setattr(llm._FakeEstructurado, "_guionado", lambda self, entrada: vistos.append(entrada[-1].content))
+    paginas = [{"numero": 1, "texto": "LIQUIDACION DE EXPENSAS julio 2026"},
+               {"numero": 2, "texto": "ESTADO DE CUENTAS Y PRORRATEO\n" + FILA_PRORRATEO},
+               {"numero": 3, "texto": "DETALLE DE SUELDOS encargado"},
+               {"numero": 4, "texto": "Rubro 2 Limpieza $ 1.000,00"}]
+    contador = llm.Contador()
+    liq = extraer_liquidacion(paginas, contador)
+    assert isinstance(liq, LiquidacionExpensas)
+    assert vistos == ["=== Página 1 ===\nLIQUIDACION DE EXPENSAS julio 2026\n\n=== Página 4 ===\nRubro 2 Limpieza $ 1.000,00"]
+    assert [(c.nodo, c.modelo) for c in contador.llamadas] == [("liquidacion", "fake")]
+
+
 def test_parsear_prorrateo_fila_completa_y_sin_redondeo():
     paginas = [{"numero": 12, "texto": "ESTADO DE CUENTAS Y PRORRATEO\n" + FILA_PRORRATEO + "\n" + FILA_SIN_REDONDEO + "\nTotal $ 1.00 x"}]
     r = parsear_prorrateo(paginas)
@@ -223,6 +241,82 @@ def test_la_respuesta_puede_retomar_la_pregunta_y_hablar_de_las_citas():
     assert not verificar_respuesta("Empezó a las 20:15 en el hall.", fuente, fuente, "¿Empezó a las 20:15?")[0]
 
 
+def test_extraer_reranker_elige_las_3_mejores_sobre_el_umbral_o_deriva(monkeypatch):
+    from consorcio.config import config
+    from consorcio.consulta import reranker
+
+    monkeypatch.setattr(config, "consulta_extraer", "reranker")
+    usuario = ("Pregunta del vecino: ¿Puedo tener un perro?\n\nFuentes:\n\n[Fuente 1] Documento: R\nTexto de las páginas:\n"
+               "=== Página 4 ===\nSe prohíbe tener animales en las unidades. La cochera cierra a las 22 horas. "
+               "Las expensas vencen el día 10. Los perros deben circular con correa.")
+    puntajes = {"Se prohíbe": 3.0, "La cochera": -5.0, "Las expensas": -1.0, "Los perros": 1.0}
+    monkeypatch.setattr(reranker, "puntuar", lambda pares: [next(v for k, v in puntajes.items() if f.startswith(k))
+                                                            for _, f in pares])
+    estado = {"pregunta": "¿Puedo tener un perro?", "contexto": usuario.split("Fuentes:\n\n", 1)[1]}
+    citas = grafo_consulta.nodo_extraer(estado)["extraidas"]["citas"]
+    assert [c["cita"][:10] for c in citas] == ["Se prohíbe", "Los perros", "Las expens"]  # −5 queda bajo −2,2
+    assert citas[0] == {"fuente": 1, "pagina": 4, "cita": "Se prohíbe tener animales en las unidades."}
+    monkeypatch.setattr(config, "reranker_umbral", 10.0)
+    assert grafo_consulta.nodo_extraer(estado)["extraidas"]["puede_responder"] is False
+
+
+def test_el_reranker_no_repite_la_misma_frase_de_dos_secciones(monkeypatch):
+    from consorcio.config import config
+    from consorcio.consulta import reranker
+
+    monkeypatch.setattr(config, "consulta_extraer", "reranker")
+    pagina = "=== Página 1 ===\nApaguen los termotanques durante el corte. Junten agua antes del corte."
+    contexto = (f"[Fuente 1] Documento: C\nTexto de las páginas:\n{pagina}\n\n----------\n\n"
+                f"[Fuente 2] Documento: C\nTexto de las páginas:\n{pagina}")
+    monkeypatch.setattr(reranker, "puntuar", lambda pares: [1.0 if f.startswith("Apaguen") else 0.0 for _, f in pares])
+    estado = {"pregunta": "¿Qué hago en el corte?", "contexto": contexto}
+    citas = grafo_consulta.nodo_extraer(estado)["extraidas"]["citas"]
+    assert [(c["fuente"], c["cita"][:7]) for c in citas] == [(1, "Apaguen"), (1, "Junten ")]
+
+
+def test_el_reranker_lee_el_contexto_real_de_armar_contexto(monkeypatch):
+    """El reranker vuelve a partir el texto de `armar_contexto`: si cambia ese formato, `candidatos` da [] y todo
+    se deriva sin error (auditoría #8). Este test lo ata al formato real, con dos fuentes y dos páginas."""
+    from consorcio.config import config
+    from consorcio.consulta import reranker
+
+    paginas = {"d1": [{"numero": 4, "texto": "Se prohíbe tener animales en las unidades funcionales."},
+                      {"numero": 5, "texto": "Los perros deben circular con correa por los pasillos."}],
+               "d2": [{"numero": 2, "texto": "Las expensas vencen el día diez de cada mes."}]}
+    monkeypatch.setattr(buscador, "paginas_de", lambda doc, ini, fin, cid: paginas[doc])
+    resultados = [{"documento_id": d, "pagina_inicio": None, "pagina_fin": None, "documento": d, "tipo_documento": "x",
+                   "fecha_documento": None, "titulo": "t", "tema": "t", "resumen": "r"} for d in ("d1", "d2")]
+    contexto, _ = buscador.armar_contexto(resultados, "edificio-a")
+    monkeypatch.setattr(config, "consulta_extraer", "reranker")
+    pares = []
+    monkeypatch.setattr(reranker, "puntuar", lambda p: pares.extend(p) or [1.0] * len(p))
+    citas = grafo_consulta.nodo_extraer({"pregunta": "¿Puedo tener un perro?", "contexto": contexto})["extraidas"]["citas"]
+    assert {q for q, _ in pares} == {"¿Puedo tener un perro?"}
+    assert [(c["fuente"], c["pagina"]) for c in citas] == [(1, 4), (1, 5), (2, 2)]
+    assert citas[2]["cita"] == "Las expensas vencen el día diez de cada mes."
+
+
+def test_modelos_anota_lo_que_corre_en_cada_nodo(monkeypatch):
+    """Auditoría #6: con la POC, `turnos`, `consultas`, MLflow y las evaluaciones anotaban LLM_MODEL."""
+    from consorcio.config import config
+
+    assert config.modelos == config.modelo == "fake"  # sin modelos por nodo, lo mismo de antes
+    monkeypatch.setattr(config, "llm_provider", "anthropic")
+    monkeypatch.setattr(config, "llm_model", "claude-haiku-5-5")
+    monkeypatch.setattr(config, "consulta_extraer", "reranker")
+    monkeypatch.setattr(config, "llm_provider_redactar", "ollama")
+    monkeypatch.setattr(config, "llm_model_redactar", "hf.co/unsloth/Qwen3-1.7B-GGUF:Q4_K_M")
+    assert config.modelos == "claude-haiku-5-5+reranker+hf.co/unsloth/Qwen3-1.7B-GGUF:Q4_K_M"
+    assert config.modelos_por_nodo["redactar"] == ("ollama", "hf.co/unsloth/Qwen3-1.7B-GGUF:Q4_K_M")
+
+
+def test_modelo_por_nodo_pisa_al_general(monkeypatch):
+    from consorcio.config import config
+
+    monkeypatch.setattr(config, "llm_provider_redactar", "ollama")
+    monkeypatch.setattr(config, "llm_model_redactar", "qwen")
+    assert config.para_nodo("redactar") == ("ollama", "qwen")
+    assert config.para_nodo("extraer") == (config.llm_provider, config.modelo)
 def test_es_acierto_busca_la_clave_tambien_en_el_texto_de_la_seccion(monkeypatch):
     """Pregunta 13 de dev: la sección correcta del acta del 3/12/2025 resume "12 D" y no "5C", pero su
     página sí dice "5C". La clave se busca en título, resumen y texto; el archivo se sigue exigiendo."""

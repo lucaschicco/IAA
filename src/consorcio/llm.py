@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import base64
+import functools
 import io
 import json
 import logging
@@ -189,14 +190,17 @@ def obtener_llm(modelo: str | None = None, max_tokens: int | None = None, provee
     """Devuelve el chat model configurado. `modelo` y `proveedor` permiten pedir otro (p. ej. visión);
     `max_tokens` acota la salida (por defecto `max_tokens_salida` de la config): es el freno
     a los bucles de repetición, que sin tope cuestan cientos de miles de tokens."""
-    proveedor = proveedor or config.llm_provider
-    modelo = modelo or config.modelo
+    return _cliente(proveedor or config.llm_provider, modelo or config.modelo, max_tokens or config.max_tokens_salida)
+
+
+@functools.cache  # un cliente por (proveedor, modelo, tope): sin esto, cada llamada pagaba un handshake TLS nuevo
+def _cliente(proveedor: str, modelo: str, max_tokens: int) -> BaseChatModel:
     if proveedor == "fake":
         return _FakeChatModel()
 
     from langchain.chat_models import init_chat_model
 
-    extra: dict[str, Any] = {"max_tokens": max_tokens or config.max_tokens_salida}
+    extra: dict[str, Any] = {"max_tokens": max_tokens}
     if proveedor == "google_genai":
         if config.google_api_key:
             extra["google_api_key"] = config.google_api_key
@@ -236,11 +240,17 @@ def invocar_texto(
     usuario: str | list,
     modelo: str | None = None,
     max_tokens: int | None = None,
+    formato: dict | None = None,
     proveedor: str | None = None,
 ) -> str:
-    """Una llamada de texto (o multimodal si `usuario` es una lista de bloques)."""
+    """Una llamada de texto (o multimodal si `usuario` es una lista de bloques). `formato` (JSON Schema) fuerza
+    la salida en Ollama con OLLAMA_SALIDA_FORZADA."""
     contador.verificar_presupuesto()
-    modelo = modelo or config.modelo
+    proveedor_nodo, modelo_nodo = config.para_nodo(nodo)
+    proveedor = proveedor or proveedor_nodo  # el mantenimiento pasa el suyo; el resto, el del nodo
+    modelo = modelo or modelo_nodo
+    if formato and proveedor == "ollama" and config.ollama_salida_forzada:
+        return _ollama_forzado(contador, nodo, sistema, usuario, modelo, max_tokens, formato)
     llm = obtener_llm(modelo, max_tokens, proveedor)
     t0 = time.perf_counter()
     resp = llm.invoke([SystemMessage(content=sistema), HumanMessage(content=usuario)])
@@ -264,9 +274,28 @@ def invocar_estructurado[T: BaseModel](
     una herramienta: para ellos se pide el JSON en el prompt y se valida acá
     (decisión 26/10/2026, al agotarse las cuotas gratuitas de Gemini).
     """
+    from .observabilidad import span_paso
+
     contador.verificar_presupuesto()
-    modelo = modelo or config.modelo
-    if (proveedor or config.llm_provider) in ESTRUCTURADO_POR_PROMPT:
+    proveedor_nodo, modelo_nodo = config.para_nodo(nodo)
+    proveedor = proveedor or proveedor_nodo
+    modelo = modelo or modelo_nodo
+    atributos = {"model": modelo, "provider": proveedor}
+    if proveedor == "ollama" and config.ollama_num_thread:
+        atributos["num_thread"] = config.ollama_num_thread
+    previas = len(contador.llamadas)
+    with span_paso(nodo, "LLM", atributos) as sumar:
+        resultado = _invocar_estructurado(contador, nodo, sistema, usuario, esquema, modelo, proveedor)
+        if len(contador.llamadas) > previas:
+            ll = contador.llamadas[-1]
+            sumar(tokens_entrada=ll.tokens_entrada, tokens_salida=ll.tokens_salida, segundos=ll.segundos)
+        return resultado
+
+
+def _invocar_estructurado[T: BaseModel](
+    contador: Contador, nodo: str, sistema: str, usuario: str, esquema: type[T], modelo: str, proveedor: str,
+) -> T:
+    if proveedor in ESTRUCTURADO_POR_PROMPT:
         return _estructurado_por_prompt(contador, nodo, sistema, usuario, esquema, modelo, proveedor)
     llm = obtener_llm(modelo, proveedor=proveedor).with_structured_output(esquema, include_raw=True)
     t0 = time.perf_counter()
@@ -300,7 +329,8 @@ def _estructurado_por_prompt[T: BaseModel](
         "Los campos opcionales que no figuren van en null; las listas vacías, como [].\n"
         + json.dumps(esquema.model_json_schema(), ensure_ascii=False)
     )
-    crudo = invocar_texto(contador, nodo, sistema + instrucciones, usuario, modelo, proveedor=proveedor)
+    crudo = invocar_texto(contador, nodo, sistema + instrucciones, usuario, modelo,
+                          formato=esquema.model_json_schema(), proveedor=proveedor)
     try:
         # strict=False tolera saltos de línea y tabs crudos dentro de las cadenas (gpt-oss los manda)
         return esquema.model_validate(json.loads(_extraer_json(crudo), strict=False))
@@ -308,6 +338,54 @@ def _estructurado_por_prompt[T: BaseModel](
         raise ValueError(
             f"El modelo no devolvió un JSON válido para {esquema.__name__}: {e}. Inicio de la respuesta: {crudo[:200]!r}"
         ) from e
+
+
+def _ollama_forzado(contador: Contador, nodo: str, sistema: str, usuario: str, modelo: str,
+                    max_tokens: int | None, formato: dict) -> str:
+    """Ollama por la API nativa (`/api/chat`), como la variante forzada del benchmark (experimentos/benchmark/correr.py):
+    el schema va como `format` y `think` apagado. La compatible con OpenAI no deja fijar ninguna de las dos."""
+    import urllib.request
+
+    cuerpo = {
+        "model": modelo, "stream": False, "think": False, "format": formato,
+        "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
+        "options": {"temperature": 0, "num_predict": max_tokens or config.max_tokens_salida},
+    }
+    if config.ollama_num_thread:
+        cuerpo["options"]["num_thread"] = config.ollama_num_thread
+    url = config.ollama_base_url.removesuffix("/").removesuffix("/v1") + "/api/chat"
+    pedido = urllib.request.Request(url, json.dumps(cuerpo).encode(), {"Content-Type": "application/json"})
+    t0 = time.perf_counter()
+    # 60 s: con Qwen colgado el chat no queda tomado 5 minutos; al vencer, el turno se deriva como cualquier error
+    with urllib.request.urlopen(pedido, timeout=60) as r:
+        resp = json.load(r)
+    uso = {"input_tokens": resp.get("prompt_eval_count", 0), "output_tokens": resp.get("eval_count", 0)}
+    contador.registrar(nodo, modelo, uso, time.perf_counter() - t0)
+    return resp["message"].get("content") or ""
+
+
+def verificar_modelos_locales() -> None:
+    """Frena al arrancar si falta una pieza local de la POC: sin esto, cada pregunta de reglamento se deriva sin aviso.
+    Con CONSULTA_EXTRAER=reranker carga el ONNX (y queda cargado); con redactar en Ollama, pide la lista de modelos."""
+    import urllib.request
+
+    if config.consulta_extraer == "reranker":
+        from .consulta.reranker import _cargar
+
+        try:
+            _cargar()
+        except Exception as e:
+            raise RuntimeError(f"CONSULTA_EXTRAER=reranker y no se pudo cargar el ONNX de {config.reranker_dir}: {e}") from e
+    proveedor, modelo = config.para_nodo("redactar")
+    if proveedor == "ollama":
+        url = config.ollama_base_url.removesuffix("/").removesuffix("/v1") + "/api/tags"
+        try:
+            with urllib.request.urlopen(url, timeout=10) as r:
+                nombres = {m.get("name") for m in json.load(r).get("models", [])}
+        except Exception as e:
+            raise RuntimeError(f"redactar va por Ollama y {url} no responde: {e}") from e
+        if modelo not in nombres and f"{modelo}:latest" not in nombres:
+            raise RuntimeError(f"Ollama no tiene el modelo {modelo!r}: hacer `ollama pull {modelo}`")
 
 
 def _extraer_json(texto: str) -> str:

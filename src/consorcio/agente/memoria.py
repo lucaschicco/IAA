@@ -8,7 +8,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..almacen.postgres import Conversacion, Mensaje, Turno, crear_tablas, engine
+from ..almacen.postgres import Conversacion, Mensaje, Turno, engine
 from ..identidad import Identidad
 
 _ID_CONVERSACION = re.compile(r"[0-9a-f]{32}")
@@ -25,13 +25,11 @@ def conversacion_valida(identidad: Identidad, conversacion_id: str) -> bool:
     """El id llega de afuera: lo que no tiene forma de id no llega a la base."""
     if not _ID_CONVERSACION.fullmatch(conversacion_id or ""):
         return False
-    crear_tablas()
     with Session(engine()) as s:
         return s.scalars(_propia(identidad, conversacion_id)).first() is not None
 
 
 def conversaciones_de(identidad: Identidad, limite: int = 20) -> list[dict]:
-    crear_tablas()
     with Session(engine()) as s:
         filas = s.scalars(
             select(Conversacion).where(

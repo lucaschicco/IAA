@@ -540,6 +540,22 @@ def test_tope_ilegible_no_llama_al_modelo(monkeypatch):
     assert r["resultado"] == "error" and turno(r["turno_id"]).error == "RuntimeError"
 
 
+def test_cupo_por_hora_del_chat_web(monkeypatch):
+    """Auditoría #10: al pasarse del cupo no llama al modelo; la CLI y la evaluación no tienen cupo."""
+    router_devuelve(monkeypatch, intencion="derivar")
+    monkeypatch.setattr(config, "chat_turnos_por_hora", 2)
+    assert [atender("hola", yo(), None, "web")["resultado"] for _ in range(2)] == ["derivada", "derivada"]
+    router_prohibido(monkeypatch)
+    for _ in range(2):  # el rechazo no suma al cupo
+        r = atender("hola", yo(), None, "web")
+        assert r["resultado"] == "tope_excedido" and r["mensaje"] == grafo.MENSAJE_CUPO
+    monkeypatch.setattr(config, "chat_turnos_por_hora", 3)
+    router_devuelve(monkeypatch, intencion="derivar")
+    assert atender("hola", yo(), None, "web")["resultado"] == "derivada"
+    router_devuelve(monkeypatch, intencion="derivar")
+    assert atender("hola", yo(), None, "cli")["resultado"] == "derivada"
+
+
 # ------------------------------------------------------------------ memoria
 
 
@@ -663,11 +679,19 @@ def test_costo_del_turno_es_none_si_ningun_tramo_tiene_precio(monkeypatch):
     assert turno(r["turno_id"]).costo_usd is None
 
 
+def test_los_grafos_se_compilan_una_vez():
+    """Auditoría #16: antes se compilaban el del agente y el de la consulta en cada turno."""
+    from consorcio.consulta import grafo as grafo_consulta
+
+    assert grafo.construir_grafo() is grafo.construir_grafo()
+    assert grafo_consulta.construir_grafo() is grafo_consulta.construir_grafo()
+
+
 def test_fallo_del_grafo_deja_turno_de_error_y_no_propaga(monkeypatch):
-    def explota(_estado):
+    def explota(*_a, **_k):
         raise RuntimeError("texto interno")
 
-    monkeypatch.setattr(grafo, "nodo_preparar", explota)
+    monkeypatch.setattr(grafo, "Contador", explota)  # el grafo está compilado: falla adentro de `preparar`
     r = atender("hola", yo(), None, "web")
     assert r["resultado"] == "error" and r["mensaje"] == nodos.MENSAJE_ERROR
     assert contar(Turno) == 1 and turno(r["turno_id"]).error == "RuntimeError"
@@ -694,10 +718,10 @@ def test_fallo_al_registrar_deja_un_solo_turno(monkeypatch):
 
 def test_conversacion_ajena_en_un_turno_de_error_no_queda_en_el_turno(monkeypatch):
     """Si el grafo cae, el id recibido no llegó a validarse: no se lo escribe en `turnos`."""
-    def explota(_estado):
+    def explota(*_a, **_k):
         raise RuntimeError("x")
 
-    monkeypatch.setattr(grafo, "nodo_preparar", explota)
+    monkeypatch.setattr(grafo, "Contador", explota)
     r = atender("hola", yo(), uuid.uuid4().hex, "web")
     assert turno(r["turno_id"]).conversacion_id is None
 
@@ -764,7 +788,7 @@ def test_la_traza_del_turno_lleva_la_conversacion_y_el_numero_de_usuario(monkeyp
 
     assert primero["conversacion_id"] and segundo["conversacion_id"] == primero["conversacion_id"]
     esperado = {"session_id": primero["conversacion_id"], "user": str(yo().usuario_id)}
-    assert mlflow.actualizaciones == [esperado, esperado]
+    assert [a for a in mlflow.actualizaciones if "tags" not in a] == [esperado, esperado]  # `camino` va aparte
 
 
 @pytest.mark.parametrize("metodo", ["end_run", "log_metrics", "set_tags"])

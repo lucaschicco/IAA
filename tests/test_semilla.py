@@ -70,6 +70,18 @@ def test_no_usa_modelo_ni_bucket_ni_datos(base, monkeypatch):
     assert not (RAIZ_REPO / "no-existe").exists()
 
 
+def test_calentar_con_la_pregunta_por_defecto_llega_a_redactar_en_la_demo(base, monkeypatch, capsys):
+    """Si la pregunta por defecto se deriva antes de `redactar`, `calentar` no carga Qwen (e2e del 2/12: la de la
+    cochera daba 0 llamadas en la demo). El reranker falso puntúa como el real: alto solo la frase que responde."""
+    from consorcio.consulta import reranker
+
+    monkeypatch.setattr(config, "consulta_extraer", "reranker")
+    monkeypatch.setattr(reranker, "puntuar", lambda pares: [1.0 if "mascotas" in f else -5.0 for _, f in pares])
+    monkeypatch.setattr("consorcio.llm.verificar_modelos_locales", lambda: None)
+    assert cli.main(["calentar", "--consorcio", "demo-palmeras"]) == 0
+    assert " 1 llamadas al modelo" in capsys.readouterr().out
+
+
 def test_cli_sembrar_demo(base, capsys):
     assert cli.main(["sembrar-demo"]) == 0
     assert "demo-palmeras" in capsys.readouterr().out

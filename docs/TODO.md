@@ -96,10 +96,23 @@ descripción de cada caso va acá.
   quedaron a medias.
 - [ ] **P2. Avisar cuando termina una carga**, por mail o mensaje. No hay SMTP; hoy el estado solo se ve en
   Documentos.
+- [ ] **P1. El tope de salida no llega a Ollama** (benchmark, 28/11).
+  - `langchain_openai` manda `max_completion_tokens` y Ollama 0.40 lo ignora, así que un modelo en bucle genera
+    hasta llenar el contexto y el freno de CLAUDE.md §7 no corre.
+  - Arreglo: en `llm.py`, para `ollama`, `extra["extra_body"] = {"max_tokens": ...}`.
+- [ ] **P1. `preguntar` lanza ValueError si `redactar` devuelve un JSON inválido**, en vez de derivar. Dentro de
+  `atender` se captura, pero la evaluación por `preguntar` se cae. Lo encontró el benchmark del 28/11.
+- [ ] **P2. "Los opcionales van en null" choca con campos obligatorios** (`propia: bool` en `SalidaRouter`). Pasa
+  con la salida estructurada por prompt (`ollama`, `openrouter`): termina en `router_invalido`.
+- [ ] **P2. Si se despliega un modelo local en la VM: fijar `num_thread` igual a las vCPU y `num_ctx` ≥ 16.384.**
+  - llama.cpp lanza 8 hilos aunque el contenedor tenga 4 CPUs, y eso hace la lectura de la entrada 4 a 5 veces
+    más lenta.
+  - El contexto por defecto en CPU (4.096) no alcanza para la consulta más larga, de unos 10.400 tokens.
 
 ## 3. Integración con las otras ramas
 
-- [ ] **P1. Traer `origin/mlflow/trazas-y-evaluacion`.** Tiene 9 commits nuevos que no están en `feat/diseno-web`
+- [ ] **P1. Traer `origin/mlflow/trazas-y-evaluacion`.** Ya está mergeada en `exp/benchmark-modelos` (28/11), con
+  conflictos solo en docs; falta en `feat/diseno-web`. Tiene 9 commits nuevos que no están en `feat/diseno-web`
   y resuelven pendientes de esta lista; no hay que rehacerlos:
   - `consorcio evaluar-agente`, con el set de 36 mensajes y el baseline por palabras clave;
   - MLflow fijado en la 3.18;
@@ -148,6 +161,28 @@ descripción de cada caso va acá.
 - [ ] **P2. Contrastar el tope de gasto con una factura real** del proveedor.
 - [ ] **P2. Juez automático:** otro modelo que revisa si la respuesta se apoya en la fuente, más casos de prueba
   armados con las revisiones de la administración.
+- [ ] **P1. Terminar el benchmark de modelos** (`docs/evaluaciones/2026-11-29-benchmark-modelos.md`, sección
+  "Pendiente"):
+  - juez y planilla manual;
+  - DSPy con los locales;
+  - ~~test una vez por configuración~~ (hecho el 29/11: la consulta pasa con Qwen3 1.7B y el cross-encoder, el
+    router sigue con Haiku);
+  - latencia en la VM;
+  - recomendación por tarea.
+- [ ] **P2. Probar Haiku con el cross-encoder en la consulta.** En test sacó 17 de 39 contra 16 de Haiku solo, con
+  menos respuestas a preguntas que debía derivar y unas 7 veces menos costo. Ajustar en dev (k de citas, umbral) y
+  medir en un test nuevo.
+- [ ] **P1. Experimento LoRA del router** (`docs/evaluaciones/2026-11-29-lora-router.md`):
+  - el grupo revisa el set v2 (`2026-11-29-revision-router-v2.md`) y recién ahí se corre test con los finalistas;
+  - [x] P3: exportar el Qwen base con el mismo Q4_K_M y probar Q8 o penalización de repetición contra el bucle en
+    `unidad`. Lo arregla el Q4_K_M con imatrix del dominio (`2026-11-29-papers-router.md`);
+  - test lo decide el owner; la candidata nueva es el LoRA Q4_K_M con imatrix, solo y como respaldo de e5;
+  - P2: correr de verdad en dev el híbrido e5 → LoRA con imatrix (hoy está simulado);
+  - P2: `enum` con las unidades del consorcio en el schema del router: Ollama no aplica `pattern` ni `maxLength` dentro
+    de `anyOf`;
+  - P3: dev de 100 a 200 mensajes para el IC del error de e5 y para entrenar un selector de rescates.
+- [ ] **P1. Costo por hora de la VM**, para el costo por consulta de los modelos locales. Hoy se usa un supuesto
+  de US$ 0,10/h.
 
 ## 5. Informe y exposición
 
@@ -174,6 +209,8 @@ descripción de cada caso va acá.
   viejas las borra cada integrante con `make borrar-trazas`.
 - [ ] **P1. Rotar la clave de Anthropic** que se usó en las pruebas del 25/11. Se pasó solo al proceso, pero quedó
   en un archivo local de la sesión.
+- [ ] **P1. `datos/evaluacion/preguntas.csv` id 9** tiene en `respuesta_esperada` los nombres reales del consejo.
+  En `preguntas_benchmark.csv` ya se reemplazaron. Corregir el CSV no los saca del historial de git.
 
 ## 7. Web: pendientes de diseño (`docs/diseno/README.md` §7)
 

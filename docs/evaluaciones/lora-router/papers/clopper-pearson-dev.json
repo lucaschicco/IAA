@@ -1,0 +1,43 @@
+{
+ "simulacion": {
+  "k": 1,
+  "n": 14,
+  "ic95": [
+   0.0018,
+   0.3387
+  ],
+  "errores": [
+   "r20"
+  ]
+ },
+ "corrida_real": {
+  "k": 0,
+  "n": 15,
+  "ic95": [
+   0.0,
+   0.218
+  ],
+  "errores": []
+ },
+ "tamano": {
+  "cota_0.1": {
+   "decididos_si_p_obs": 434,
+   "dev_si_p_obs": 1240,
+   "decididos_si_0_errores": 36,
+   "dev_si_0_errores": 103
+  },
+  "cota_0.05": {
+   "decididos_si_p_obs": null,
+   "dev_si_p_obs": null,
+   "decididos_si_0_errores": 72,
+   "dev_si_0_errores": 206
+  },
+  "cota_0.02": {
+   "decididos_si_p_obs": null,
+   "dev_si_p_obs": null,
+   "decididos_si_0_errores": 183,
+   "dev_si_0_errores": 523
+  }
+ },
+ "fraccion_decidida": 0.35
+}

@@ -48,7 +48,6 @@ from .almacen.postgres import (
     Solicitud,
     Turno,
     Usuario,
-    crear_tablas,
     engine,
 )
 from .consulta.evaluar import DIR_EVALUACIONES
@@ -604,7 +603,6 @@ def _consumo(s: Session, f: _Filtro) -> dict:
 def consorcios(administracion: int | str | None = None) -> list[str]:
     """Los ids, para el filtro de la pantalla: el nombre no hace falta y `chat-<id>` ya es un slug.
     Con Administración, solo los suyos (o los que no tienen ninguna, con `SIN_ADMINISTRACION`)."""
-    crear_tablas()
     q = select(Consorcio.id).order_by(Consorcio.id)
     if administracion == SIN_ADMINISTRACION:
         q = q.where(Consorcio.administracion_id.is_(None))
@@ -616,7 +614,6 @@ def consorcios(administracion: int | str | None = None) -> list[str]:
 
 def administraciones() -> list[dict]:
     """Id y nombre de cada Administración, para el filtro."""
-    crear_tablas()
     with Session(engine()) as s:
         return [{"id": i, "nombre": n} for i, n in s.execute(
             select(Administracion.id, Administracion.nombre).order_by(Administracion.nombre, Administracion.id))]
@@ -627,7 +624,6 @@ def panel(desde: datetime, hasta: datetime, consorcio_id: str | None = None,
     """Todas las métricas de `desde <= creado_en < hasta`; serializable con `json.dumps`.
 
     `acertadas` son tres indicadores que miden cosas distintas: no se promedian."""
-    crear_tablas()
     f = _Filtro(desde, hasta, consorcio_id, administracion)
     with Session(engine()) as s:
         preguntas = _preguntas(s, f)

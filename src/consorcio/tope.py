@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .almacen.postgres import GastoModelo, crear_tablas, engine
+from .almacen.postgres import GastoModelo, engine
 from .config import config
 
 
@@ -34,7 +34,6 @@ def _del_mes(q, limites: tuple[datetime, datetime]):
 
 
 def gasto_del_mes() -> float:
-    crear_tablas()
     with Session(engine()) as s:
         q = select(func.coalesce(func.sum(GastoModelo.costo_usd), 0.0))
         return float(s.scalar(_del_mes(q, _limites_del_mes())))

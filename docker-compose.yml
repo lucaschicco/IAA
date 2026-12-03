@@ -71,7 +71,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-consorcio}
       POSTGRES_DB: ${POSTGRES_DB:-consorcio}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -117,6 +117,25 @@ services:
       timeout: 5s
       retries: 20
 
+  # Modelos locales del benchmark (docs/evaluaciones/2026-11-28-plan-benchmark-modelos.md). Solo CPU, sin GPU:
+  # simula la VM de despliegue, con los límites de OLLAMA_CPUS y OLLAMA_MEMORIA. `docker compose --profile
+  # benchmark up -d ollama`. La app lo alcanza por la red de Compose (OLLAMA_BASE_URL=http://ollama:11434/v1).
+  ollama:
+    image: ollama/ollama:0.40.18
+    container_name: consorcio-ollama
+    profiles: ["benchmark"]
+    cpus: ${OLLAMA_CPUS:-4}
+    mem_limit: ${OLLAMA_MEMORIA:-8g}
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      # El default de Ollama (4096) trunca sin aviso el prompt de la consulta más la instrucción del JSON
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXTO:-8192}
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
 volumes:
   seaweeddata:
   pgdata:
+  ollama:

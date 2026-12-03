@@ -203,6 +203,27 @@ def test_registro_con_nombre_de_espacios_da_422():
     assert r.status_code == 422
 
 
+def test_alta_de_consorcio_por_terminal_crea_el_consorcio_y_la_invitacion(capsys):
+    """Hueco de `red_seguridad.md`: el alta de consorcio por la CLI no tenía test. Repetirla completa el mismo."""
+    from consorcio.auth import alta
+    from consorcio.auth.cuentas import invitacion_vigente
+    from consorcio.auth.db import conectar
+
+    args = ["consorcio", "--nombre", "Edificio Inventado", "--direccion", "Calle Falsa 123",
+            "--admin-email", "Nueva-Admin@demo.test"]
+    alta.main(args)
+    primera = capsys.readouterr().out
+    assert "Consorcio creado con id edificio-inventado." in primera
+    alta.main([*args[:4], "Calle Falsa 456", *args[5:]])
+    token = capsys.readouterr().out.strip().splitlines()[-1]
+    with conectar() as con:
+        invitacion = invitacion_vigente(con, token)
+        consorcio = con.execute("SELECT count(*) AS n, max(direccion) AS d FROM consorcios WHERE id = %s",
+                                ("edificio-inventado",)).fetchone()
+    assert (invitacion["email"], invitacion["rol"]) == ("nueva-admin@demo.test", "administracion")
+    assert (consorcio["n"], consorcio["d"]) == (1, "Calle Falsa 456")
+
+
 def test_alta_de_unidades_por_terminal_sin_traceback(tmp_path, capsys):
     from consorcio.auth import alta
 

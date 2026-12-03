@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+import functools
 import time
 from typing import Literal, TypedDict
 
@@ -80,6 +81,13 @@ def hay_resultados(estado: EstadoConsulta) -> Literal["extraer", "derivar"]:
 
 def nodo_extraer(estado: EstadoConsulta) -> dict:
     usuario = f"Pregunta del vecino: {estado['pregunta']}\n\nFuentes:\n\n{estado['contexto']}"
+    if config.consulta_extraer == "reranker":
+        from ..observabilidad import span_paso
+        from .reranker import extraer
+
+        with span_paso("extraer", "RERANKER", {"model": config.reranker_dir.name, "provider": "onnx",
+                                               "umbral": config.reranker_umbral}):
+            return {"extraidas": extraer(usuario).model_dump()}
     resp = invocar_estructurado(
         estado["_contador"], "extraer", cargar_skill("extraer", "consulta"), usuario, CitasExtraidas
     )
@@ -161,6 +169,7 @@ def _cierre(estado: EstadoConsulta) -> dict:
     return {"costo": contador.resumen(), "_costo_usd": contador.costo_total(), "segundos": round(time.perf_counter() - t0, 2)}
 
 
+@functools.cache  # se compila una vez por proceso, no en cada turno
 def construir_grafo():
     g = StateGraph(EstadoConsulta)
     g.add_node("buscar", nodo_buscar)
@@ -217,7 +226,7 @@ def preguntar(
                 "pagina": r.get("pagina"), "verificada": bool(final.get("verificada")),
                 "derivada": bool(final.get("derivada")), "motivo": final.get("motivo"),
                 "metodo_busqueda": metodo_busqueda, "k": k, "proveedor": config.llm_provider,
-                "modelo": config.modelo, "skill_version": version_skill("consulta"),
+                "modelo": config.modelos, "skill_version": version_skill("consulta"),
                 "tokens_entrada": costo.get("tokens_entrada", 0), "tokens_salida": costo.get("tokens_salida", 0),
                 "costo_usd": costo.get("costo_usd"), "segundos": final.get("segundos", 0.0), "origen": origen,
                 "usuario_id": usuario_id,

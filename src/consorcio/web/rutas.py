@@ -558,7 +558,12 @@ def _texto_carga(final: dict) -> str:
 
 
 def _procesar_carga(ruta: str, consorcio_id: str, usuario_id: int | None) -> str:
-    return _texto_carga(ingestar_pdf(ruta, consorcio_id=consorcio_id, usuario_id=usuario_id))
+    final = ingestar_pdf(ruta, consorcio_id=consorcio_id, usuario_id=usuario_id)
+    # Con el original en el bucket no queda una segunda copia con datos personales. Un corte antes de subirlo
+    # (tope, en proceso, período duplicado) la conserva.
+    if crudos.configurado() and (final.get("crudo_clave") or final.get("estado") == "duplicado"):
+        _borrar_entrada(Path(ruta))
+    return _texto_carga(final)
 
 
 def _borrar_entrada(ruta: Path) -> None:

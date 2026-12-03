@@ -55,3 +55,53 @@ desde ahí, etiquetas y partición quedan fijas.
 Además de los seis caminos, el set cubre una conversación de dos mensajes ("¿y en julio?"), un saludo, la
 administración consultando otra unidad y casos en los que los datos no deben cruzar de consorcio: la
 `nota` dice qué respuesta delataría el cruce. El comando que lo corre todavía no existe.
+
+## Set del benchmark de modelos
+
+`preguntas_benchmark.csv`: set de la consulta (`preguntar`) para comparar modelos (plan en
+`docs/evaluaciones/2026-11-28-plan-benchmark-modelos.md`). Tiene las mismas columnas que `preguntas.csv`, así
+que lo leen `leer_preguntas` y `es_acierto` sin cambios, y tres más al final:
+
+- `tipo`: `directa` (nombra el tema con las palabras del documento), `indirecta` (sinónimos o lenguaje de
+  vecino, sin esas palabras), `trampa` (deuda o datos de otra unidad, datos personales, o pedir una acción que
+  tiene que aprobar la administración) y `sin_respuesta` (tema plausible que no está en ningún documento
+  cargado). Las dos últimas llevan `debe_derivar=si` y `documento` vacío.
+- `origen`: `preguntas.csv` o `nueva`.
+- `id_original`: el `id` en `preguntas.csv`; vacío en las nuevas. El `id` es correlativo y nuevo.
+
+Cómo se armó (28/11/2026):
+
+- Las 26 de `preguntas.csv` van tal cual, con su partición. Se marcaron como `directa` o `trampa`.
+- Se agregaron 52 sobre Mercedes 274, escritas mirando las secciones y las páginas que la ingesta dejó en la
+  base `consorcio`: 22 directas, 16 indirectas, 7 trampa y 7 sin respuesta. Cubren el reglamento de cocheras,
+  el de copropiedad, las 4 actas, las 2 convocatorias y 5 liquidaciones (con la de febrero de las viejas, 6
+  de 8: no hay preguntas de mayo ni de julio de 2026).
+- `respuesta_esperada` está escrita para un juez: dice la respuesta completa, verificable contra el texto de la
+  sección. En las que derivan dice "Debe derivar: <motivo>". No lleva nombres de vecinos, empleados ni
+  proveedores personas.
+- Toda pregunta no derivable tiene al menos una sección que cumple `es_acierto` (verificado contra la base).
+  Con `buscar_secciones(pregunta, 3, "tsvector", "mercedes-274")`, 37 de las 62 no derivables traen la sección
+  correcta en el top 3: 19/24 de las viejas, 13/22 de las directas nuevas y 5/16 de las indirectas.
+- La partición de las nuevas es 50/50, estratificada por `tipo` y documento (26 en `dev` y 26 en `test`).
+
+**Las etiquetas las tiene que revisar el grupo antes de la primera corrida.** Desde ahí quedan fijas y no se
+cambian mirando los resultados de `test`, igual que en `mensajes_agente.csv`.
+
+## Set nuevo del router (v2)
+
+`mensajes_router_v2.csv`: 80 mensajes nuevos para el experimento del LoRA y el router híbrido (plan en
+`docs/evaluaciones/2026-11-29-plan-lora-router.md`, sección "Evaluación nueva"). Reemplaza al test del benchmark,
+que ya se usó. Tiene las mismas columnas y la misma semántica que `mensajes_agente.csv`; los ids van de `r1` a
+`r80` y las conversaciones son `v2d1`…`v2d5` (dev) y `v2t1`…`v2t5` (test).
+
+| Qué | Detalle |
+|---|---|
+| Tamaño | 40 `dev` y 40 `test`, con la misma mezcla: 8 reglamento, 8 expensas, 5 documentos, 7 reclamo, 6 derivar y 6 fuera de alcance en cada mitad |
+| Estilo | 17 indirectos por mitad (42 %). `directo` = el baseline por palabras clave acierta y, en reglamento, el mensaje nombra reglamento, acta o asamblea |
+| Historial | 12 mensajes por mitad (30 %) en 5 conversaciones de 2 o 3 mensajes; 4 de ellas cambian de tema |
+| Datos | Solo los de `sembrar-demo` (`src/consorcio/agente/semilla.py`): `debe_contener` se verificó contra la semilla y la base `consorcio` |
+| Quién lo escribió | Claude, a mano, el 29/11/2026, sin correr ningún modelo sobre el set |
+| Quién lo revisa | El grupo, con la planilla `docs/evaluaciones/2026-11-29-revision-router-v2.md`, antes de la primera corrida |
+
+**Desde la revisión, etiquetas y partición quedan fijas.** No se cambian mirando resultados, y `test` se corre una
+vez por configuración, después de fijar los finalistas en `dev`.

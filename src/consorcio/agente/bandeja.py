@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from ..almacen.postgres import Mensaje, Solicitud, Turno, Usuario, crear_tablas, engine
+from ..almacen.postgres import Mensaje, Solicitud, Turno, Usuario, engine
 from ..identidad import Identidad
 
 # Elevar una respuesta del chat o escribirle directo a la administración (objetivo C del plan de perfiles)
@@ -71,7 +71,6 @@ def crear_solicitud(
     identidad: Identidad, tipo: str, motivo: str, mensaje: str, titulo: str, detalle: str, unidad: str | None = None
 ) -> int:
     """Solo inserta: ninguna acción se ejecuta antes de la aprobación."""
-    crear_tablas()
     with Session(engine()) as s:
         solicitud = Solicitud(tipo=tipo, motivo=motivo, consorcio_id=identidad.consorcio_id,
                               autor_id=identidad.usuario_id, mensaje=mensaje, titulo=titulo, detalle=detalle,
@@ -85,7 +84,6 @@ def listar_solicitudes(
     identidad: Identidad, estado: str | None = None, tipo: str | None = None, limite: int = 100
 ) -> list[dict]:
     _exigir_administrador(identidad)
-    crear_tablas()
     q = _con_autor().where(Solicitud.consorcio_id == identidad.consorcio_id)
     if estado:
         q = q.where(Solicitud.estado == estado)
@@ -115,7 +113,6 @@ def elevar_turno(identidad: Identidad, turno_id: int, nota: str = "") -> dict:
     nota = (nota or "").strip()
     if len(nota) > MAX_NOTA:
         raise PedidoInvalido(f"la nota tiene más de {MAX_NOTA} caracteres")
-    crear_tablas()
     with Session(engine()) as s:
         turno = s.scalars(select(Turno).where(Turno.id == turno_id, Turno.usuario_id == identidad.usuario_id,
                                               Turno.consorcio_id == identidad.consorcio_id)).first()
@@ -153,7 +150,6 @@ def pedido_directo(identidad: Identidad, asunto: str, mensaje: str) -> int:
     asunto, mensaje = (asunto or "").strip(), (mensaje or "").strip()
     if not LARGO_ASUNTO[0] <= len(asunto) <= LARGO_ASUNTO[1] or not LARGO_MENSAJE[0] <= len(mensaje) <= LARGO_MENSAJE[1]:
         raise PedidoInvalido("asunto o mensaje fuera de largo")
-    crear_tablas()
     with Session(engine()) as s:
         _exigir_cupo(s, identidad)
         solicitud = Solicitud(tipo="derivacion", motivo="pedido_directo", consorcio_id=identidad.consorcio_id,
@@ -168,7 +164,6 @@ def pendientes_por_consorcio(consorcio_ids: list[str]) -> dict[str, int]:
     administra (salen de sus membresías, nunca del cliente)."""
     if not consorcio_ids:
         return {}
-    crear_tablas()
     with Session(engine()) as s:
         filas = s.execute(
             select(Solicitud.consorcio_id, func.count())
@@ -179,7 +174,6 @@ def pendientes_por_consorcio(consorcio_ids: list[str]) -> dict[str, int]:
 
 
 def mis_solicitudes(identidad: Identidad, limite: int = 50) -> list[dict]:
-    crear_tablas()
     q = _con_autor().where(Solicitud.consorcio_id == identidad.consorcio_id, Solicitud.autor_id == identidad.usuario_id)
     with Session(engine()) as s:
         return [_fila(f, nombre) for f, nombre in s.execute(q.order_by(Solicitud.id.desc()).limit(limite)).all()]
@@ -187,7 +181,6 @@ def mis_solicitudes(identidad: Identidad, limite: int = 50) -> list[dict]:
 
 def _transicion(identidad: Identidad, solicitud_id: int, tipo: str, **valores) -> dict:
     _exigir_administrador(identidad)
-    crear_tablas()
     filtro = (Solicitud.id == solicitud_id, Solicitud.consorcio_id == identidad.consorcio_id, Solicitud.tipo == tipo)
     with Session(engine()) as s:
         cambio = s.execute(
@@ -227,7 +220,6 @@ def registrar_feedback(identidad: Identidad, turno_id: int, valor: int) -> None:
     """Pulgar arriba (1) o abajo (-1) sobre un turno propio; volver a votar pisa el voto anterior."""
     if valor not in (-1, 1):
         raise ValueError("el feedback es 1 o -1")
-    crear_tablas()
     with Session(engine()) as s:
         cambio = s.execute(
             update(Turno).where(Turno.id == turno_id, Turno.usuario_id == identidad.usuario_id,

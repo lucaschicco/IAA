@@ -1,0 +1,67 @@
+{
+ "respaldo": "qwen3-1.7b-lora-forzada",
+ "corrida": "qwen3-1.7b-lora-forzada-router-dev.json",
+ "respaldo_solo": 35,
+ "barrido": [
+  {
+   "tau": 0.5,
+   "aciertos": 35,
+   "decide_e5": 15,
+   "n": 40
+  },
+  {
+   "tau": 0.55,
+   "aciertos": 36,
+   "decide_e5": 14,
+   "n": 40
+  },
+  {
+   "tau": 0.6,
+   "aciertos": 37,
+   "decide_e5": 13,
+   "n": 40
+  },
+  {
+   "tau": 0.65,
+   "aciertos": 36,
+   "decide_e5": 11,
+   "n": 40
+  },
+  {
+   "tau": 0.7,
+   "aciertos": 36,
+   "decide_e5": 11,
+   "n": 40
+  },
+  {
+   "tau": 0.75,
+   "aciertos": 36,
+   "decide_e5": 11,
+   "n": 40
+  },
+  {
+   "tau": 0.8,
+   "aciertos": 36,
+   "decide_e5": 9,
+   "n": 40
+  },
+  {
+   "tau": 0.85,
+   "aciertos": 36,
+   "decide_e5": 8,
+   "n": 40
+  },
+  {
+   "tau": 0.9,
+   "aciertos": 36,
+   "decide_e5": 8,
+   "n": 40
+  },
+  {
+   "tau": 0.95,
+   "aciertos": 36,
+   "decide_e5": 5,
+   "n": 40
+  }
+ ]
+}

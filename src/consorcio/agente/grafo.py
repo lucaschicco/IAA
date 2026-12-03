@@ -12,22 +12,23 @@
 """
 from __future__ import annotations
 
+import functools
 import logging
 import time
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from ..almacen.postgres import Conversacion, Mensaje, Turno, crear_tablas, engine
+from ..almacen.postgres import Conversacion, Mensaje, Turno, engine
 from ..config import config
 from ..identidad import Identidad
 from ..ingesta.skill import cargar_skill, version_skill
 from ..llm import Contador, invocar_estructurado
-from ..observabilidad import trazar_corrida
+from ..observabilidad import etiquetar_traza_actual, trazar_corrida
 from ..tope import tope_excedido
 from . import certeza, nodos
 from .esquemas import INTENCIONES, SalidaRouter
@@ -40,7 +41,20 @@ log = logging.getLogger("consorcio.agente")
 MENSAJE_INVALIDO = "No pude leer tu mensaje: tiene que tener texto y no ser demasiado largo."
 MENSAJE_CONVERSACION_INVALIDA = "Esa conversación no está disponible. Empezá una nueva."
 MENSAJE_TOPE = "Por este mes se alcanzó el límite de uso del asistente. La administración sigue atendiendo por los canales habituales."
+MENSAJE_CUPO = "Mandaste muchos mensajes en la última hora. Probá de nuevo en un rato."
 MAX_CHARS_HISTORIAL = 500
+
+
+def _cupo_excedido(identidad: Identidad) -> bool:
+    """Turnos del usuario en el chat web en la última hora: un vecino o un script en bucle no gasta el tope de todos."""
+    if not config.chat_turnos_por_hora:
+        return False
+    desde = datetime.now(UTC) - timedelta(hours=1)
+    with Session(engine()) as s:
+        n = s.scalar(select(func.count()).select_from(Turno).where(
+            Turno.usuario_id == identidad.usuario_id, Turno.canal == "web", Turno.creado_en > desde,
+            Turno.resultado != "tope_excedido"))  # los rechazos no cuentan: insistir no alarga el bloqueo
+    return n >= config.chat_turnos_por_hora
 
 
 def nodo_preparar(estado: EstadoAgente) -> dict:
@@ -53,11 +67,14 @@ def nodo_preparar(estado: EstadoAgente) -> dict:
         return {**base, "resultado": "mensaje_invalido", "respuesta": MENSAJE_INVALIDO}
     try:
         excedido = tope_excedido()
+        cupo = estado["canal"] == "web" and _cupo_excedido(identidad)
     except Exception as e:  # sin saber cuánto se gastó no se gasta más
         log.warning("no se pudo leer el tope de gasto: %s", type(e).__name__)
         return {**base, "resultado": "error", "respuesta": MENSAJE_ERROR, "error": type(e).__name__[:60]}
     if excedido:
         return {**base, "resultado": "tope_excedido", "respuesta": MENSAJE_TOPE}
+    if cupo:
+        return {**base, "resultado": "tope_excedido", "respuesta": MENSAJE_CUPO}
     if conversacion_id:
         base["_historial"] = ultimos_mensajes(conversacion_id, config.memoria_mensajes)
     return base
@@ -100,11 +117,9 @@ def destino(estado: EstadoAgente) -> str:
 
 
 def _costo_turno(estado: EstadoAgente) -> float | None:
-    """Router más consulta; None solo si ningún tramo tiene precio. Ningún tramo pasa por `resumen`:
-    redondear a 4 decimales se comería el costo de una llamada barata."""
-    tramos = [estado["_contador"].costo_total(), (estado.get("costo_consulta") or {}).get("costo_usd")]
-    tramos = [t for t in tramos if t is not None]
-    return sum(tramos) if tramos else None
+    """Router más consulta, que suman en el mismo contador; None si ninguna llamada tiene precio. No pasa
+    por `resumen`: redondear a 4 decimales se comería el costo de una llamada barata."""
+    return estado["_contador"].costo_total()
 
 
 def _asegurar_conversacion(s: Session, estado: EstadoAgente) -> str:
@@ -124,13 +139,11 @@ def nodo_registrar(estado: EstadoAgente) -> dict:
     identidad, contador = estado["identidad"], estado["_contador"]
     invalida = estado["resultado"] == "conversacion_invalida"
     uso = contador.resumen()
-    consulta = estado.get("costo_consulta") or {}
     traza = estado.get("_traza")
     senales = estado.get("senales_certeza") or {}
     valor_certeza = certeza.calcular(estado.get("funcionalidad"), estado["resultado"], senales)
     if valor_certeza is not None:
         senales = {**senales, "version": certeza.VERSION}
-    crear_tablas()
     with Session(engine()) as s:
         conversacion_id = None if invalida else _asegurar_conversacion(s, estado)
         pregunta = respuesta = None
@@ -151,9 +164,8 @@ def nodo_registrar(estado: EstadoAgente) -> dict:
             intencion=estado.get("intencion"), funcionalidad=estado.get("funcionalidad"), resultado=estado["resultado"],
             secciones_usadas=estado.get("secciones") or [], seccion_citada=estado.get("seccion_citada"),
             consulta_id=estado.get("consulta_id"), solicitud_id=estado.get("solicitud_id"),
-            tokens_entrada=uso["tokens_entrada"] + (consulta.get("tokens_entrada") or 0),
-            tokens_salida=uso["tokens_salida"] + (consulta.get("tokens_salida") or 0),
-            costo_usd=_costo_turno(estado), segundos=round(time.perf_counter() - estado["_t0"], 3), modelo=config.modelo,
+            tokens_entrada=uso["tokens_entrada"], tokens_salida=uso["tokens_salida"],
+            costo_usd=_costo_turno(estado), segundos=round(time.perf_counter() - estado["_t0"], 3), modelo=config.modelos,
             skill_version=version_skill("agente"), error=estado.get("error"),
             mlflow_traza_id=traza.traza_id() if traza else None,
             certeza=valor_certeza, senales_certeza=senales,
@@ -162,6 +174,8 @@ def nodo_registrar(estado: EstadoAgente) -> dict:
         s.add(turno)
         s.commit()
         turno_id = turno.id
+    # Qué camino tomó el turno (`expensas:respondida`, `reglamento:derivada`…): sin router, `preparar`
+    etiquetar_traza_actual({"camino": f"{estado.get('_destino') or 'preparar'}:{estado['resultado']}"})
     if traza:
         traza.registrar_metricas(
             {"resultado": estado["resultado"], "certeza_nivel": certeza.nivel(valor_certeza) or "sin_certeza"},
@@ -170,6 +184,7 @@ def nodo_registrar(estado: EstadoAgente) -> dict:
     return {"turno_id": turno_id, "conversacion_id": conversacion_id, "certeza": valor_certeza}
 
 
+@functools.cache  # se compila una vez por proceso, no en cada turno
 def construir_grafo():
     g = StateGraph(EstadoAgente)
     g.add_node("preparar", nodo_preparar)
@@ -192,11 +207,10 @@ def construir_grafo():
 def _turno_de_error(identidad: Identidad, canal: str, origen: str, error: str, segundos: float) -> int | None:
     """El grafo falló antes de registrar. Sin conversación: el id que llegó puede no estar validado."""
     try:
-        crear_tablas()
         with Session(engine()) as s:
             turno = Turno(usuario_id=identidad.usuario_id, consorcio_id=identidad.consorcio_id, rol=identidad.rol,
                           canal=canal, origen=origen, resultado="error", error=error[:60], segundos=segundos,
-                          modelo=config.modelo, skill_version=version_skill("agente"))
+                          modelo=config.modelos, skill_version=version_skill("agente"))
             s.add(turno)
             s.commit()
             return turno.id

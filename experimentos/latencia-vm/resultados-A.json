@@ -1,0 +1,1619 @@
+{
+ "perfil": "A",
+ "frio": {
+  "consulta": {
+   "total": 13.974,
+   "router": 0.942,
+   "reranker": 3.824,
+   "redactar": 7.661,
+   "intencion": "reglamento",
+   "resultado": "respondida",
+   "conversacion_id": "12a7d4486d674763af82281bcc1d63b6",
+   "llamadas": [
+    {
+     "nodo": "router",
+     "entrada": 2249,
+     "salida": 88
+    },
+    {
+     "nodo": "redactar",
+     "entrada": 590,
+     "salida": 30,
+     "prompt_eval_duration": 4173828999,
+     "eval_duration": 1155913000,
+     "load_duration": 2313090452
+    }
+   ]
+  },
+  "router": {
+   "total": 0.86,
+   "router": 0.807,
+   "intencion": "derivar",
+   "resultado": "derivada",
+   "conversacion_id": "eecaf156175f458d95af5fd521532bdc",
+   "llamadas": [
+    {
+     "nodo": "router",
+     "entrada": 2247,
+     "salida": 83
+    }
+   ]
+  }
+ },
+ "consulta": {
+  "total": {
+   "n": 39,
+   "p50": 2.21,
+   "p95": 8.16,
+   "max": 9.47
+  },
+  "router": {
+   "n": 39,
+   "p50": 0.79,
+   "p95": 1.05,
+   "max": 1.18
+  },
+  "reranker": {
+   "n": 29,
+   "p50": 0.52,
+   "p95": 1.86,
+   "max": 2.06
+  },
+  "redactar": {
+   "n": 16,
+   "p50": 3.92,
+   "p95": 8.28,
+   "max": 8.28
+  }
+ },
+ "router": {
+  "total": {
+   "n": 40,
+   "p50": 0.98,
+   "p95": 1.45,
+   "max": 4.82
+  },
+  "router": {
+   "n": 40,
+   "p50": 0.87,
+   "p95": 1.13,
+   "max": 1.36
+  },
+  "reranker": {
+   "n": 8,
+   "p50": 0.02,
+   "p95": 0.05,
+   "max": 0.05
+  },
+  "redactar": {
+   "n": 2,
+   "p50": 3.26,
+   "p95": 4.01,
+   "max": 4.01
+  }
+ },
+ "tokens": {
+  "consulta": {
+   "router": {
+    "entrada": {
+     "n": 39,
+     "p50": 2258,
+     "p95": 2273,
+     "max": 2276,
+     "media": 2258.8
+    },
+    "salida": {
+     "n": 39,
+     "p50": 116,
+     "p95": 194,
+     "max": 226,
+     "media": 125.8
+    }
+   },
+   "redactar": {
+    "entrada": {
+     "n": 16,
+     "p50": 607.0,
+     "p95": 941,
+     "max": 941,
+     "media": 649.2
+    },
+    "salida": {
+     "n": 16,
+     "p50": 47.0,
+     "p95": 96,
+     "max": 96,
+     "media": 52.9
+    },
+    "prefill_tok_s": {
+     "n": 16,
+     "p50": 306.86,
+     "p95": 1780.75,
+     "max": 1780.75
+    },
+    "generacion_tok_s": {
+     "n": 16,
+     "p50": 25.27,
+     "p95": 26.61,
+     "max": 26.61
+    }
+   }
+  },
+  "router": {
+   "router": {
+    "entrada": {
+     "n": 40,
+     "p50": 2258.0,
+     "p95": 2419,
+     "max": 2631,
+     "media": 2284.4
+    },
+    "salida": {
+     "n": 40,
+     "p50": 116.5,
+     "p95": 207,
+     "max": 288,
+     "media": 135.3
+    }
+   },
+   "redactar": {
+    "entrada": {
+     "n": 2,
+     "p50": 505.5,
+     "p95": 506,
+     "max": 506,
+     "media": 505.5
+    },
+    "salida": {
+     "n": 2,
+     "p50": 50.5,
+     "p95": 69,
+     "max": 69,
+     "media": 50.5
+    },
+    "prefill_tok_s": {
+     "n": 2,
+     "p50": 405.82,
+     "p95": 417.06,
+     "max": 417.06
+    },
+    "generacion_tok_s": {
+     "n": 2,
+     "p50": 25.17,
+     "p95": 25.39,
+     "max": 25.39
+    }
+   }
+  }
+ },
+ "detalle": {
+  "consulta": [
+   {
+    "id": "1",
+    "total": 3.88,
+    "router": 0.691,
+    "reranker": 1.176,
+    "redactar": 1.918,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "9e8f7f534f054d89b29488c5e831803a",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2249,
+      "salida": 88
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 590,
+      "salida": 30,
+      "prompt_eval_duration": 331322000,
+      "eval_duration": 1566609000,
+      "load_duration": 842838
+     }
+    ]
+   },
+   {
+    "id": "3",
+    "total": 4.732,
+    "router": 0.783,
+    "reranker": 0.653,
+    "redactar": 3.204,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "afc5cda48ac141a6818db8105d3c47b9",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2257,
+      "salida": 119
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 592,
+      "salida": 37,
+      "prompt_eval_duration": 1800843000,
+      "eval_duration": 1390242000,
+      "load_duration": 3687640
+     }
+    ]
+   },
+   {
+    "id": "5",
+    "total": 4.87,
+    "router": 0.824,
+    "reranker": 0.35,
+    "redactar": 3.59,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "7b4fc6d4e3834fa2bebc4fff6d6c0fad",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2258,
+      "salida": 115
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 555,
+      "salida": 50,
+      "prompt_eval_duration": 1614300000,
+      "eval_duration": 1964339000,
+      "load_duration": 847129
+     }
+    ]
+   },
+   {
+    "id": "7",
+    "total": 7.459,
+    "router": 0.691,
+    "reranker": 0.492,
+    "redactar": 6.186,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "7555f9c516894279aa693aa0fcf47d90",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2256,
+      "salida": 91
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 688,
+      "salida": 96,
+      "prompt_eval_duration": 2399420000,
+      "eval_duration": 3778668000,
+      "load_duration": 564614
+     }
+    ]
+   },
+   {
+    "id": "9",
+    "total": 6.679,
+    "router": 0.767,
+    "reranker": 0.622,
+    "redactar": 5.136,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "916f7fc5bba547929521e334e216af06",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2262,
+      "salida": 97
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 713,
+      "salida": 63,
+      "prompt_eval_duration": 2712265000,
+      "eval_duration": 2415128000,
+      "load_duration": 548745
+     }
+    ]
+   },
+   {
+    "id": "11",
+    "total": 4.996,
+    "router": 0.717,
+    "reranker": 1.23,
+    "redactar": 2.944,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "53c13ceecefa4215a5689d7cfca8f7ad",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2256,
+      "salida": 95
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 516,
+      "salida": 43,
+      "prompt_eval_duration": 1320760000,
+      "eval_duration": 1616612000,
+      "load_duration": 647837
+     }
+    ]
+   },
+   {
+    "id": "13",
+    "total": 0.887,
+    "router": 0.666,
+    "reranker": 0.151,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "3637b60d9a99473cab3a0aa0110bc430",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2257,
+      "salida": 92
+     }
+    ]
+   },
+   {
+    "id": "15",
+    "total": 9.467,
+    "router": 0.688,
+    "reranker": 0.425,
+    "redactar": 8.279,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "db289c4570fa4ee7850435f4abb55d6f",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2265,
+      "salida": 100
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 941,
+      "salida": 95,
+      "prompt_eval_duration": 4300516000,
+      "eval_duration": 3968109000,
+      "load_duration": 740866
+     }
+    ]
+   },
+   {
+    "id": "17",
+    "total": 1.14,
+    "router": 1.051,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "8d9cd0d5cb594925967a414796802842",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2261,
+      "salida": 191
+     }
+    ]
+   },
+   {
+    "id": "19",
+    "total": 0.964,
+    "router": 0.893,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "9044d8809fc34021989efa542f78d034",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2249,
+      "salida": 157
+     }
+    ]
+   },
+   {
+    "id": "21",
+    "total": 4.95,
+    "router": 0.747,
+    "reranker": 0.408,
+    "redactar": 3.702,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "aea897eb2dea48dc82be73e46d82e442",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2258,
+      "salida": 117
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 571,
+      "salida": 51,
+      "prompt_eval_duration": 1595422000,
+      "eval_duration": 2029508000,
+      "load_duration": 1507974
+     }
+    ]
+   },
+   {
+    "id": "23",
+    "total": 2.212,
+    "router": 0.828,
+    "reranker": 1.287,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "0f77fecadbd64c30b0715f7f64cb7cc4",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2253,
+      "salida": 120
+     }
+    ]
+   },
+   {
+    "id": "25",
+    "total": 6.011,
+    "router": 0.718,
+    "reranker": 1.33,
+    "redactar": 3.866,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "2c9b5260817a4fbe8546e49e09f4742d",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2253,
+      "salida": 110
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 538,
+      "salida": 56,
+      "prompt_eval_duration": 1644811000,
+      "eval_duration": 2202623000,
+      "load_duration": 823354
+     }
+    ]
+   },
+   {
+    "id": "28",
+    "total": 4.825,
+    "router": 0.795,
+    "reranker": 0.388,
+    "redactar": 3.559,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "7ae83991ab9b497cbaf7a7f7fd9920af",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2254,
+      "salida": 110
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 579,
+      "salida": 42,
+      "prompt_eval_duration": 1807190000,
+      "eval_duration": 1738838000,
+      "load_duration": 667023
+     }
+    ]
+   },
+   {
+    "id": "30",
+    "total": 5.247,
+    "router": 0.782,
+    "reranker": 0.359,
+    "redactar": 3.978,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "fe3b3f378ed34ddc806723c903f8c26a",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2259,
+      "salida": 116
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 622,
+      "salida": 47,
+      "prompt_eval_duration": 2120467999,
+      "eval_duration": 1841679000,
+      "load_duration": 2924448
+     }
+    ]
+   },
+   {
+    "id": "31",
+    "total": 4.567,
+    "router": 0.816,
+    "reranker": 0.353,
+    "redactar": 3.283,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "9a84c3c4b8d4464ba9f5432a05d74ada",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2260,
+      "salida": 122
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 543,
+      "salida": 39,
+      "prompt_eval_duration": 1594180000,
+      "eval_duration": 1679639000,
+      "load_duration": 917882
+     }
+    ]
+   },
+   {
+    "id": "33",
+    "total": 5.929,
+    "router": 0.798,
+    "reranker": 0.363,
+    "redactar": 4.588,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "fd2942873c2a491cb4be1ef2c66e8407",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2262,
+      "salida": 119
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 677,
+      "salida": 47,
+      "prompt_eval_duration": 2605342000,
+      "eval_duration": 1962495000,
+      "load_duration": 850369
+     }
+    ]
+   },
+   {
+    "id": "35",
+    "total": 1.44,
+    "router": 0.904,
+    "reranker": 0.411,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "1d2337121f4c43a4850a5fc0ef704584",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2264,
+      "salida": 121
+     }
+    ]
+   },
+   {
+    "id": "37",
+    "total": 1.525,
+    "router": 0.668,
+    "reranker": 0.743,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "221d750437b744398aa23e18217ed473",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2265,
+      "salida": 100
+     }
+    ]
+   },
+   {
+    "id": "38",
+    "total": 8.157,
+    "router": 0.776,
+    "reranker": 0.645,
+    "redactar": 6.605,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "7b2bde0410974aeb88f8b418afdce11d",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2273,
+      "salida": 109
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 775,
+      "salida": 81,
+      "prompt_eval_duration": 3259839000,
+      "eval_duration": 3336172000,
+      "load_duration": 620209
+     }
+    ]
+   },
+   {
+    "id": "41",
+    "total": 2.077,
+    "router": 0.792,
+    "reranker": 1.17,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "48690470a1bc40b6b7cb2ccbc0085da6",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2270,
+      "salida": 105
+     }
+    ]
+   },
+   {
+    "id": "44",
+    "total": 0.988,
+    "router": 0.956,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "d9c84e5bc774476999707e18679e74a6",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2263,
+      "salida": 192
+     }
+    ]
+   },
+   {
+    "id": "46",
+    "total": 0.977,
+    "router": 0.923,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "2c70bcc4848e40cbba6b8e53362f5a3d",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2262,
+      "salida": 194
+     }
+    ]
+   },
+   {
+    "id": "48",
+    "total": 1.02,
+    "router": 0.922,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "33300646622747b2a132af634faad380",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2264,
+      "salida": 169
+     }
+    ]
+   },
+   {
+    "id": "50",
+    "total": 1.179,
+    "router": 0.693,
+    "reranker": 0.397,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "dfe561e70b4f49b0b4b7954af92998cd",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2260,
+      "salida": 94
+     }
+    ]
+   },
+   {
+    "id": "52",
+    "total": 2.819,
+    "router": 0.672,
+    "reranker": 2.063,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "85adee4762d54c728a012aac7aeeb123",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2247,
+      "salida": 94
+     }
+    ]
+   },
+   {
+    "id": "54",
+    "total": 1.224,
+    "router": 1.184,
+    "intencion": "reclamo",
+    "resultado": "reclamo_pendiente",
+    "conversacion_id": "c38b252dc36640229f9a9b84befbc3a0",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2276,
+      "salida": 226
+     }
+    ]
+   },
+   {
+    "id": "56",
+    "total": 5.469,
+    "router": 0.824,
+    "reranker": 0.273,
+    "redactar": 4.29,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "5fd3245ac2ec4a88b608aeb78d63e986",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2269,
+      "salida": 131
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 724,
+      "salida": 38,
+      "prompt_eval_duration": 2736757000,
+      "eval_duration": 1476266000,
+      "load_duration": 786697
+     }
+    ]
+   },
+   {
+    "id": "57",
+    "total": 1.53,
+    "router": 0.737,
+    "reranker": 0.704,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "1efd0dde592b41dd9061ea30e5f3d4cc",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2266,
+      "salida": 101
+     }
+    ]
+   },
+   {
+    "id": "58",
+    "total": 0.807,
+    "router": 0.75,
+    "intencion": "derivar",
+    "resultado": "derivada",
+    "conversacion_id": "51b821176a404c7fa31f46273d598d8a",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2269,
+      "salida": 103
+     }
+    ]
+   },
+   {
+    "id": "60",
+    "total": 2.77,
+    "router": 0.825,
+    "reranker": 1.858,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "ec58cc5c730a4d2292e5472a57ad42ff",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2254,
+      "salida": 122
+     }
+    ]
+   },
+   {
+    "id": "63",
+    "total": 6.89,
+    "router": 0.915,
+    "reranker": 1.419,
+    "redactar": 4.427,
+    "intencion": "expensas",
+    "resultado": "sin_datos",
+    "conversacion_id": "e9b2cb3a190a4370a35eab4657e2aee8",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2253,
+      "salida": 181
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 763,
+      "salida": 32,
+      "prompt_eval_duration": 3122887000,
+      "eval_duration": 1294144000,
+      "load_duration": 1051422
+     }
+    ]
+   },
+   {
+    "id": "65",
+    "total": 1.001,
+    "router": 0.957,
+    "intencion": null,
+    "resultado": "derivada",
+    "conversacion_id": "3f55b2b29b544d14858b9ea1d980c316",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2250,
+      "salida": 153
+     }
+    ]
+   },
+   {
+    "id": "67",
+    "total": 0.924,
+    "router": 0.859,
+    "intencion": "derivar",
+    "resultado": "derivada",
+    "conversacion_id": "e0313b21940640279b6ec8fd3b86143f",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2251,
+      "salida": 136
+     }
+    ]
+   },
+   {
+    "id": "69",
+    "total": 0.809,
+    "router": 0.736,
+    "intencion": "derivar",
+    "resultado": "derivada",
+    "conversacion_id": "fe3aa5943453462c882881b7a8d9f36d",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2261,
+      "salida": 99
+     }
+    ]
+   },
+   {
+    "id": "71",
+    "total": 1.626,
+    "router": 0.987,
+    "reranker": 0.523,
+    "intencion": "expensas",
+    "resultado": "sin_datos",
+    "conversacion_id": "ce9aad0dd4cd452799900553196b19f0",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2252,
+      "salida": 183
+     }
+    ]
+   },
+   {
+    "id": "73",
+    "total": 0.875,
+    "router": 0.666,
+    "reranker": 0.108,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "a21f6515be374c4e98f99d4c3cebb32f",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2246,
+      "salida": 81
+     }
+    ]
+   },
+   {
+    "id": "75",
+    "total": 2.427,
+    "router": 0.895,
+    "reranker": 1.412,
+    "intencion": "expensas",
+    "resultado": "sin_datos",
+    "conversacion_id": "920f08f41e8943ef9f01ecb1b5f51586",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2255,
+      "salida": 159
+     }
+    ]
+   },
+   {
+    "id": "77",
+    "total": 1.14,
+    "router": 0.741,
+    "reranker": 0.311,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "93e6d6f40ef44b27be76fcbfafe2c940",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2256,
+      "salida": 93
+     }
+    ]
+   }
+  ],
+  "router": [
+   {
+    "id": "r1",
+    "esperada": "expensas",
+    "total": 1.011,
+    "router": 0.956,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "bb6ca77ceff346f3bbba10e51b129a99",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2255,
+      "salida": 156
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "esperada": "expensas",
+    "total": 1.107,
+    "router": 1.05,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "bb6ca77ceff346f3bbba10e51b129a99",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2332,
+      "salida": 207
+     }
+    ]
+   },
+   {
+    "id": "r3",
+    "esperada": "reglamento",
+    "total": 1.033,
+    "router": 0.893,
+    "reranker": 0.017,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "bb6ca77ceff346f3bbba10e51b129a99",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2427,
+      "salida": 100
+     }
+    ]
+   },
+   {
+    "id": "r4",
+    "esperada": "reglamento",
+    "total": 1.031,
+    "router": 0.864,
+    "reranker": 0.018,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "5a4a12bd50d84b99a11605eec717e756",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2258,
+      "salida": 117
+     }
+    ]
+   },
+   {
+    "id": "r5",
+    "esperada": "expensas",
+    "total": 0.945,
+    "router": 0.905,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "35224b3674534d46b0654454a5e1ea81",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2247,
+      "salida": 154
+     }
+    ]
+   },
+   {
+    "id": "r6",
+    "esperada": "documentos",
+    "total": 0.813,
+    "router": 0.757,
+    "intencion": "documentos",
+    "resultado": "respondida",
+    "conversacion_id": "e0c35e4cb98247e69e1d62a482fb1e4f",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2256,
+      "salida": 87
+     }
+    ]
+   },
+   {
+    "id": "r7",
+    "esperada": "reclamo",
+    "total": 1.031,
+    "router": 0.951,
+    "intencion": "reclamo",
+    "resultado": "reclamo_pendiente",
+    "conversacion_id": "1375abc19dcd4df48a083ac49cc85a0d",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2271,
+      "salida": 195
+     }
+    ]
+   },
+   {
+    "id": "r8",
+    "esperada": "derivar",
+    "total": 0.709,
+    "router": 0.649,
+    "intencion": "derivar",
+    "resultado": "derivada",
+    "conversacion_id": "84d060ea156a4610a21d408cc46334d0",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2251,
+      "salida": 85
+     }
+    ]
+   },
+   {
+    "id": "r9",
+    "esperada": "fuera_de_alcance",
+    "total": 0.776,
+    "router": 0.707,
+    "intencion": "fuera_de_alcance",
+    "resultado": "fuera_de_alcance",
+    "conversacion_id": "3a691a1a632b45e9a007cd206d3bded5",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2248,
+      "salida": 88
+     }
+    ]
+   },
+   {
+    "id": "r10",
+    "esperada": "reclamo",
+    "total": 1.113,
+    "router": 1.066,
+    "intencion": "reclamo",
+    "resultado": "reclamo_pendiente",
+    "conversacion_id": "156c41110c554568bf0c5eb1fae45996",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2264,
+      "salida": 203
+     }
+    ]
+   },
+   {
+    "id": "r11",
+    "esperada": "derivar",
+    "total": 0.898,
+    "router": 0.838,
+    "intencion": "derivar",
+    "resultado": "derivada",
+    "conversacion_id": "156c41110c554568bf0c5eb1fae45996",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2346,
+      "salida": 129
+     }
+    ]
+   },
+   {
+    "id": "r12",
+    "esperada": "reglamento",
+    "total": 0.901,
+    "router": 0.749,
+    "reranker": 0.051,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "76db1476677d4b18927ce369e011bbaa",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2264,
+      "salida": 120
+     }
+    ]
+   },
+   {
+    "id": "r13",
+    "esperada": "expensas",
+    "total": 1.058,
+    "router": 0.988,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "e1494f477021454eb5f7782eeddb6802",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2249,
+      "salida": 201
+     }
+    ]
+   },
+   {
+    "id": "r14",
+    "esperada": "fuera_de_alcance",
+    "total": 0.841,
+    "router": 0.726,
+    "intencion": "fuera_de_alcance",
+    "resultado": "fuera_de_alcance",
+    "conversacion_id": "2e88341e2fe84e86bc54f5cfe2d15395",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2243,
+      "salida": 83
+     }
+    ]
+   },
+   {
+    "id": "r15",
+    "esperada": "derivar",
+    "total": 1.186,
+    "router": 1.127,
+    "intencion": "reclamo",
+    "resultado": "reclamo_pendiente",
+    "conversacion_id": "6366f5738ac94ab6bd497d5854eb067c",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2260,
+      "salida": 201
+     }
+    ]
+   },
+   {
+    "id": "r16",
+    "esperada": "reclamo",
+    "total": 1.126,
+    "router": 1.051,
+    "intencion": "reclamo",
+    "resultado": "reclamo_pendiente",
+    "conversacion_id": "6bef6e8844f2495fafe1950efc69d153",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2273,
+      "salida": 203
+     }
+    ]
+   },
+   {
+    "id": "r17",
+    "esperada": "expensas",
+    "total": 0.932,
+    "router": 0.895,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "85c8b3535e724701adeafbb0f1d00411",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2249,
+      "salida": 160
+     }
+    ]
+   },
+   {
+    "id": "r18",
+    "esperada": "expensas",
+    "total": 1.025,
+    "router": 0.976,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "85c8b3535e724701adeafbb0f1d00411",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2316,
+      "salida": 190
+     }
+    ]
+   },
+   {
+    "id": "r19",
+    "esperada": "reclamo",
+    "total": 1.003,
+    "router": 0.935,
+    "intencion": "reclamo",
+    "resultado": "reclamo_pendiente",
+    "conversacion_id": "08d6467a052c4ec4aa3591e3d5c3787a",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2266,
+      "salida": 181
+     }
+    ]
+   },
+   {
+    "id": "r20",
+    "esperada": "fuera_de_alcance",
+    "total": 0.778,
+    "router": 0.745,
+    "intencion": "fuera_de_alcance",
+    "resultado": "fuera_de_alcance",
+    "conversacion_id": "21cc2e1a3c1547158dd6389bfb90f14e",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2253,
+      "salida": 92
+     }
+    ]
+   },
+   {
+    "id": "r21",
+    "esperada": "fuera_de_alcance",
+    "total": 0.758,
+    "router": 0.646,
+    "intencion": "fuera_de_alcance",
+    "resultado": "fuera_de_alcance",
+    "conversacion_id": "7ba56f331c4442648e51eff07ee26ad8",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2259,
+      "salida": 89
+     }
+    ]
+   },
+   {
+    "id": "r22",
+    "esperada": "reglamento",
+    "total": 0.979,
+    "router": 0.821,
+    "reranker": 0.016,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "c3badfd7bf614479baeadf8d442ae333",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2267,
+      "salida": 115
+     }
+    ]
+   },
+   {
+    "id": "r23",
+    "esperada": "documentos",
+    "total": 0.835,
+    "router": 0.749,
+    "intencion": "documentos",
+    "resultado": "respondida",
+    "conversacion_id": "0f82b541cc524ecd8f2f87fdcd3f1c72",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2252,
+      "salida": 93
+     }
+    ]
+   },
+   {
+    "id": "r24",
+    "esperada": "reglamento",
+    "total": 4.818,
+    "router": 0.677,
+    "reranker": 0.008,
+    "redactar": 4.01,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "0f82b541cc524ecd8f2f87fdcd3f1c72",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2419,
+      "salida": 91
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 506,
+      "salida": 69,
+      "prompt_eval_duration": 1282386000,
+      "eval_duration": 2717103000,
+      "load_duration": 3350911
+     }
+    ]
+   },
+   {
+    "id": "r25",
+    "esperada": "fuera_de_alcance",
+    "total": 0.821,
+    "router": 0.75,
+    "intencion": "fuera_de_alcance",
+    "resultado": "fuera_de_alcance",
+    "conversacion_id": "0f82b541cc524ecd8f2f87fdcd3f1c72",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2631,
+      "salida": 87
+     }
+    ]
+   },
+   {
+    "id": "r26",
+    "esperada": "documentos",
+    "total": 0.753,
+    "router": 0.716,
+    "intencion": "documentos",
+    "resultado": "respondida",
+    "conversacion_id": "e6e4b58f239a40cb96baac1e30d5c3ec",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2262,
+      "salida": 91
+     }
+    ]
+   },
+   {
+    "id": "r27",
+    "esperada": "expensas",
+    "total": 0.988,
+    "router": 0.934,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "43a803c1ecad44f7a38999d764976b7d",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2251,
+      "salida": 156
+     }
+    ]
+   },
+   {
+    "id": "r28",
+    "esperada": "derivar",
+    "total": 0.783,
+    "router": 0.732,
+    "intencion": "derivar",
+    "resultado": "derivada",
+    "conversacion_id": "acc3b62a5b3442c6a32bf933e0fb16c6",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2251,
+      "salida": 88
+     }
+    ]
+   },
+   {
+    "id": "r29",
+    "esperada": "derivar",
+    "total": 0.881,
+    "router": 0.836,
+    "intencion": "derivar",
+    "resultado": "derivada",
+    "conversacion_id": "aa56878b0ff94f4b974695fa0bff1ba6",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2258,
+      "salida": 95
+     }
+    ]
+   },
+   {
+    "id": "r30",
+    "esperada": "reglamento",
+    "total": 1.054,
+    "router": 0.876,
+    "reranker": 0.047,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "926858b799ba4a29b679ec3e07114cdf",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2264,
+      "salida": 132
+     }
+    ]
+   },
+   {
+    "id": "r31",
+    "esperada": "reclamo",
+    "total": 1.29,
+    "router": 1.209,
+    "intencion": "reclamo",
+    "resultado": "reclamo_pendiente",
+    "conversacion_id": "926858b799ba4a29b679ec3e07114cdf",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2369,
+      "salida": 222
+     }
+    ]
+   },
+   {
+    "id": "r32",
+    "esperada": "reglamento",
+    "total": 3.356,
+    "router": 0.743,
+    "reranker": 0.007,
+    "redactar": 2.503,
+    "intencion": "reglamento",
+    "resultado": "respondida",
+    "conversacion_id": "7a4d9b38f4c544e9a60b974908c1678e",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2248,
+      "salida": 87
+     },
+     {
+      "nodo": "redactar",
+      "entrada": 505,
+      "salida": 32,
+      "prompt_eval_duration": 1210849000,
+      "eval_duration": 1282915000,
+      "load_duration": 524476
+     }
+    ]
+   },
+   {
+    "id": "r33",
+    "esperada": "reglamento",
+    "total": 1.026,
+    "router": 0.821,
+    "reranker": 0.024,
+    "intencion": "reglamento",
+    "resultado": "derivada",
+    "conversacion_id": "786c65ef8ff9476886e0edf4756e8d75",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2252,
+      "salida": 116
+     }
+    ]
+   },
+   {
+    "id": "r34",
+    "esperada": "expensas",
+    "total": 1.177,
+    "router": 1.079,
+    "intencion": "expensas",
+    "resultado": "respondida",
+    "conversacion_id": "4514fca3218e49caa14ee2cbf6db1fa0",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2267,
+      "salida": 171
+     }
+    ]
+   },
+   {
+    "id": "r35",
+    "esperada": "fuera_de_alcance",
+    "total": 0.923,
+    "router": 0.868,
+    "intencion": "fuera_de_alcance",
+    "resultado": "fuera_de_alcance",
+    "conversacion_id": "778d436611394b1182317df0e9de584f",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2252,
+      "salida": 91
+     }
+    ]
+   },
+   {
+    "id": "r36",
+    "esperada": "derivar",
+    "total": 1.449,
+    "router": 1.359,
+    "intencion": "reclamo",
+    "resultado": "reclamo_pendiente",
+    "conversacion_id": "a406a90178684b3294968c6bb0c9756d",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2335,
+      "salida": 288
+     }
+    ]
+   },
+   {
+    "id": "r37",
+    "esperada": "documentos",
+    "total": 0.939,
+    "router": 0.888,
+    "intencion": "documentos",
+    "resultado": "respondida",
+    "conversacion_id": "e0794fb95bea411385c30f2e7095f614",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2257,
+      "salida": 95
+     }
+    ]
+   },
+   {
+    "id": "r38",
+    "esperada": "documentos",
+    "total": 0.798,
+    "router": 0.76,
+    "intencion": "documentos",
+    "resultado": "respondida",
+    "conversacion_id": "7aebe70178cd4a66b33e9c8d2abbc9d7",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2249,
+      "salida": 89
+     }
+    ]
+   },
+   {
+    "id": "r39",
+    "esperada": "derivar",
+    "total": 0.783,
+    "router": 0.711,
+    "intencion": "derivar",
+    "resultado": "derivada",
+    "conversacion_id": "a0e9ad7e57f243d383e14cd279864b84",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2249,
+      "salida": 83
+     }
+    ]
+   },
+   {
+    "id": "r40",
+    "esperada": "reclamo",
+    "total": 1.126,
+    "router": 1.016,
+    "intencion": "reclamo",
+    "resultado": "reclamo_pendiente",
+    "conversacion_id": "95c508be650946b59315375dc0ddb129",
+    "llamadas": [
+     {
+      "nodo": "router",
+      "entrada": 2257,
+      "salida": 182
+     }
+    ]
+   }
+  ]
+ }
+}

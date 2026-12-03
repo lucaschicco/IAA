@@ -59,7 +59,6 @@ class EstadoAgente(TypedDict, total=False):
     senales_certeza: dict  # números y banderas, sin texto: van a `turnos`
     certeza: float | None  # la calcula `registrar` (ver certeza.py)
     error: str | None  # solo el nombre de la excepción
-    costo_consulta: dict
     turno_id: int
     _destino: str
     _historial: list[dict]
@@ -104,9 +103,11 @@ def _consultar_documentos(estado: EstadoAgente) -> tuple[dict, dict]:
     origen = "evaluacion" if estado["origen"] == "evaluacion" else estado["canal"]
     final = preguntar(pregunta, origen=origen, consorcio_id=identidad.consorcio_id, usuario_id=identidad.usuario_id,
                       validar_respuesta=True)
+    # Un solo contador por turno: router y consulta suman ahí (la traza mostraba dos costos distintos, 02/12)
+    if final.get("_contador"):
+        estado["_contador"].llamadas += final["_contador"].llamadas
     datos = {
         "secciones": [r["seccion_id"] for r in final.get("resultados", [])], "consulta_id": final.get("consulta_id"),
-        "costo_consulta": {**(final.get("costo") or {}), "costo_usd": final.get("_costo_usd")},
         "seccion_citada": (final.get("fuente") or {}).get("seccion_id"), "verificada": bool(final.get("verificada")),
         "senales_certeza": senales_reglamento(final.get("resultados", []), (final.get("respuesta") or {}).get("fuente")),
     }

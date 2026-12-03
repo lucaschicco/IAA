@@ -15,7 +15,7 @@ RAIZ_REPO = Path(__file__).resolve().parents[2]
 # Modelo por defecto de cada proveedor cuando LLM_MODEL está vacío.
 MODELOS_POR_DEFECTO = {
     "google_genai": "gemini-2.5-flash",
-    "anthropic": "claude-opus-5-5",
+    "anthropic": "claude-haiku-5-5",  # Opus cuesta 40 veces más: una carga de PDF podía comerse el tope
     "openai": "gpt-5",
     # Endpoints compatibles con OpenAI: el modelo se elige con LLM_MODEL según el catálogo de cada uno
     "openrouter": "google/gemini-2.5-flash",
@@ -62,6 +62,20 @@ class Config(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     ollama_api_key: str = ""
     ollama_base_url: str = "https://ollama.com/v1"
+    # Modelo por nodo (POC, docs/evaluaciones/2026-11-30-informe-tecnico-modelos.md). Vacío = el de LLM_PROVIDER/LLM_MODEL
+    llm_provider_router: str = ""
+    llm_model_router: str = ""
+    llm_provider_redactar: str = ""
+    llm_model_redactar: str = ""
+    # Ollama: pasa el schema como `format` por la API nativa (salida forzada por gramática), sin razonamiento
+    ollama_salida_forzada: bool = False
+    # Hilos de llama.cpp en `redactar`: las CPU del contenedor de Ollama (= OLLAMA_CPUS). 0 = no se manda y Ollama usa
+    # 8 aunque tenga 4: Qwen tarda ~3 veces más (e2e del 2/12). Las CPU de la app no sirven: ve 16 y fue peor
+    ollama_num_thread: int = 0
+    # `extraer` de la consulta: llm (modelo de chat) o reranker (cross-encoder ONNX int8, sin chat)
+    consulta_extraer: str = "llm"
+    reranker_umbral: float = -2.2  # logit del cross-encoder, ajustado en dev
+    reranker_dir: Path = Field(default=RAIZ_REPO / "experimentos" / "benchmark" / "sin_chat" / "onnx" / "modelos" / "mmarco-minilm")
 
     # OCR
     ocr_umbral_texto_chars: int = 200
@@ -85,6 +99,7 @@ class Config(BaseSettings):
     # Agente
     memoria_mensajes: int = 6  # cuántos mensajes de la conversación ve el router
     agente_max_mensaje: int = 2000  # caracteres
+    chat_turnos_por_hora: int = 30  # por usuario, en el chat web; 0 = sin cupo
 
     # Web. Con el selector prendido cualquiera entra como usuario demo: es el modo desarrollo.
     web_selector_usuarios: bool = False
@@ -118,7 +133,7 @@ class Config(BaseSettings):
 
     # Canales
     telegram_bot_token: str = ""
-    # Ids de chat (separados por coma) a los que el bot responde; vacío = a todos (solo para probar)
+    # Ids de chat (separados por coma) a los que el bot responde; vacío = a ninguno
     telegram_chats_permitidos: str = ""
 
     # Salidas
@@ -129,6 +144,24 @@ class Config(BaseSettings):
     @property
     def modelo(self) -> str:
         return self.llm_model or MODELOS_POR_DEFECTO.get(self.llm_provider, "")
+
+    def para_nodo(self, nodo: str) -> tuple[str, str]:
+        """(proveedor, modelo) de un nodo: los LLM_*_<NODO> pisan a los generales."""
+        proveedor = getattr(self, f"llm_provider_{nodo}", "") or self.llm_provider
+        modelo = getattr(self, f"llm_model_{nodo}", "") or (
+            self.llm_model if proveedor == self.llm_provider else "") or MODELOS_POR_DEFECTO.get(proveedor, "")
+        return proveedor, modelo
+
+    @property
+    def modelos(self) -> str:
+        """Lo que corre de verdad en router, extraer y redactar, sin repetir: con modelos por nodo (POC),
+        `claude-haiku-5-5+reranker+<qwen>`; sin ellos, lo mismo que `modelo`. Cabe en `turnos.modelo` (80)."""
+        extraer = "reranker" if self.consulta_extraer == "reranker" else self.para_nodo("extraer")[1]
+        return "+".join(dict.fromkeys([self.para_nodo("router")[1], extraer, self.para_nodo("redactar")[1]]))[:80]
+
+    @property
+    def modelos_por_nodo(self) -> dict[str, tuple[str, str]]:
+        return {n: self.para_nodo(n) for n in ("router", "extraer", "redactar")}
 
     @property
     def modelo_vision(self) -> str:

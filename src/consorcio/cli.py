@@ -5,6 +5,7 @@
   consorcio clasificar <pdf>            # solo la decisión del clasificador, sin modelo
   consorcio evaluar-ocr <pdf> <ref.md>  # compara la transcripción contra una referencia
   consorcio preguntar "¿...?" [--k 3] [--busqueda tsvector|palabras] [--sin-persistir] [--json]
+  consorcio calentar ["¿...?"]          # antes de la demo: verifica ONNX y Ollama y carga Qwen con una pregunta
   consorcio expensas [resumen|rubros|gastos|unidades] [--periodo 2026-07] [--unidad 5-D] [--texto limpieza]
   consorcio evaluar-consultas <preguntas.csv> [--particion dev|test|todas] [--k 3] [--con-modelo]
                            (con modelo real sobre test, guarda docs/evaluaciones/<fecha>-consultas-test.json para el CRM)
@@ -75,6 +76,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true", help="imprime el estado completo en JSON")
     _arg_consorcio(p)
     _args_modelo(p)
+
+    p = sub.add_parser("calentar", help="verifica el ONNX y Ollama de la POC y manda una pregunta sin guardarla")
+    p.add_argument("pregunta", nargs="?", default="¿Se pueden tener mascotas en el edificio?")
+    _arg_consorcio(p)
 
     p = sub.add_parser("expensas", help="consulta las liquidaciones por SQL, sin modelo")
     p.add_argument("que", nargs="?", choices=["resumen", "rubros", "gastos", "unidades"], default="resumen")
@@ -152,6 +157,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     _aplicar_modelo(args)
     _resolver_consorcio(args)
+    if args.cmd not in SIN_BASE:
+        from .almacen.postgres import crear_tablas
+
+        crear_tablas()  # una vez por proceso: las funciones de datos ya no la llaman
     if args.cmd in CON_CONSORCIO_EXISTENTE and getattr(args, "consorcio", None):
         from .almacen.postgres import existe_consorcio
 
@@ -198,6 +207,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[{'derivada' if final.get('derivada') else 'respondida'} · {final.get('motivo')} · "
                   f"{len(final.get('resultados', []))} secciones recuperadas · "
                   f"{json.dumps(final.get('costo'), ensure_ascii=False)} · {final.get('segundos')} s]")
+        return 0
+
+    if args.cmd == "calentar":
+        from .consulta.grafo import preguntar
+        from .llm import verificar_modelos_locales
+
+        verificar_modelos_locales()
+        final = preguntar(args.pregunta, sin_persistir=True, consorcio_id=args.consorcio)
+        print(f"[{'derivada' if final.get('derivada') else 'respondida'} · {final.get('motivo')} · "
+              f"{(final.get('costo') or {}).get('llamadas', 0)} llamadas al modelo · {final.get('segundos')} s]")
         return 0
 
     if args.cmd == "expensas":
@@ -416,9 +435,12 @@ def main(argv: list[str] | None = None) -> int:
     return 2
 
 
+# No tocan la base, o la llevan a head ellos mismos (`actualizar-base`)
+SIN_BASE = {"clasificar", "evaluar-ocr", "dibujar-grafo", "actualizar-base"}
+
 # Los que leen o cambian datos de un consorcio que ya tiene que existir. `ingestar` no: crea la base si es nueva;
 # `evaluar-consultas` queda como estaba (la auditoría no la marcó y su corrida se reemplaza entera en los tests).
-CON_CONSORCIO_EXISTENTE = {"preguntar", "expensas", "documentos", "consultas"}
+CON_CONSORCIO_EXISTENTE = {"preguntar", "calentar", "expensas", "documentos", "consultas"}
 
 
 def _fecha(valor: str) -> date:
@@ -454,7 +476,7 @@ def _resolver_consorcio(args) -> None:
     from .config import config
 
     cambia_documento = args.cmd == "documentos" and (args.desactivar or args.activar)
-    if args.cmd in ("ingestar", "preguntar", "expensas", "evaluar-consultas") or cambia_documento:
+    if args.cmd in ("ingestar", "preguntar", "calentar", "expensas", "evaluar-consultas") or cambia_documento:
         args.consorcio = args.consorcio or config.consorcio_por_defecto
 
 

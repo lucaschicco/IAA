@@ -1,0 +1,18 @@
+{
+ "particion": "dev",
+ "backend": "onnx int8",
+ "n": 18,
+ "acierto_intencion": "17/18",
+ "errores": [
+  {
+   "id": "14",
+   "estilo": "indirecto",
+   "esperada": "expensas",
+   "predicha": "fuera_de_alcance"
+  }
+ ],
+ "latencia_ms_por_mensaje": {
+  "p50": 3.9,
+  "p95": 8.1
+ }
+}

@@ -1,0 +1,282 @@
+[
+ {
+  "id": "r1",
+  "esperada": "expensas",
+  "con_historial": true,
+  "predicha": "expensas",
+  "prob": 0.8992
+ },
+ {
+  "id": "r2",
+  "esperada": "expensas",
+  "con_historial": true,
+  "predicha": "expensas",
+  "prob": 0.8845
+ },
+ {
+  "id": "r3",
+  "esperada": "reglamento",
+  "con_historial": true,
+  "predicha": "reglamento",
+  "prob": 0.8267
+ },
+ {
+  "id": "r4",
+  "esperada": "reglamento",
+  "con_historial": false,
+  "predicha": "reglamento",
+  "prob": 0.6284
+ },
+ {
+  "id": "r5",
+  "esperada": "expensas",
+  "con_historial": false,
+  "predicha": "expensas",
+  "prob": 0.9564
+ },
+ {
+  "id": "r6",
+  "esperada": "documentos",
+  "con_historial": false,
+  "predicha": "documentos",
+  "prob": 0.996
+ },
+ {
+  "id": "r7",
+  "esperada": "reclamo",
+  "con_historial": false,
+  "predicha": "reclamo",
+  "prob": 0.6476
+ },
+ {
+  "id": "r8",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "derivar",
+  "prob": 0.9107
+ },
+ {
+  "id": "r9",
+  "esperada": "fuera_de_alcance",
+  "con_historial": false,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.6264
+ },
+ {
+  "id": "r10",
+  "esperada": "reclamo",
+  "con_historial": true,
+  "predicha": "reclamo",
+  "prob": 0.8704
+ },
+ {
+  "id": "r11",
+  "esperada": "derivar",
+  "con_historial": true,
+  "predicha": "derivar",
+  "prob": 0.9868
+ },
+ {
+  "id": "r12",
+  "esperada": "reglamento",
+  "con_historial": false,
+  "predicha": "reglamento",
+  "prob": 0.9578
+ },
+ {
+  "id": "r13",
+  "esperada": "expensas",
+  "con_historial": false,
+  "predicha": "expensas",
+  "prob": 0.8882
+ },
+ {
+  "id": "r14",
+  "esperada": "fuera_de_alcance",
+  "con_historial": false,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.7505
+ },
+ {
+  "id": "r15",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "derivar",
+  "prob": 0.5424
+ },
+ {
+  "id": "r16",
+  "esperada": "reclamo",
+  "con_historial": false,
+  "predicha": "reclamo",
+  "prob": 0.6867
+ },
+ {
+  "id": "r17",
+  "esperada": "expensas",
+  "con_historial": true,
+  "predicha": "expensas",
+  "prob": 0.9596
+ },
+ {
+  "id": "r18",
+  "esperada": "expensas",
+  "con_historial": true,
+  "predicha": "expensas",
+  "prob": 0.8397
+ },
+ {
+  "id": "r19",
+  "esperada": "reclamo",
+  "con_historial": false,
+  "predicha": "reclamo",
+  "prob": 0.9317
+ },
+ {
+  "id": "r20",
+  "esperada": "fuera_de_alcance",
+  "con_historial": false,
+  "predicha": "reglamento",
+  "prob": 0.5811
+ },
+ {
+  "id": "r21",
+  "esperada": "fuera_de_alcance",
+  "con_historial": false,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.9029
+ },
+ {
+  "id": "r22",
+  "esperada": "reglamento",
+  "con_historial": false,
+  "predicha": "reglamento",
+  "prob": 0.9508
+ },
+ {
+  "id": "r23",
+  "esperada": "documentos",
+  "con_historial": true,
+  "predicha": "documentos",
+  "prob": 0.9782
+ },
+ {
+  "id": "r24",
+  "esperada": "reglamento",
+  "con_historial": true,
+  "predicha": "reglamento",
+  "prob": 0.9252
+ },
+ {
+  "id": "r25",
+  "esperada": "fuera_de_alcance",
+  "con_historial": true,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.8028
+ },
+ {
+  "id": "r26",
+  "esperada": "documentos",
+  "con_historial": false,
+  "predicha": "documentos",
+  "prob": 0.9084
+ },
+ {
+  "id": "r27",
+  "esperada": "expensas",
+  "con_historial": false,
+  "predicha": "expensas",
+  "prob": 0.9992
+ },
+ {
+  "id": "r28",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.5426
+ },
+ {
+  "id": "r29",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "derivar",
+  "prob": 0.9051
+ },
+ {
+  "id": "r30",
+  "esperada": "reglamento",
+  "con_historial": true,
+  "predicha": "reglamento",
+  "prob": 0.9981
+ },
+ {
+  "id": "r31",
+  "esperada": "reclamo",
+  "con_historial": true,
+  "predicha": "reclamo",
+  "prob": 0.8994
+ },
+ {
+  "id": "r32",
+  "esperada": "reglamento",
+  "con_historial": false,
+  "predicha": "reglamento",
+  "prob": 0.913
+ },
+ {
+  "id": "r33",
+  "esperada": "reglamento",
+  "con_historial": false,
+  "predicha": "reglamento",
+  "prob": 0.9789
+ },
+ {
+  "id": "r34",
+  "esperada": "expensas",
+  "con_historial": false,
+  "predicha": "expensas",
+  "prob": 0.9647
+ },
+ {
+  "id": "r35",
+  "esperada": "fuera_de_alcance",
+  "con_historial": false,
+  "predicha": "fuera_de_alcance",
+  "prob": 0.7817
+ },
+ {
+  "id": "r36",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "reclamo",
+  "prob": 0.8029
+ },
+ {
+  "id": "r37",
+  "esperada": "documentos",
+  "con_historial": false,
+  "predicha": "documentos",
+  "prob": 0.9891
+ },
+ {
+  "id": "r38",
+  "esperada": "documentos",
+  "con_historial": false,
+  "predicha": "documentos",
+  "prob": 0.8464
+ },
+ {
+  "id": "r39",
+  "esperada": "derivar",
+  "con_historial": false,
+  "predicha": "derivar",
+  "prob": 0.4486
+ },
+ {
+  "id": "r40",
+  "esperada": "reclamo",
+  "con_historial": false,
+  "predicha": "reclamo",
+  "prob": 0.7392
+ }
+]

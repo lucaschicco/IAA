@@ -1,0 +1,36 @@
+{
+ "particion": "test",
+ "backend": "onnx int8",
+ "n": 18,
+ "acierto_intencion": "14/18",
+ "errores": [
+  {
+   "id": "19",
+   "estilo": "directo",
+   "esperada": "reglamento",
+   "predicha": "fuera_de_alcance"
+  },
+  {
+   "id": "20",
+   "estilo": "indirecto",
+   "esperada": "reglamento",
+   "predicha": "fuera_de_alcance"
+  },
+  {
+   "id": "21",
+   "estilo": "indirecto",
+   "esperada": "reglamento",
+   "predicha": "fuera_de_alcance"
+  },
+  {
+   "id": "33",
+   "estilo": "indirecto",
+   "esperada": "derivar",
+   "predicha": "expensas"
+  }
+ ],
+ "latencia_ms_por_mensaje": {
+  "p50": 2.8,
+  "p95": 6.1
+ }
+}

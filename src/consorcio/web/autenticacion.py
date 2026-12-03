@@ -115,7 +115,9 @@ def registrar(request: Request) -> str:
         raise LoginFallido("Las contraseñas no coinciden.", 422)
     with conectar() as con:
         try:
-            return aceptar_invitacion(con, token, nombre or "Sin nombre", contrasena)["sujeto_externo"]
+            return aceptar_invitacion(con, token, nombre or "Sin nombre", contrasena, _ip(request))["sujeto_externo"]
+        except Bloqueado as e:
+            raise LoginFallido("Demasiados intentos. Probá de nuevo en unos minutos.", 429) from e
         except InvitacionInvalida as e:
             raise LoginFallido("La invitación no existe, ya se usó o venció.", 400) from e
         except CuentaExistente as e:

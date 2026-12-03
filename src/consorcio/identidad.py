@@ -22,7 +22,6 @@ from .almacen.postgres import (
     Membresia,
     UnidadFuncional,
     Usuario,
-    crear_tablas,
     engine,
 )
 from .texto import normalizar
@@ -65,7 +64,6 @@ def _membresias_activas(sujeto_externo: str):
 
 
 def resolver_identidad(sujeto_externo: str, consorcio_id: str) -> Identidad:
-    crear_tablas()
     with Session(engine()) as s:
         filas = s.execute(_membresias_activas(sujeto_externo).where(Membresia.consorcio_id == consorcio_id)).all()
     if not filas:
@@ -80,7 +78,6 @@ def resolver_identidad(sujeto_externo: str, consorcio_id: str) -> Identidad:
 
 def es_plataforma(sujeto_externo: str) -> bool:
     """Equipo de la plataforma: entra al CRM, sin necesidad de membresía en ningún consorcio."""
-    crear_tablas()
     with Session(engine()) as s:
         return bool(s.scalar(select(Usuario.plataforma).where(Usuario.sujeto_externo == sujeto_externo,
                                                               Usuario.activo)))
@@ -88,7 +85,6 @@ def es_plataforma(sujeto_externo: str) -> bool:
 
 def membresias_de(sujeto_externo: str) -> list[dict]:
     """Los consorcios de un usuario, para elegir en cuál entrar: uno por consorcio, con su rol principal."""
-    crear_tablas()
     with Session(engine()) as s:
         filas = s.execute(
             select(Membresia.consorcio_id, Consorcio.nombre, Membresia.rol)
@@ -116,7 +112,6 @@ class AdministracionInvalida(ValueError):
 def administraciones_de(sujeto_externo: str) -> list[dict]:
     """Las Administraciones de los consorcios donde la persona es administración (sin repetir, por nombre).
     Es lo único que puede heredar un consorcio que crea: nunca una Administración ajena."""
-    crear_tablas()
     with Session(engine()) as s:
         filas = s.execute(
             select(Administracion.id, Administracion.nombre).distinct()
@@ -179,7 +174,6 @@ def crear_consorcio(sujeto_externo: str, nombre: str, direccion: str = "", admin
 
 def registrar_actividad(usuario_id: int, cada_segundos: int = 60) -> None:
     """Un solo UPDATE condicional: pedidos en paralelo no escriben más de una vez por intervalo."""
-    crear_tablas()
     with engine().begin() as con:
         con.execute(
             text("UPDATE usuarios SET ultima_actividad = now() WHERE id = :id AND "
@@ -190,7 +184,6 @@ def registrar_actividad(usuario_id: int, cada_segundos: int = 60) -> None:
 
 def listar_usuarios_demo() -> list[dict]:
     """Lo único que ofrece el selector de desarrollo: nunca lista usuarios reales."""
-    crear_tablas()
     with Session(engine()) as s:
         filas = s.execute(
             select(Usuario.sujeto_externo, Usuario.nombre).where(Usuario.sujeto_externo.like("demo-%"))

@@ -1,0 +1,12 @@
+# Solo para la vía sin chat del benchmark: no van en la imagen de producción. Dentro de `app`:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
+#   pip install -r experimentos/benchmark/requirements.txt
+sentence-transformers==6.2.0
+scikit-learn==1.9.1
+joblib>=1.4
+psutil==7.2.2  # router sin chat: RAM del proceso en evaluar.py
+# sin_chat/onnx: inferencia sin torch (onnxruntime + tokenizers). La exportación (exportar.py) va en un venv aparte con
+#   optimum-onnx==0.1.0 (trae transformers 4.57, que choca con sentence-transformers 6.2); no se agrega acá.
+onnxruntime==1.32.0
+tokenizers==0.23.3
+# dspy/ (corrida B): en un venv aparte (/tmp/dspy, ver dspy/LEEME.md), no en el entorno de la app: dspy[litellm,optuna]==3.5.0 litellm==1.111.1

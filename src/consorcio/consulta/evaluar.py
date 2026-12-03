@@ -235,7 +235,8 @@ def guardar_evaluacion(salida: dict) -> Path | None:
         log.warning("corrida no guardada: el CRM solo muestra las de un modelo real sobre %s", config.consorcio_por_defecto)
         return None
     sin_detalle = {
-        **salida, "proveedor": config.llm_provider, "modelo": config.modelo,
+        **salida, "proveedor": config.llm_provider, "modelo": config.modelos,
+        "modelos_por_nodo": config.modelos_por_nodo, "consulta_extraer": config.consulta_extraer,
         "retrieval": {k: v for k, v in salida["retrieval"].items() if k != "detalle"},
         "generacion": {k: v for k, v in salida["generacion"].items() if k != "detalle"},
     }

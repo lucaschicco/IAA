@@ -110,6 +110,35 @@ with trazar_corrida("agente", {"canal": "prueba"}):
 print(json.dumps(trazas()))
 """
 
+# Un turno con modelos falsos por paso: el router (Haiku), `extraer` con el reranker y `redactar` con Qwen en Ollama
+TURNO_CON_MODELOS_POR_PASO = """
+from consorcio.consulta.esquemas import CitasExtraidas
+from consorcio.llm import Contador, invocar_estructurado
+from consorcio.observabilidad import etiquetar_traza_actual, span_paso
+
+config.llm_provider, config.llm_model, config.llm_model_router = "fake", "", "haiku-falso"
+config.llm_provider_redactar, config.llm_model_redactar, config.ollama_num_thread = "ollama", "qwen-falso", 4
+config.consulta_extraer = "reranker"
+
+
+def router(estado):
+    invocar_estructurado(Contador(), "router", "sistema", "usuario", CitasExtraidas)
+    with span_paso("extraer", "RERANKER", {"model": "mmarco", "umbral": -2.2}):
+        pass
+    etiquetar_traza_actual({"camino": "reglamento:respondida"})
+    return {"texto": estado["texto"]}
+
+
+with trazar_corrida("agente", {"canal": "prueba"}):
+    grafo(("router", router)).invoke({"texto": "hola"})
+experimento = mlflow.get_experiment_by_name(config.mlflow_experiment)
+t = mlflow.search_traces(locations=[experimento.experiment_id], return_type="list", flush=True)[0]
+spans = {s.name: {"tipo": s.span_type, **{k: v for k, v in s.attributes.items() if not k.startswith("mlflow.")}}
+         for s in t.data.spans if s.span_type in ("LLM", "RERANKER")}
+print(json.dumps({"spans": spans, "etiquetas": dict(t.info.tags)}))
+"""
+
+
 # Dos turnos seguidos, como `nodo_registrar`: anota el id de la traza desde adentro. Después, una
 # corrida suelta (como una ingesta), que se etiqueta cuando su traza ya terminó.
 DOS_TURNOS_Y_UNA_INGESTA = """
@@ -265,6 +294,18 @@ def test_la_consulta_anidada_deja_completa_la_traza_del_turno(tmp_path):
     assert traza["estado"] == "OK", traza
     assert traza["raices"] == ["LangGraph"], traza
     assert {"preparar", "reglamento", "buscar", "verificar", "registrar"} <= set(traza["spans"]), traza
+
+
+def test_cada_paso_deja_su_span_con_el_modelo_que_corrio(tmp_path):
+    """02/12: la traza decía un solo modelo (Haiku, anthropic) y no tenía un span por paso."""
+    salida = _correr(TURNO_CON_MODELOS_POR_PASO, tmp_path)
+    spans, etiquetas = salida["spans"], salida["etiquetas"]
+    assert spans["router"]["tipo"] == "LLM" and spans["router"]["model"] == "haiku-falso", spans
+    assert spans["router"]["provider"] == "fake" and "tokens_entrada" in spans["router"], spans
+    assert (spans["extraer"]["tipo"], spans["extraer"]["umbral"]) == ("RERANKER", -2.2), spans
+    assert etiquetas["camino"] == "reglamento:respondida"
+    assert etiquetas["modelo_router"] == "fake:haiku-falso" and etiquetas["modelo_redactar"] == "ollama:qwen-falso"
+    assert etiquetas["modelo_extraer"].startswith("onnx:") and "modelo" not in etiquetas, etiquetas
 
 
 def test_cada_turno_anota_y_etiqueta_su_propia_traza(tmp_path):

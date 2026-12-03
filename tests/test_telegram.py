@@ -30,7 +30,7 @@ def test_cada_chat_tiene_su_base_y_el_id_lleva_el_consorcio():
 def test_lista_blanca_vacia_permite_todo_y_con_valores_restringe():
     assert chats_permitidos("") == set()
     assert chats_permitidos("123, -4567 89") == {123, -4567, 89}
-    assert chat_autorizado(5, set())
+    assert not chat_autorizado(5, set())  # vacío = nadie (auditoría #14)
     assert chat_autorizado(123, {123})
     assert not chat_autorizado(5, {123})
 

@@ -26,7 +26,6 @@ from ..almacen.postgres import (
     Mensaje,
     Solicitud,
     Turno,
-    crear_tablas,
     engine,
 )
 from ..identidad import Identidad, membresias_de, resolver_identidad
@@ -74,7 +73,6 @@ def panel(sujeto_externo: str, ahora: datetime | None = None) -> dict:
 
 
 def _consorcio(identidad: Identidad, nombre: str, ahora: datetime) -> dict:
-    crear_tablas()
     pendientes = [{**s, "consorcio_id": identidad.consorcio_id, "consorcio": nombre}
                   for s in listar_solicitudes(identidad, estado="pendiente")]
     pendientes += [{"id": t["tarea_id"], "tipo": "mantenimiento", "titulo": f"{t['equipo']}: {t['espera']}",

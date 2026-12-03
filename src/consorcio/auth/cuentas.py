@@ -10,7 +10,7 @@ from .seguridad import hash_token, hashear_contrasena, nuevo_token_invitacion, v
 
 
 class Bloqueado(Exception):
-    """Demasiados intentos fallidos con ese mail en la ventana de bloqueo."""
+    """Demasiados intentos fallidos con ese mail desde esa IP en la ventana de bloqueo."""
 
 
 class CredencialesInvalidas(Exception):
@@ -29,16 +29,21 @@ class PedidoInvalido(ValueError):
     """La invitación no es coherente: rol sin unidad, unidad de otro consorcio, contraseña corta."""
 
 
-def autenticar(con, email: str, contrasena: str, ip: str | None = None) -> dict:
-    """Devuelve `{id, sujeto_externo}` del usuario. Registra el intento en `accesos`."""
-    email = email.strip().lower()
+def _exigir_intentos(con, email: str, ip: str | None) -> None:
+    """Por mail e IP: solo por mail, cualquiera dejaba afuera a la administración con 5 intentos."""
     fallidos = con.execute(
-        """SELECT count(*) AS n FROM accesos WHERE lower(email) = %s AND NOT exitoso
+        """SELECT count(*) AS n FROM accesos WHERE lower(email) = %s AND ip IS NOT DISTINCT FROM %s AND NOT exitoso
            AND momento > now() - make_interval(mins => %s)""",
-        (email, config.MINUTOS_BLOQUEO),
+        (email, ip, config.MINUTOS_BLOQUEO),
     ).fetchone()["n"]
     if fallidos >= config.MAX_INTENTOS_FALLIDOS:
         raise Bloqueado(email)
+
+
+def autenticar(con, email: str, contrasena: str, ip: str | None = None) -> dict:
+    """Devuelve `{id, sujeto_externo}` del usuario. Registra el intento en `accesos`."""
+    email = email.strip().lower()
+    _exigir_intentos(con, email, ip)
 
     usuario = con.execute(
         "SELECT id, sujeto_externo, hash_contrasena, activo FROM usuarios WHERE lower(email) = %s", (email,)
@@ -89,9 +94,10 @@ def invitacion_vigente(con, token: str) -> dict | None:
     ).fetchone()
 
 
-def aceptar_invitacion(con, token: str, nombre: str, contrasena: str) -> dict:
+def aceptar_invitacion(con, token: str, nombre: str, contrasena: str, ip: str | None = None) -> dict:
     """Acepta una invitación. Si el mail ya tiene cuenta (por ejemplo, alguien con departamentos en dos
-    edificios), pide su contraseña actual y suma la membresía. Devuelve `{id, sujeto_externo}`."""
+    edificios), pide su contraseña actual y suma la membresía: con los mismos intentos y bloqueo que
+    `autenticar`, o una invitación sirve para probar contraseñas ajenas. Devuelve `{id, sujeto_externo}`."""
     invitacion = con.execute(
         """SELECT * FROM invitaciones WHERE token_hash = %s
            AND usada_en IS NULL AND vence_en > now() FOR UPDATE""",
@@ -112,8 +118,13 @@ def aceptar_invitacion(con, token: str, nombre: str, contrasena: str) -> dict:
                VALUES ('login:' || gen_random_uuid(), %s, %s, %s) RETURNING id, sujeto_externo""",
             (invitacion["email"], nombre.strip(), hashear_contrasena(contrasena)),
         ).fetchone()
-    elif not verificar_contrasena(usuario["hash_contrasena"], contrasena):
-        raise CuentaExistente()
+    else:
+        _exigir_intentos(con, invitacion["email"], ip)
+        if not verificar_contrasena(usuario["hash_contrasena"], contrasena):
+            con.execute("INSERT INTO accesos (usuario_id, email, exitoso, ip) VALUES (%s, %s, false, %s)",
+                        (usuario["id"], invitacion["email"], ip))
+            con.commit()  # el intento fallido queda aunque se responda error
+            raise CuentaExistente()
 
     con.execute(
         """INSERT INTO membresias (usuario_id, consorcio_id, unidad_id, rol)

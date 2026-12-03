@@ -26,6 +26,7 @@ ENTORNO_FIJO = {
     "TOPE_USD_MENSUAL": "20",
     "MEMORIA_MENSAJES": "6",
     "AGENTE_MAX_MENSAJE": "2000",
+    "CHAT_TURNOS_POR_HORA": "0",  # test_agente lo prende donde lo prueba
     "OCR_UMBRAL_TEXTO_CHARS": "200",
     "OCR_UMBRAL_CONFIANZA": "75",
     "OCR_PAGINAS_MUESTRA": "3",

@@ -138,6 +138,16 @@ def test_invitacion_a_un_mail_con_cuenta_pide_su_contrasena_y_suma_el_consorcio(
     assert resolver_identidad("demo-prop-palmeras", ROBLES).rol == "consejo"
 
 
+def test_una_invitacion_no_sirve_para_probar_contrasenas_de_una_cuenta_existente():
+    """Auditoría #4: el camino de la cuenta existente cuenta los intentos como el login y bloquea al sexto."""
+    token = _invitar("demo-prop-palmeras@demo.test", "consejo", consorcio=ROBLES)
+    for _ in range(5):
+        assert registrarse(_cliente(), token, "no-es-la-suya-123").status_code == 401
+    r = registrarse(_cliente(), token, CONTRASENA_DEMO)
+    assert r.status_code == 429 and "Demasiados intentos" in r.text
+    assert entrar(_cliente(), "demo-prop-palmeras@demo.test", CONTRASENA_DEMO).status_code == 429
+
+
 @pytest.mark.parametrize("contrasena,repetida,codigo", [
     ("corta", None, 422),
     ("una-contrasena-larga", "otra-contrasena-larga", 422),
