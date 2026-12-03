@@ -80,7 +80,8 @@ def interpretar(identidad: Identidad, tarea_id: int, texto: str) -> Interpretaci
     if config.proveedor_mantenimiento == "fake":
         return baseline.interpretar_cierre(texto)
     try:
-        return coordinador.interpretar_cierre(texto, Contador(consorcio_id=identidad.consorcio_id))
+        return coordinador.interpretar_cierre(texto, Contador(consorcio_id=identidad.consorcio_id), tarea_id=tarea_id,
+                                              usuario_id=identidad.usuario_id)
     except Exception as e:
         log.warning("no se pudo interpretar el cierre: %s", type(e).__name__)
         return None

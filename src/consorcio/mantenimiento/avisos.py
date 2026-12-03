@@ -92,12 +92,12 @@ def destinatarios(s: Session, plan: PlanMantenimiento) -> list[int]:
                Membresia.usuario_id.not_in(administracion)))))
 
 
-def redactar(plan: PlanMantenimiento, contador: Contador) -> str | None:
+def redactar(plan: PlanMantenimiento, contador: Contador, tarea_id: int | None = None) -> str | None:
     """El texto del modelo, o None si falló o escribió un número o un día que no está en los datos."""
     datos = f"Trabajo: {plan.tipo}\nEquipo o sector: {plan.equipo}"
     try:
         coordinador._exigir_tope()
-        with trazar_paso("aviso", plan.consorcio_id, contador=contador, etiquetas={"plan_id": plan.id}):
+        with trazar_paso("aviso", plan.consorcio_id, tarea_id, contador=contador, etiquetas={"plan_id": plan.id}):
             texto = invocar_texto(contador, "mantenimiento_aviso", cargar_skill("redactar_aviso", "mantenimiento"),
                                   coordinador._bloque("datos", datos), config.modelo_mantenimiento, MAX_TOKENS,
                                   config.proveedor_mantenimiento).strip()
@@ -181,7 +181,7 @@ def al_confirmar(s: Session, tarea_id: int, inicio: datetime, ahora: datetime) -
     actual, datos = vigente(s, tarea_id), bloque(s, plan, tarea, inicio)
     if actual is None:
         # Con el modelo simulado (la demo sin clave) va la plantilla, como en el pedido
-        propuesto = None if config.proveedor_mantenimiento == "fake" else redactar(plan, Contador(consorcio_id=tarea.consorcio_id))
+        propuesto = None if config.proveedor_mantenimiento == "fake" else redactar(plan, Contador(consorcio_id=tarea.consorcio_id), tarea_id=tarea_id)
         aviso = Aviso(consorcio_id=tarea.consorcio_id, tarea_id=tarea_id, tipo="visita",
                       estado="borrador" if aprueba_fechas(s, tarea.consorcio_id) else "aprobado",
                       texto=propuesto or plantilla(plan), inicio=inicio, bloque=datos, creado_en=ahora)

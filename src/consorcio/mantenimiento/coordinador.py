@@ -128,11 +128,12 @@ def _bloque(nombre: str, texto: str) -> str:
     return f"<{nombre}>\n{texto.replace('<', '‹')}\n</{nombre}>"
 
 
-def interpretar_cierre(texto: str, contador: Contador | None = None) -> InterpretacionCierre:
+def interpretar_cierre(texto: str, contador: Contador | None = None, tarea_id: int | None = None,
+                       usuario_id: int | None = None) -> InterpretacionCierre:
     """Lo que cuenta la administración después de la visita. Si el modelo falla, la excepción la maneja quien llama."""
     _exigir_tope()
     contador = contador or Contador()
-    with trazar_paso("reporte-visita", contador.consorcio_id, contador=contador):
+    with trazar_paso("reporte-visita", contador.consorcio_id, tarea_id, contador=contador, usuario_id=usuario_id):
         return invocar_estructurado(contador, "mantenimiento_cierre", cargar_skill("interpretar_cierre", "mantenimiento"),
                                     _bloque("reporte", texto[:MAX_MENSAJE]), InterpretacionCierre, config.modelo_mantenimiento,
                                     config.proveedor_mantenimiento)

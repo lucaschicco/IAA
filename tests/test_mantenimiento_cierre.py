@@ -70,7 +70,7 @@ def _modelo(monkeypatch, resultado: str | None, observacion: str = "") -> None:
     """El modelo propone `resultado`; None: falla."""
     monkeypatch.setattr(config, "mantenimiento_llm_provider", "anthropic")
 
-    def interpretar(texto, contador=None):
+    def interpretar(texto, contador=None, **_):  # tarea_id y usuario_id van a MLflow (03/12)
         if resultado is None:
             raise RuntimeError("modelo caído")
         return InterpretacionCierre(resultado=resultado, observacion=observacion)
