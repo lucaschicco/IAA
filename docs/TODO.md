@@ -218,7 +218,7 @@ descripción de cada caso va acá.
 - [ ] **P2. "Olvidé mi contraseña":** necesita SMTP.
 - [ ] **P2. Etapas de progreso** al cargar un PDF.
 - [ ] **P2. Respuestas que nombran "la cita 1":** la redacción le habla al vecino de citas que no ve. Ajustar `skills/consulta/SKILL.md` (subir `version:`).
-- [ ] **P3. Agrupar también en el panel las preguntas iguales de varios consorcios** y mostrar el motivo de la certeza baja en Revisar.
+- [ ] **P3. Revisar respuestas:** mostrar en la lista el motivo de la certeza baja.
 - [ ] **P2. Tarjeta de expensas en el chat.**
 - [ ] **P3. Datos para las tarjetas del CRM que faltan:** series semanales y últimas revisiones.
 - [ ] **P3. Nombre y logo definitivos.**
