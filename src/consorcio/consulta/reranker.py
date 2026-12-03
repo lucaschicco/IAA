@@ -95,6 +95,9 @@ def extraer(usuario: str) -> CitasExtraidas:
         return CitasExtraidas(puede_responder=False, citas=[], falta="sin texto en las fuentes")
     puntajes = puntuar([(pregunta, f["cita"]) for f in filas])
     orden = sorted(zip(puntajes, filas, strict=True), key=lambda x: -x[0])
-    elegidas = [f for p, f in orden[:MAX_CITAS] if p >= config.reranker_umbral]
+    # Dos secciones de la misma página traen la misma frase: sin esto, la respuesta repite la cita
+    vistas: set[str] = set()
+    unicas = [(p, f) for p, f in orden if not (f["cita"] in vistas or vistas.add(f["cita"]))]
+    elegidas = [f for p, f in unicas[:MAX_CITAS] if p >= config.reranker_umbral]
     return CitasExtraidas(puede_responder=bool(elegidas), citas=[CitaTextual(**f) for f in elegidas],
                           falta=None if elegidas else "ninguna frase supera el umbral del reranker")

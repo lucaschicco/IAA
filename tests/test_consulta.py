@@ -260,6 +260,20 @@ def test_extraer_reranker_elige_las_3_mejores_sobre_el_umbral_o_deriva(monkeypat
     assert grafo_consulta.nodo_extraer(estado)["extraidas"]["puede_responder"] is False
 
 
+def test_el_reranker_no_repite_la_misma_frase_de_dos_secciones(monkeypatch):
+    from consorcio.config import config
+    from consorcio.consulta import reranker
+
+    monkeypatch.setattr(config, "consulta_extraer", "reranker")
+    pagina = "=== Página 1 ===\nApaguen los termotanques durante el corte. Junten agua antes del corte."
+    contexto = (f"[Fuente 1] Documento: C\nTexto de las páginas:\n{pagina}\n\n----------\n\n"
+                f"[Fuente 2] Documento: C\nTexto de las páginas:\n{pagina}")
+    monkeypatch.setattr(reranker, "puntuar", lambda pares: [1.0 if f.startswith("Apaguen") else 0.0 for _, f in pares])
+    estado = {"pregunta": "¿Qué hago en el corte?", "contexto": contexto}
+    citas = grafo_consulta.nodo_extraer(estado)["extraidas"]["citas"]
+    assert [(c["fuente"], c["cita"][:7]) for c in citas] == [(1, "Apaguen"), (1, "Junten ")]
+
+
 def test_el_reranker_lee_el_contexto_real_de_armar_contexto(monkeypatch):
     """El reranker vuelve a partir el texto de `armar_contexto`: si cambia ese formato, `candidatos` da [] y todo
     se deriva sin error (auditoría #8). Este test lo ata al formato real, con dos fuentes y dos páginas."""
