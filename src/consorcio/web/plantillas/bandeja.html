@@ -20,10 +20,10 @@
 <div class="dos-paneles{% if request.query_params.get("solicitud") %} con-eleccion{% endif %}">
   <ul class="lista">
     {% for s in lista %}
-    <li><a href="/bandeja?{% if ver == 'resueltas' %}ver=resueltas&amp;{% endif %}solicitud={{ s.id }}" class="lista-item"{% if s.id == elegida.id %} aria-current="true"{% endif %}>
-      <span class="fila"><span class="chip">{{ "Reclamo" if s.tipo == "reclamo" else "Derivación" }}</span><span class="pie">{{ s.creado_en.strftime("%d/%m %H:%M") }}</span></span>
+    <li><a href="/bandeja?{% if ver == 'resueltas' %}ver=resueltas&amp;{% endif %}solicitud={{ s.id }}" class="lista-item"{% if elegida.id in s.iguales %} aria-current="true"{% endif %}>
+      <span class="fila"><span class="chip">{{ "Reclamo" if s.tipo == "reclamo" else "Derivación" }}</span>{% if s.iguales|length > 1 %}<span class="chip chip-ambar" title="La misma pregunta, de {{ s.iguales|length }} vecinos">×{{ s.iguales|length }}</span>{% endif %}<span class="pie">{{ s.creado_en.strftime("%d/%m %H:%M") }}</span></span>
       <strong>{{ s.titulo_final or s.titulo }}</strong>
-      <span class="pie">{{ s.autor_nombre }}</span>
+      <span class="pie">{% if s.iguales|length > 1 %}{{ s.autor_nombre }} y {{ s.iguales|length - 1 }} más{% else %}{{ s.autor_nombre }}{% endif %}</span>
     </a></li>
     {% endfor %}
   </ul>
@@ -38,8 +38,11 @@
       {% include "_estado.html" %}
     </div>
     <h2>{{ s.titulo_final or s.titulo }}</h2>
+    {% if iguales|length > 1 %}<p class="nota">{{ i.icono("usuarios") }} Esta pregunta llegó {{ iguales|length }} veces, de distintos vecinos.</p>{% endif %}
+    {% set armado = s.detalle_final or s.detalle %}
+    {# Si el asistente no agregó nada, una sola caja: dos iguales confunden #}
     <div class="dos-cajas">
-      <div class="caja"><span class="pie">Lo que armó el asistente</span><p class="texto">{{ s.detalle_final or s.detalle }}</p></div>
+      {% if (armado or "").strip() != (s.mensaje or "").strip() %}<div class="caja"><span class="pie">Lo que armó el asistente</span><p class="texto">{{ armado }}</p></div>{% endif %}
       <div class="caja caja-borde"><span class="pie">Mensaje original</span><p class="texto">{{ s.mensaje }}</p></div>
     </div>
     {% if s.estado != "pendiente" %}
@@ -49,7 +52,11 @@
     <form method="post" action="/bandeja/{{ s.id }}/resolver" class="pila decision">
       {% include "_csrf.html" %}
       <label class="campo">Respuesta al vecino <textarea name="respuesta" rows="3" required></textarea></label>
-      <div class="acciones"><button type="submit">{{ i.icono("listo") }}Responder y resolver</button></div>
+      <div class="acciones">
+        {% if iguales|length > 1 %}<button type="submit" name="a_todas" value="si">{{ i.icono("listo") }}Responder a los {{ iguales|length }}</button>
+        <button type="submit" class="secundario">Responder solo a esta</button>
+        {% else %}<button type="submit">{{ i.icono("listo") }}Responder y resolver</button>{% endif %}
+      </div>
     </form>
     {% else %}
     <div class="decision">

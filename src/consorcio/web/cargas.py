@@ -30,9 +30,9 @@ _futuros: dict[str, Future] = {}  # id de carga -> su tarea, mientras no termin�
 
 
 def encolar(ruta: Path, nombre: str, consorcio_id: str, usuario_id: int | None,
-            procesar: Callable[[str, str, int | None], str], mensaje_error: str) -> dict:
-    """`procesar(ruta, consorcio_id, usuario_id)` devuelve el texto que ve la administración al terminar."""
-    carga = {"id": uuid4().hex, "nombre": nombre, "estado": "en_cola", "mensaje": "", "creado_en": datetime.now(UTC)}
+            procesar: Callable[[str, str, int | None], dict], mensaje_error: str) -> dict:
+    """`procesar(ruta, consorcio_id, usuario_id)` devuelve el resumen que ve la administración al terminar."""
+    carga = {"id": uuid4().hex, "nombre": nombre, "estado": "en_cola", "mensaje": "", "resultado": None, "creado_en": datetime.now(UTC)}
     with _candado:
         lista = _cargas.setdefault(consorcio_id, [])
         lista.insert(0, carga)
@@ -54,10 +54,10 @@ def esperar(cargas: list[dict], segundos: float) -> None:
 
 
 def _correr(carga: dict, ruta: str, consorcio_id: str, usuario_id: int | None,
-            procesar: Callable[[str, str, int | None], str], mensaje_error: str) -> None:
+            procesar: Callable[[str, str, int | None], dict], mensaje_error: str) -> None:
     carga["estado"] = "procesando"
     try:
-        carga["mensaje"] = procesar(ruta, consorcio_id, usuario_id)
+        carga["resultado"] = procesar(ruta, consorcio_id, usuario_id)
         carga["estado"] = "listo"
     except Exception as e:  # una carga que falla no frena la cola; el detalle puede traer texto del PDF
         log.warning("falló la carga de un PDF: %s", type(e).__name__)

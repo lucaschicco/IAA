@@ -7,7 +7,7 @@
 {% block contenido %}
 <header class="encabezado">
   <div>
-    <h1>Tareas de mantenimiento de {{ consorcio }}</h1>
+    <h1>Tareas</h1>
     <p class="nota">Cada tarea es un vencimiento de un mantenimiento programado.</p>
   </div>
 </header>
@@ -16,9 +16,12 @@
   <form method="post" action="/mantenimiento/tareas/aprobacion">
     {% include "_csrf.html" %}
     <input type="hidden" name="activo" value="{{ 'no' if aprobar_fechas else 'si' }}">
-    <p><strong>Quiero aprobar las fechas y los avisos antes de que salgan:</strong> {{ "prendido" if aprobar_fechas else "apagado" }}.
-      {{ "Las fechas que acuerda el asistente esperan tu aprobación." if aprobar_fechas else "El asistente confirma solo las fechas válidas." }}</p>
-    <button type="submit" class="secundario">{{ "Apagar" if aprobar_fechas else "Prender" }}</button>
+    {# Interruptor: el mismo POST de siempre, que da vuelta el estado #}
+    <button type="submit" class="interruptor" role="switch" aria-checked="{{ 'true' if aprobar_fechas else 'false' }}">
+      <span class="interruptor-pista" aria-hidden="true"></span>
+      <span><strong>Aprobar fechas y avisos antes de que salgan</strong> <span class="chip{{ ' chip-verde' if aprobar_fechas }}">{{ "prendido" if aprobar_fechas else "apagado" }}</span></span>
+    </button>
+    <p class="nota">{{ "Las fechas que acuerda el asistente esperan tu aprobación." if aprobar_fechas else "El asistente confirma solo las fechas válidas." }}</p>
   </form>
 </section>
 
@@ -64,19 +67,19 @@
 <h2>{{ titulo }}</h2>
 <section class="tabla-marco">
   {% if lista %}
-  <table>
+  <table class="tabla-tarjetas">
     <thead><tr><th>Mantenimiento</th><th>Proveedor</th><th>Vencimiento</th><th>Estado</th><th>Fecha confirmada</th>{% if lista is sameas abiertas %}<th>Chat</th>{% endif %}</tr></thead>
     <tbody>
       {% for t in lista %}
       <tr>
         <td><a href="/mantenimiento/tareas/{{ t.id }}#ultimo">{{ t.equipo }}</a><br>{{ t.tipo }}</td>
-        <td>{{ t.proveedor }}</td>
-        <td>{{ t.vencimiento.strftime("%d/%m/%Y") }}</td>
-        <td><span class="estado">{{ estados.get(t.estado, t.estado) }}</span>
+        <td data-rotulo="Proveedor">{{ t.proveedor }}</td>
+        <td data-rotulo="Vencimiento">{{ t.vencimiento.strftime("%d/%m/%Y") }}</td>
+        <td data-rotulo="Estado"><span class="estado">{{ estados.get(t.estado, t.estado) }}</span>
           {% if t.motivo_escalado %}<br>{{ motivos.get(t.motivo_escalado, t.motivo_escalado) }}{% endif %}
           {% if t.sin_reporte %}<br>Sin reporte{% endif %}
           {% if t.sin_comprobante %}<br>Sin comprobante{% endif %}</td>
-        <td>{% if t.fecha_confirmada %}{{ t.fecha_confirmada.strftime("%d/%m/%Y %H:%M") }}{% endif %}</td>
+        <td data-rotulo="Fecha confirmada">{% if t.fecha_confirmada %}{{ t.fecha_confirmada.strftime("%d/%m/%Y %H:%M") }}{% endif %}</td>
         {% if lista is sameas abiertas %}
         <td><a class="boton secundario" href="/mantenimiento/tareas/{{ t.id }}#ultimo" hx-get="/mantenimiento/tareas/{{ t.id }}/panel"
                hx-target="#panel-tarea-cuerpo">{{ i.icono("chat") }}{{ "Chat y llamada" if t.estado == "esperando_proveedor" else "Chat con el proveedor" }}</a></td>

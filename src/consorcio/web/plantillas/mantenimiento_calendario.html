@@ -4,10 +4,13 @@
 {% block tema %}claro{% endblock %}
 {% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
 {% block contenido %}
+{# Los días que ya pasaron no se muestran: la semana actual arranca hoy. Una semana entera pasada se ve completa. #}
+{% set columnas = [] %}{% for dia in dias %}{% if dia >= hoy %}{% set _ = columnas.append(loop.index0) %}{% endif %}{% endfor %}
+{% if not columnas %}{% set columnas = range(7)|list %}{% endif %}
 <header class="encabezado">
   <div>
-    <h1>Calendario de visitas de {{ consorcio }}</h1>
-    <p class="nota">Semana del {{ dias[0].strftime("%d/%m/%Y") }} al {{ dias[6].strftime("%d/%m/%Y") }}.</p>
+    <h1>Calendario de visitas</h1>
+    <p class="nota">Semana del {{ dias[0].strftime("%d/%m/%Y") }} al {{ dias[6].strftime("%d/%m/%Y") }}.{% if columnas[0] > 0 %} Arranca hoy: los días que ya pasaron no se muestran.{% endif %}</p>
   </div>
 </header>
 
@@ -23,13 +26,13 @@
   {% if filas %}
   <table class="calendario">
     <thead>
-      <tr><th>Hora</th>{% for dia in dias %}<th>{{ nombres[loop.index0] }} {{ dia.strftime("%d/%m") }}</th>{% endfor %}</tr>
+      <tr><th>Hora</th>{% for n in columnas %}<th>{{ nombres[n] }} {{ dias[n].strftime("%d/%m") }}</th>{% endfor %}</tr>
     </thead>
     <tbody>
       {% for fila in filas %}
       <tr>
         <th>{{ fila.hora.strftime("%H:%M") }}</th>
-        {% for c in fila.casillas %}
+        {% for n in columnas %}{% set c = fila.casillas[n] %}
         <td class="casilla-{{ c.estado }}">
           {%- if c.estado == "visita" %}<a href="/mantenimiento/tareas/{{ c.visita.tarea_id }}">{{ c.visita.equipo }}</a><br>{{ c.visita.proveedor }}
           {%- elif c.estado == "feriado" %}{{ c.feriado }}

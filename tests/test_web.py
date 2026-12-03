@@ -197,7 +197,7 @@ def test_el_panel_solo_suma_los_consorcios_que_administra():
 
 def test_el_panel_muestra_el_saldo_anterior_de_la_ultima_liquidacion():
     html = cliente_como(ADMIN).get("/panel").text
-    assert "liquidación 2026-08" in html and "$ 100.000" in html and "1 con saldo del período anterior" in html
+    assert "liquidación 2026-08" in html and "$ 100.000" in html and "Deuda arrastrada del período anterior · 1 de" in html
 
 
 def test_el_panel_suma_vecinos_que_usaron_espera_y_mediana_sin_dolares():
@@ -213,13 +213,13 @@ def test_el_panel_suma_vecinos_que_usaron_espera_y_mediana_sin_dolares():
                         creado_en=ahora - timedelta(hours=3), resuelta_en=ahora - timedelta(hours=1)))
         s.commit()
     html = cliente_como(ADMIN).get("/panel").text
-    assert "<dt>Vecinos que usaron</dt><dd>1</dd>" in html  # dos preguntas, una persona
-    assert "de 1 vecino en 7 días" in html
-    assert re.search(r"<dt>Espera más vieja</dt><dd>\d+ min</dd>", html)
+    assert "<dt>Vecinos que lo usaron</dt><dd>1</dd>" in html  # dos preguntas, una persona
+    assert "consultas · 1 vecino" in html
+    assert re.search(r"espera más vieja \d+ min", html)
     assert "<dt>Mediana de resolución</dt><dd>2 h</dd>" in html
     assert "USD" not in html and "costo" not in html.lower()  # el costo es de la plataforma: queda en el CRM
     robles = cliente_como(MULTI).get("/panel").text  # Robles: nadie preguntó ni hay pendientes
-    assert "<dt>Vecinos que usaron</dt><dd>0</dd>" in robles and "nada pendiente" in robles
+    assert "<dt>Vecinos que lo usaron</dt><dd>0</dd>" in robles and "Nada pendiente" in robles
     assert "<dt>Mediana de resolución</dt><dd>sin datos</dd>" in robles
 
 
@@ -788,7 +788,7 @@ def test_carga_real_de_un_pdf_y_duplicado(tmp_path):
     contenido = Path(crear_pdf(tmp_path / "circular.pdf", "circular inventada para la prueba de la web")).read_bytes()
     admin = cliente_como(ADMIN, PALMERAS)
     r = subir(admin, contenido, "circular.pdf")
-    assert r.status_code == 200 and "Listo: circular.pdf" in r.text and 'hx-swap-oob="true"' in r.text
+    assert r.status_code == 200 and "Listo para consultar" in r.text and "circular.pdf" in r.text and 'hx-swap-oob="true"' in r.text
     with Session(postgres.engine()) as s:
         documento = s.scalars(select(Documento).where(Documento.nombre_archivo == "circular.pdf")).one()
         carga = s.scalar(text("SELECT usuario_id FROM cargas ORDER BY id DESC LIMIT 1"))
@@ -911,7 +911,7 @@ def test_carga_de_varios_pdfs_juntos(tmp_path):
     pdfs = [(f"circular-{n}.pdf", Path(crear_pdf(tmp_path / f"c{n}.pdf", f"circular numero {n} de prueba")).read_bytes())
             for n in (1, 2, 3)]
     r = subir_varios(cliente_como(ADMIN, PALMERAS), pdfs)
-    assert r.status_code == 200 and r.text.count("Listo: circular-") == 3
+    assert r.status_code == 200 and r.text.count("Listo para consultar") == 3
     with Session(postgres.engine()) as s:
         nombres = set(s.scalars(select(Documento.nombre_archivo).where(Documento.consorcio_id == PALMERAS)))
     assert {"circular-1.pdf", "circular-2.pdf", "circular-3.pdf"} <= nombres
@@ -951,7 +951,7 @@ def test_la_carga_lenta_sigue_en_segundo_plano_y_se_ve_en_documentos(monkeypatch
     soltar.set()
     cargas.esperar(cargas.de_consorcio(PALMERAS), 10)
     estado = admin.get("/documentos/cargas")
-    assert estado.status_code == 200 and "Terminado" in estado.text and "ya estaba cargado" in estado.text
+    assert estado.status_code == 200 and "Ya estaba cargado" in estado.text and "ya estaba cargado" in estado.text
     assert 'hx-get="/documentos/cargas"' not in estado.text  # sin pendientes deja de preguntar
     assert cliente_como(PROP, PALMERAS).get("/documentos/cargas").status_code == 403
 
@@ -979,3 +979,84 @@ def test_consultar_responde_con_citas_sin_crear_solicitud():
 def test_consultar_valida_el_largo():
     admin = cliente_como(ADMIN, PALMERAS)
     assert admin.post("/consultar", data={"csrf": admin.csrf, "pregunta": "a"}).status_code == 422
+
+
+# ------------------------------------------------------------------ mejoras de UX de la administración (3/12)
+
+
+FINAL_LISTO = {
+    "estado": "procesado", "nombre_archivo": "normas.pdf", "segundos_total": 7.42,
+    "clasificacion": {"metodo": "texto", "motivo": "todas las páginas tienen capa de texto", "total_paginas": 1},
+    "extraccion": {"metadatos": {"titulo": "Normas de mudanzas", "tipo_documento": "reglamento_interno",
+                                 "fecha_documento": "2026-12-01"},
+                   "secciones": [{}] * 8, "personas": [], "eventos": [{}], "montos": [{}]},
+    "costo": {"llamadas": 2, "tokens_entrada": 7154, "tokens_salida": 1938, "costo_usd": 0.0017},
+}
+
+
+def test_la_carga_lista_se_ve_como_ticket(monkeypatch):
+    monkeypatch.setattr(rutas, "ingestar_pdf", lambda *a, **k: FINAL_LISTO)
+    html = subir(cliente_como(ADMIN, PALMERAS), b"%PDF-1.4", "normas.pdf").text
+    assert "Normas de mudanzas" in html and "Listo para consultar" in html and "Reglamento interno" in html
+    assert "01/12/2026" in html and "8 secciones · 1 pág." in html and 'href="/consultar"' in html
+    detalles = html.split("<details", 1)[1]  # lo técnico, plegado y en formato es-AR
+    assert "7.154 + 1.938 tokens" in detalles and "US$ 0,0017" in detalles and "7,4 s" in detalles
+    assert "Guardado en Postgres" not in html and "reglamento_interno" not in html
+
+
+def test_el_estado_de_las_cargas_se_sigue_actualizando(monkeypatch):
+    """Bug del 3/12: el div que pregunta cada 4 s heredaba `hx-target="#resultado-carga"` del formulario; el primer
+    reemplazo (outerHTML) borraba ese destino y los pedidos siguientes no tenían dónde caer."""
+    import threading
+
+    from consorcio.web import cargas
+
+    soltar = threading.Event()
+    monkeypatch.setattr(rutas, "ingestar_pdf", lambda *a, **k: soltar.wait(10) and FINAL_LISTO)
+    monkeypatch.setattr(config, "web_espera_carga", 0.05)
+    admin = cliente_como(ADMIN, PALMERAS)
+    try:
+        parcial = subir(admin, b"%PDF-1.4", "normas.pdf").text
+        pagina = admin.get("/documentos").text
+    finally:
+        soltar.set()
+        cargas.esperar(cargas.de_consorcio(PALMERAS), 10)
+    for html in (parcial, pagina):
+        sondeo = re.search(r'<div id="estado-cargas"[^>]*>', html).group(0)
+        assert 'hx-get="/documentos/cargas"' in sondeo and 'hx-target="this"' in sondeo
+    formulario = re.search(r'<form hx-post="/documentos".*?</form>', pagina, re.S).group(0)
+    assert "estado-cargas" not in formulario  # fuera del formulario: no hereda su destino ni su indicador
+    assert pagina.index("Subir PDFs") < pagina.index('id="lista-documentos"')  # la carga, arriba de la biblioteca
+
+
+def _derivacion(mensaje: str, autor: str = PROP) -> int:
+    with Session(postgres.engine()) as s:
+        fila = Solicitud(tipo="derivacion", estado="pendiente", consorcio_id=PALMERAS, autor_id=usuario_id(autor),
+                         motivo="sin_respaldo", mensaje=mensaje, titulo=mensaje, detalle=mensaje)
+        s.add(fila)
+        s.commit()
+        return fila.id
+
+
+def test_agrupar_iguales_normaliza_la_pregunta():
+    filas = rutas.agrupar_iguales([
+        {"id": 3, "tipo": "derivacion", "mensaje": "¿Cuándo pintan el palier?"},
+        {"id": 2, "tipo": "reclamo", "mensaje": "¿Cuándo pintan el palier?"},
+        {"id": 1, "tipo": "derivacion", "mensaje": "cuando  pintan el PALIER"},
+    ])
+    assert [(f["id"], f["iguales"]) for f in filas] == [(3, [3, 1]), (2, [2])]
+
+
+def test_la_bandeja_agrupa_las_preguntas_iguales_y_responde_a_todas():
+    iguales = [_derivacion("¿Cuándo pintan el palier?"), _derivacion("cuando pintan el palier"),
+               _derivacion("¿Cuándo pintan el palier?", ROBLES_PROP)]
+    otra = _derivacion("¿Hay corte de agua?")
+    admin = cliente_como(ADMIN, PALMERAS)
+    html = admin.get(f"/bandeja?solicitud={iguales[1]}").text
+    assert "×3" in html and "Responder a los 3" in html and "Lo que armó el asistente" not in html  # caja repetida
+    r = admin.post(f"/bandeja/{iguales[1]}/resolver", data={"csrf": admin.csrf, "respuesta": "El lunes.",
+                                                              "a_todas": "si"}, follow_redirects=False)
+    assert r.status_code == 303
+    with Session(postgres.engine()) as s:
+        estados = dict(s.execute(select(Solicitud.id, Solicitud.estado).where(Solicitud.id.in_([*iguales, otra]))).all())
+    assert [estados[i] for i in iguales] == ["resuelta"] * 3 and estados[otra] == "pendiente"

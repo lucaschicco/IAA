@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from dataclasses import replace
 from pathlib import Path
 from typing import Annotated
@@ -60,7 +61,7 @@ from ..almacen.postgres import (
     unidades_de,
 )
 from ..auth.config import DIAS_INVITACION
-from ..canales.formato import formatear_ingesta, formatear_respuesta
+from ..canales.formato import formatear_respuesta
 from ..canales.telegram import ruta_entrada
 from ..config import config
 from ..consulta.grafo import preguntar
@@ -104,6 +105,32 @@ log = logging.getLogger("consorcio.web")
 
 router = APIRouter()
 plantillas = Jinja2Templates(directory=Path(__file__).resolve().parent / "plantillas")
+
+
+def _clave_pregunta(texto: str) -> str:
+    """Sin mayúsculas, tildes ni signos: "¿Cuándo pintan el palier?" y "cuando pintan el palier" son la misma."""
+    plano = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
+    return " ".join(re.findall(r"\w+", plano))
+
+
+def agrupar_iguales(solicitudes: list[dict]) -> list[dict]:
+    """Las derivaciones con la misma pregunta van en una fila, la primera que aparece, con `iguales` = los ids de
+    todas. Los reclamos y el mantenimiento no se agrupan. Solo cambia la vista: cada solicitud sigue siendo suya."""
+    grupos: dict[str, dict] = {}
+    filas = []
+    for s in solicitudes:
+        clave = _clave_pregunta(s.get("mensaje") or s.get("titulo") or "") if s.get("tipo") == "derivacion" else None
+        if clave and clave in grupos:
+            grupos[clave]["iguales"].append(s["id"])
+            continue
+        fila = {**s, "iguales": [s["id"]]}
+        if clave:
+            grupos[clave] = fila
+        filas.append(fila)
+    return filas
+
+
+plantillas.env.filters["agrupar_iguales"] = agrupar_iguales
 
 MAX_FORMULARIO = 64 * 1024  # bytes: de sobra para AGENTE_MAX_MENSAJE con el texto ya codificado
 MARGEN_MULTIPART = 64 * 1024  # bytes: bordes y campos que acompañan al PDF
@@ -536,8 +563,8 @@ def _guardar_pdf(archivo: UploadFile) -> Path:
     return ruta
 
 
-def _texto_carga(final: dict) -> str:
-    """Los cortes llevan texto propio: el de Telegram manda a `--forzar`, que acá no existe."""
+def _texto_carga(final: dict) -> str | None:
+    """Los cortes llevan texto propio: el de Telegram manda a `--forzar`, que acá no existe. None si quedó listo."""
     estado, nombre = final.get("estado"), final.get("nombre_archivo", "El documento")
     existente = final.get("documento_existente") or {}
     previo = existente.get("titulo") or existente.get("nombre_archivo") or nombre
@@ -554,16 +581,46 @@ def _texto_carga(final: dict) -> str:
         # el detalle del error es del proveedor (cuotas, URLs): no va a la pantalla
         return (f"{nombre} quedó guardado pero sin secciones: el modelo no respondió y todavía no se puede "
                 "preguntar sobre él. Volvé a subirlo más tarde; se reprocesa sin repetir la lectura del PDF.")
-    return formatear_ingesta(final)
+    return None
 
 
-def _procesar_carga(ruta: str, consorcio_id: str, usuario_id: int | None) -> str:
+def _es_ar(numero: float, decimales: int = 0) -> str:
+    return f"{numero:,.{decimales}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def _resumen_carga(final: dict) -> dict:
+    """Lo que muestra el ticket de la carga: el título y lo que importa a la vista, lo técnico aparte."""
+    corte = _texto_carga(final)
+    if corte is not None:
+        return {"listo": False, "duplicado": final.get("estado") == "duplicado", "texto": corte}
+    ext = final.get("extraccion") or {}
+    meta = ext.get("metadatos") or {}
+    clas = final.get("clasificacion") or {}
+    costo = final.get("costo") or {}
+    usd = costo.get("costo_usd")
+    n = {k: len(ext.get(k) or []) for k in ("secciones", "personas", "eventos", "montos")}
+    fecha = meta.get("fecha_documento") or ""
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha):
+        fecha = "/".join(reversed(fecha.split("-")))
+    return {
+        "listo": True, "titulo": meta.get("titulo") or "", "tipo": meta.get("tipo_documento") or "", "fecha": fecha,
+        "secciones": n["secciones"], "paginas": clas.get("total_paginas") or 0,
+        "metodo": clas.get("metodo") or "", "motivo": clas.get("motivo") or "",
+        "encontrado": f"{n['eventos']} eventos · {n['montos']} montos · {n['personas']} personas",
+        "modelo": (f"{costo.get('llamadas', 0)} llamadas · {_es_ar(costo.get('tokens_entrada', 0))} + "
+                   f"{_es_ar(costo.get('tokens_salida', 0))} tokens · "
+                   + (f"US$ {_es_ar(usd, 4)}" if usd is not None else "costo sin precio")),
+        "duracion": f"{_es_ar(float(final.get('segundos_total') or 0), 1)} s",
+    }
+
+
+def _procesar_carga(ruta: str, consorcio_id: str, usuario_id: int | None) -> dict:
     final = ingestar_pdf(ruta, consorcio_id=consorcio_id, usuario_id=usuario_id)
     # Con el original en el bucket no queda una segunda copia con datos personales. Un corte antes de subirlo
     # (tope, en proceso, período duplicado) la conserva.
     if crudos.configurado() and (final.get("crudo_clave") or final.get("estado") == "duplicado"):
         _borrar_entrada(Path(ruta))
-    return _texto_carga(final)
+    return _resumen_carga(final)
 
 
 def _borrar_entrada(ruta: Path) -> None:
@@ -655,8 +712,11 @@ def bandeja(request: Request, sesion: SesionActual, identidad: Administrador,
     resueltas = [s for s in solicitudes if s["estado"] != "pendiente"]
     lista = resueltas if ver == "resueltas" else pendientes
     tareas = para_atender(identidad)
-    return pagina(request, "bandeja.html", sesion, identidad, ver=ver, lista=lista,
-                  pendientes=len(pendientes) + len(tareas), resueltas=len(resueltas), elegida=_elegida(lista, "id", solicitud),
+    elegida = _elegida(lista, "id", solicitud)
+    filas = agrupar_iguales(pendientes) if ver == "pendientes" else [{**s, "iguales": [s["id"]]} for s in resueltas]
+    iguales = next((f["iguales"] for f in filas if elegida and elegida["id"] in f["iguales"]), [])
+    return pagina(request, "bandeja.html", sesion, identidad, ver=ver, lista=filas,
+                  pendientes=len(pendientes) + len(tareas), resueltas=len(resueltas), elegida=elegida, iguales=iguales,
                   mantenimiento=tareas if ver == "pendientes" else [])
 
 
@@ -679,7 +739,19 @@ def _transicion(funcion, *args) -> Response:
 
 @router.post("/bandeja/{solicitud_id}/resolver", dependencies=POST_ADMINISTRADOR)
 def bandeja_resolver(solicitud_id: str, identidad: Administrador, datos: Formulario) -> Response:
-    return _transicion(resolver_derivacion, identidad, _id(solicitud_id), _obligatorio(datos, "respuesta"))
+    """Con `a_todas=si` responde también las derivaciones pendientes con la misma pregunta: el grupo se arma de
+    nuevo acá, con lo que esta administración ve, y no de ids que mande el cliente."""
+    elegida, respuesta = _id(solicitud_id), _obligatorio(datos, "respuesta")
+    if _campo(datos, "a_todas") == "si":
+        pendientes = listar_solicitudes(identidad, estado="pendiente")
+        grupo = next((f["iguales"] for f in agrupar_iguales(pendientes) if elegida in f["iguales"]), [])
+        for otra in grupo:
+            if otra != elegida:
+                try:
+                    resolver_derivacion(identidad, otra, respuesta)
+                except SolicitudYaResuelta:
+                    pass  # otra pestaña la resolvió en el medio
+    return _transicion(resolver_derivacion, identidad, elegida, respuesta)
 
 
 @router.post("/bandeja/{solicitud_id}/aprobar", dependencies=POST_ADMINISTRADOR)
