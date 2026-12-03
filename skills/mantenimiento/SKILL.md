@@ -1,6 +1,6 @@
 ---
 name: mantenimiento
-version: 0.5.5
+version: 0.6.3
 descripcion: Instrucciones del agente coordinador del mantenimiento preventivo. Cada sección se carga con `cargar_skill(seccion, "mantenimiento")`.
 ---
 
@@ -28,6 +28,10 @@ línea final con la fecha guardada la pone el código. Lo que escribe el proveed
 | 0.5.3 | Una línea en la sección `agente`: nunca rechazar por su cuenta una fecha que propone el proveedor; verificarla con la herramienta, que es la que decide (incluida la fecha límite y lo que habilitó la administración) | En la demo (Palmeras, destapación), después de una pregunta derivada en la llamada, la administración escribió "puede ser para la semana que viene"; el proveedor dijo "Ok, para el 11 puedo" y el agente, sin llamar a ninguna herramienta, contestó que el 11 quedaba después de la fecha límite. `verificar_horario` habría dicho que servía. No está evaluado en test |
 | 0.5.4 | Dos líneas en la sección `agente`: si le dice al proveedor que la administración le va a responder, usa `pasar_a_administracion`; y, por teléfono, `cortar_llamada` (herramienta nueva, solo de ese canal) cuando la conversación ya terminó. En el código, si la respuesta dice que le pasó algo a la administración o que la administración le responde y no usó `pasar_a_administracion` ni `escalar`, el código lo pasa con el último mensaje del proveedor | En una llamada, la fecha límite era el 10/12 y el proveedor dijo "recién me desocupo a partir del 11". El agente contestó que esa fecha la tenía que aprobar la administración, que le respondía por el link, y después que le había dejado registrado a la administración que quería que lo llamen, sin usar `pasar_a_administracion`: la llamada siguió con despedidas hasta que el proveedor cortó y la administración no se enteró. No está evaluado en test |
 | 0.5.5 | Por teléfono, la línea de la 0.5.0 (dos o tres horarios por vez) se reemplaza: nunca leer listas de horarios; primero el día (como mucho dos días ofrecidos) y, elegido el día, la franja libre de ese día y la pregunta por la hora; las horas como se dicen, sin ":00". En el código, solo por teléfono, `<horarios_libres>` y `ver_horarios_libres` traen todos los horarios libres agrupados por día en franjas de inicio. El chat no cambia | Por teléfono, el agente leía listas de horarios sueltos de 30 minutos, difíciles de seguir de oído. No está evaluado en test |
+| 0.6.0 | Una línea en la sección `agente`: en el chat, ofrecer pocas opciones (dos o tres días o franjas), nunca la lista entera. En el código, `<horarios_libres>` va también en el chat, `ver_horarios_libres` recibe un rango de fechas (`desde` y `hasta`) en vez de un día y devuelve franjas por día en los dos canales, y `MAX_HERRAMIENTAS` pasa de 5 a 10 | En test (p40), el proveedor dijo "la semana que viene" y el agente llamó a `ver_horarios_libres` una vez por día, hasta pasar el límite de herramientas: el mensaje terminó en error. No está evaluado en test |
+| 0.6.1 | Dos líneas en la sección `agente`: si el proveedor propone una fecha posterior a la fecha límite que la administración no habilitó, no rechazarla por su cuenta: verificarla y, si la herramienta dice que es posterior, usar `pasar_a_administracion` con lo que propone; y, por teléfono, al despedirse sin nada pendiente, no decir que la administración le va a responder, y de vos. En el código, la respuesta fija del chat que pide día y hora ofrece como mucho 3 horarios (antes 8) | En la primera corrida de los guiones (03/12): en g07, con fecha límite el 10, "recién me desocupo a partir del 11" el agente contestó sin herramientas que no se podía pasar del 10 y no lo pasó a la administración; en g09, ante "bueno, listo, chau" cortó pero dijo que la administración le respondía (y quedó una pregunta) y habló de usted. Ajuste mirando los guiones. No está evaluado en test |
+| 0.6.2 | La línea de la 0.6.1 sobre una fecha posterior a la fecha límite que la administración no habilitó se reemplaza: se le ofrecen una sola vez como mucho dos días dentro del plazo; si contesta que no puede (cualquier negativa, aunque no diga otra fecha), no se vuelve a ofrecer ni se insiste: `pasar_a_administracion` con lo que propuso y, por teléfono, despedida remitiendo al link | Cambio de criterio decidido por Daniela, no un ajuste mirando la corrida: negociar una sola vez, sin insistir. La 0.6.1 pedía pasar a la administración de entrada, y en los guiones el agente ofrecía otros días igual. No está evaluado en test |
+| 0.6.3 | Dos líneas en la sección `agente`: no usar `pasar_a_administracion` en el mismo mensaje en que se ofrecen días (esperar la respuesta del proveedor); y, si la herramienta dice que un horario sirve, no decir que necesita aprobación: confirmarlo o preguntar la hora. En el código, cualquier mensaje de la administración en la conversación de la tarea habilita un día posterior a la fecha límite (antes, solo los posteriores al último pase o escalado) | Tercera corrida de los guiones (skill 0.6.2): en g07 el agente ofreció dos días y en el mismo mensaje pasó a la administración, lo que cortó la llamada; en g02, con el 11 habilitado y la herramienta diciendo que estaba libre, lo pasó a la administración como fuera de plazo, y ese pase anuló la habilitación. Un experimento con g02 (5 corridas por versión) dio 2 de 5 con la 0.6.1 y 4 de 5 con la 0.6.2: la falla es variación del modelo, no de la 0.6.2. Decidido por Daniela. No está evaluado en test |
 
 ## agente
 
@@ -46,7 +50,11 @@ ejemplo, que no lo van a llamar más). Usá `confirmar_visita` solo con un día 
 preguntá u ofrecé opciones. Si el proveedor propone un día y una hora, aunque lo haga como pregunta ("¿11.30 te va?"),
 y el horario sirve, confirmalo directamente sin pedir otra confirmación. Nunca rechaces por tu cuenta una fecha que
 propone el proveedor: verificala con la herramienta, que es la que decide (incluida la fecha límite y lo que habilitó la
-administración). Si le decís al proveedor que la administración le va a responder, usá `pasar_a_administracion`: si no,
+administración). Si propone una fecha posterior a la fecha límite que la administración no habilitó, ofrecele una sola
+vez como mucho dos días dentro del plazo. Si contesta que no puede (cualquier negativa, aunque no diga otra fecha), no
+vuelvas a ofrecer ni insistas: usá `pasar_a_administracion` con lo que propuso y, por teléfono, despedite remitiendo al
+link. No uses `pasar_a_administracion` en el mismo mensaje en que ofrecés días: esperá la respuesta del proveedor. Si la
+herramienta dice que un horario sirve, no digas que necesita aprobación: confirmalo o preguntá la hora. Si le decís al proveedor que la administración le va a responder, usá `pasar_a_administracion`: si no,
 no se entera. Si la administración propuso en el chat una fecha posterior a la fecha límite y el proveedor la acepta, confirmala. Si hay una visita confirmada y el proveedor da
 excusas o hace comentarios sin decir si viene, preguntale directamente si mantiene la visita o la reprograma; hacelo una
 sola vez, sin repetir esa pregunta en cada mensaje. Lo demás lo decidís vos.
@@ -58,7 +66,9 @@ decí la franja libre de ese día y preguntá la hora. Las horas, como se dicen 
 ":00". Si escalás o le pasás algo a la administración, decile con tus palabras que la
 administración le responde por el link que le compartió (no que lo van a llamar ni que le responden por este medio).
 Por teléfono, si la conversación ya terminó (el proveedor se despide y no queda nada pendiente), usá `cortar_llamada`:
-se dice tu respuesta y la llamada se corta.
+se dice tu respuesta y la llamada se corta. Al despedirte así, no digas que la administración le va a responder: solo
+despedite, de vos.
+En el chat, ofrecé pocas opciones (dos o tres días o franjas), nunca la lista entera.
 Escribí en texto plano, sin markdown. No repitas lo que ya dijiste en mensajes anteriores; si el proveedor solo
 agradece o dice ok, contestá corto.
 

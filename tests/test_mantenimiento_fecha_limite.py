@@ -68,14 +68,18 @@ def test_el_agente_confirma_una_fecha_fuera_del_plazo_si_la_administracion_la_no
     assert _confirmar(tarea, "2026-12-11 14:00") == "No se guardó. Es posterior a la fecha límite para la visita."
 
 
+def test_el_agente_no_confirma_una_fecha_fuera_del_plazo_si_la_administracion_no_la_propuso(tarea):
+    _chat(tarea, ("pregunta_derivada", "No puedo antes del 07/12"), ("mensaje_administracion", "¿Podrías otro día?"))
+    assert _confirmar(tarea, "2026-12-10 14:00") == "No se guardó. Es posterior a la fecha límite para la visita."
+
+
 @pytest.mark.parametrize("mensajes", [
-    [("pregunta_derivada", "No puedo antes del 07/12"), ("mensaje_administracion", "¿Podrías otro día?")],  # no lo nombró
     [("mensaje_administracion", "El 10 podrías?"), ("pregunta_derivada", "No puedo antes del 07/12")],  # antes de la derivada
     [("mensaje_administracion", "El 10 podrías?")],  # sin pregunta derivada
 ])
-def test_el_agente_no_confirma_una_fecha_fuera_del_plazo_si_la_administracion_no_la_propuso(tarea, mensajes):
+def test_cuenta_cualquier_mensaje_de_la_administracion_de_la_conversacion(tarea, mensajes):
     _chat(tarea, *mensajes)
-    assert _confirmar(tarea, "2026-12-10 14:00") == "No se guardó. Es posterior a la fecha límite para la visita."
+    assert _confirmar(tarea, "2026-12-10 14:00") == "Visita confirmada para el jueves 10/12 a las 14:00."
 
 
 def test_cargar_fecha_acepta_una_fecha_fuera_del_plazo_y_sigue_rechazando_feriado_y_fuera_de_horario(tarea):
@@ -133,27 +137,39 @@ def _escalar_y_retomar(tarea: int) -> None:
 
 
 @pytest.mark.parametrize("despues", [True, False])
-def test_tambien_cuenta_un_mensaje_de_la_administracion_posterior_al_ultimo_escalado(tarea, despues):
+def test_cuenta_un_mensaje_de_la_administracion_anterior_o_posterior_al_ultimo_escalado(tarea, despues):
     if despues:
         _escalar_y_retomar(tarea)
     _chat(tarea, ("mensaje_administracion", "puede ser para la semana que viene"))
-    if not despues:  # el mensaje es anterior al escalado: no cuenta
+    if not despues:
         _escalar_y_retomar(tarea)
-    assert _confirmar(tarea, "2026-12-11 10:00") == (
-        "Visita confirmada para el viernes 11/12 a las 10:00." if despues
-        else "No se guardó. Es posterior a la fecha límite para la visita.")
+    assert _confirmar(tarea, "2026-12-11 10:00") == "Visita confirmada para el viernes 11/12 a las 10:00."
 
 
-def test_ver_horarios_libres_de_un_dia_posterior_a_la_fecha_limite(tarea):
-    """Habilitado por la administración, sus horarios; si no, el motivo y no una lista vacía."""
-    fuera = "No hay horarios libres ese día. Es posterior a la fecha límite para la visita."
-    assert _herramientas(tarea).ver_horarios_libres(dia="2026-12-10") == fuera
+def test_un_pase_a_la_administracion_despues_de_la_habilitacion_no_la_anula(tarea):
+    """El caso de g02 (guiones): la administración habilitó "la semana que viene", el agente igual le pasó el 11 a la
+    administración, y en el mensaje siguiente el 11 tiene que seguir sirviendo."""
+    _chat(tarea, ("pregunta_derivada", "No puedo antes del 07/12"),
+          ("mensaje_administracion", "puede ser para la semana que viene"),
+          ("pregunta_derivada", "Ok, para el 11 puedo"))
+    h = _herramientas(tarea)
+    assert h.verificar_horario("2026-12-11 10:00") == "Sirve: viernes 11/12 a las 10:00."
+    assert h.confirmar_visita("2026-12-11 10:00") == "Visita confirmada para el viernes 11/12 a las 10:00."
+
+
+def test_ver_horarios_libres_de_dias_posteriores_a_la_fecha_limite(tarea):
+    """Cada día del rango: habilitado por la administración, sus horarios; si no, el motivo y no una lista vacía. "La
+    próxima semana", escrita el miércoles 2, habilita del lunes 7 al domingo 13."""
+    fuera = "Es posterior a la fecha límite para la visita."
+    assert _herramientas(tarea).ver_horarios_libres(desde="2026-12-10", hasta="2026-12-10") == (
+        f"Sin horarios libres (jueves 10 de diciembre (2026-12-10)): {fuera}")
     _chat(tarea, ("pregunta_derivada", "No puedo antes del 07/12"),
           ("mensaje_administracion", "¿Puede ser para la próxima semana?"))
-    h = _herramientas(tarea)
-    horarios = h.ver_horarios_libres(dia="2026-12-10").splitlines()
-    assert horarios and all(linea.startswith("jueves 10/12 a las ") for linea in horarios)
-    assert h.ver_horarios_libres(dia="2026-12-17") == fuera
+    lineas = _herramientas(tarea).ver_horarios_libres(desde="2026-12-10", hasta="2026-12-15").splitlines()
+    # El domingo 13 no tiene horario de visitas: no aparece
+    assert [linea.split(":")[0] for linea in lineas[1:4]] == [
+        "jueves 10 de diciembre (2026-12-10)", "viernes 11 de diciembre (2026-12-11)", "sábado 12 de diciembre (2026-12-12)"]
+    assert lineas[4:] == [f"Sin horarios libres (lunes 14 de diciembre (2026-12-14), martes 15 de diciembre (2026-12-15)): {fuera}"]
 
 
 SIGUIENTE = "Es posterior al vencimiento siguiente: corresponde al próximo mantenimiento."

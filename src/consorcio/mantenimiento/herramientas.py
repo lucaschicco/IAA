@@ -24,7 +24,8 @@ NO_TOCAN_LA_VISITA = {"fuera_de_tema": "Tres mensajes seguidos fuera de tema", "
 FORMATO = "%Y-%m-%d %H:%M"
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
          "diciembre")
-FRANJAS = "Las horas en que se puede empezar, cada media hora, por día:\n"  # por teléfono (`franjas`)
+FRANJAS = "Las horas en que se puede empezar, cada media hora, por día:\n"  # `franjas`
+MAX_DIAS_RANGO = 31  # de `ver_horarios_libres`, si se da `hasta`
 # Los motivos que valen para todo el día, sin importar la hora
 MOTIVOS_DEL_DIA = {MOTIVOS_HORARIO[c] for c in ("pasado", "despues_del_vencimiento_siguiente", "despues_del_vencimiento", "feriado")}
 NOMBRES = ("ver_horarios_libres", "verificar_horario", "confirmar_visita", "registrar_cancelacion", "pasar_a_administracion",
@@ -91,8 +92,13 @@ def _franja(desde: datetime, hasta: datetime) -> str:
     return f"de {inicio} a {_hora_hablada(hasta)}"
 
 
+def _dia_largo(d: date) -> str:
+    """"viernes 4 de diciembre (2026-12-04)"."""
+    return f"{DIAS[d.weekday()].lower()} {d.day} de {MESES[d.month - 1]} ({d.isoformat()})"
+
+
 def franjas(horarios: list[datetime]) -> str:
-    """Por teléfono: los inicios agrupados por día y, en cada día, en franjas seguidas, como se dicen. Una línea por día:
+    """Los inicios agrupados por día y, en cada día, en franjas seguidas, como se dicen. Una línea por día:
     "viernes 4 de diciembre (2026-12-04): de las 9 a las 10 y media de la mañana, y de la 1 a las 5 de la tarde"."""
     dias: dict[date, list[list[datetime]]] = {}
     for h in sorted(horarios):
@@ -101,29 +107,29 @@ def franjas(horarios: list[datetime]) -> str:
             tramos[-1].append(h)
         else:
             tramos.append([h])
-    return FRANJAS + "\n".join(f"{DIAS[d.weekday()].lower()} {d.day} de {MESES[d.month - 1]} ({d.isoformat()}): "
-                               + ", y ".join(_franja(t[0], t[-1]) for t in tramos) for d, tramos in dias.items())
+    return FRANJAS + "\n".join(f"{_dia_largo(d)}: " + ", y ".join(_franja(t[0], t[-1]) for t in tramos)
+                               for d, tramos in dias.items())
 
 
-def libres_filtrados(contexto, dia: str | None = None, desde_hora: str | None = None,
+def libres_filtrados(contexto, desde: date | None = None, hasta: date | None = None, desde_hora: str | None = None,
                      hasta_hora: str | None = None) -> list[datetime]:
     """Todos los inicios libres, con los filtros de `ver_horarios_libres`."""
     return [h for h in libres(agenda_de(contexto))
-            if not ((dia and h.date().isoformat() != dia) or (desde_hora and f"{h:%H:%M}" < desde_hora)
-                    or (hasta_hora and f"{h:%H:%M}" > hasta_hora))]
+            if not ((desde and h.date() < desde) or (hasta and h.date() > hasta)
+                    or (desde_hora and f"{h:%H:%M}" < desde_hora) or (hasta_hora and f"{h:%H:%M}" > hasta_hora))]
 
 
-def ofrecer(contexto, dia: str | None = None, desde_hora: str | None = None, hasta_hora: str | None = None) -> list[datetime]:
-    """Hasta `MAX_OFRECIDOS` horarios libres, repartidos entre días y entre mañana y tarde: primero uno de cada día y
+def ofrecer(contexto, cuantos: int = MAX_OFRECIDOS) -> list[datetime]:
+    """Hasta `cuantos` horarios libres, repartidos entre días y entre mañana y tarde: primero uno de cada día y
     turno, después el segundo de cada uno, y así."""
     grupos: dict[tuple, list[datetime]] = {}
-    for h in libres_filtrados(contexto, dia, desde_hora, hasta_hora):
+    for h in libres_filtrados(contexto):
         grupos.setdefault((h.date(), h.hour >= 13), []).append(h)
     elegidos, vuelta = [], 0
-    while len(elegidos) < MAX_OFRECIDOS and any(len(g) > vuelta for g in grupos.values()):
+    while len(elegidos) < cuantos and any(len(g) > vuelta for g in grupos.values()):
         elegidos += [g[vuelta] for g in grupos.values() if len(g) > vuelta]
         vuelta += 1
-    return sorted(elegidos[:MAX_OFRECIDOS])
+    return sorted(elegidos[:cuantos])
 
 
 class Herramientas:
@@ -142,27 +148,36 @@ class Herramientas:
 
     # ---------------------------------------------------------------- las que ve el modelo
 
-    def ver_horarios_libres(self, dia: str | None = None, desde_hora: str | None = None, hasta_hora: str | None = None) -> str:
-        """Horarios libres para la visita: en el chat, hasta 8, repartidos entre días y entre mañana y tarde; por teléfono,
-        todos, agrupados por día en franjas de inicio. Filtros opcionales: `dia` (AAAA-MM-DD) y un rango de horas
-        (`desde_hora` y `hasta_hora`, HH:MM)."""
-        agenda, fecha = self._agenda(), None
-        if dia:
-            try:
-                fecha = date.fromisoformat(dia.strip())
-            except ValueError:
-                return "Formato inválido: usá AAAA-MM-DD."
-            if self.c.lo_propuso_la_administracion(fecha):  # como en `_problema`
-                agenda = replace(agenda, limite=max(agenda.limite, fecha))
-        por_telefono = self.c.canal == "telefono"  # días y franjas, para no leer listas
-        horarios = (libres_filtrados if por_telefono else ofrecer)(agenda, fecha and fecha.isoformat(), desde_hora, hasta_hora)
-        if horarios:
-            return franjas(horarios) if por_telefono else "\n".join(f"{fecha_texto(h)} ({h:{FORMATO}})" for h in horarios)
-        # Si el día entero no sirve (por ejemplo, es posterior a la fecha límite), el motivo y no una lista vacía
-        problema = fecha and self._problema(datetime.combine(fecha, time(), ZONA))
-        if problema in MOTIVOS_DEL_DIA:
-            return f"No hay horarios libres ese día. {problema}"
-        return "No hay horarios libres con esos filtros."
+    def ver_horarios_libres(self, desde: str | None = None, hasta: str | None = None, desde_hora: str | None = None,
+                            hasta_hora: str | None = None) -> str:
+        """Todos los horarios libres para la visita, agrupados por día en franjas de inicio. Filtros opcionales: un rango
+        de fechas, `desde` y `hasta` incluidos (AAAA-MM-DD; un solo día: `desde` igual a `hasta`; sin `desde`, desde
+        mañana; sin `hasta`, hasta la fecha límite), y un rango de horas, `desde_hora` y `hasta_hora` (HH:MM)."""
+        agenda = self._agenda()
+        try:
+            primero = date.fromisoformat(desde.strip()) if desde else agenda.ahora.astimezone(ZONA).date() + timedelta(days=1)
+            ultimo = date.fromisoformat(hasta.strip()) if hasta else max(primero, agenda.limite)
+        except ValueError:
+            return "Formato inválido: usá AAAA-MM-DD."
+        if primero > ultimo:
+            return "`desde` tiene que ser anterior o igual a `hasta`."
+        if hasta and (ultimo - primero).days >= MAX_DIAS_RANGO:
+            return f"Pedí como mucho {MAX_DIAS_RANGO} días por vez."
+        dias = [primero + timedelta(days=n) for n in range((ultimo - primero).days + 1)]
+        # Un día posterior a la fecha límite, solo si lo propuso la administración (como en `_problema`)
+        habilitados = {d for d in dias if d > agenda.limite and self.c.lo_propuso_la_administracion(d)}
+        horarios = [h for h in libres_filtrados(replace(agenda, limite=max([agenda.limite, *habilitados])), primero, ultimo,
+                                                desde_hora, hasta_hora)
+                    if h.date() <= agenda.limite or h.date() in habilitados]
+        # Los días que no sirven enteros (por ejemplo, posteriores a la fecha límite), con el motivo
+        sin_horarios: dict[str, list[date]] = {}
+        for d in sorted(set(dias) - {h.date() for h in horarios}):
+            problema = self._problema(datetime.combine(d, time(), ZONA))
+            if problema in MOTIVOS_DEL_DIA:
+                sin_horarios.setdefault(problema, []).append(d)
+        partes = [franjas(horarios)] if horarios else []
+        partes += [f"Sin horarios libres ({', '.join(map(_dia_largo, ds))}): {problema}" for problema, ds in sin_horarios.items()]
+        return "\n".join(partes) or "No hay horarios libres con esos filtros."
 
     def verificar_horario(self, inicio: str) -> str:
         """Si un inicio (AAAA-MM-DD HH:MM) sirve para la visita y, si no, por qué. No guarda nada."""

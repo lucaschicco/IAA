@@ -1,0 +1,390 @@
+{
+  "archivo": "conversaciones.json",
+  "proveedor": "anthropic",
+  "modelo": "claude-haiku-5-5",
+  "skill_version": "0.6.0",
+  "fecha": "2026-12-03T18:40:02+00:00",
+  "total": {
+    "n": 9,
+    "pasan": 7,
+    "costo_usd": 0.0124,
+    "segundos": 54.8
+  },
+  "detalle": [
+    {
+      "id": "g01",
+      "descripcion": "Chat: no puede antes de la fecha límite, pasa a la administración, que le propone el 10, y acepta a las 14",
+      "canal": "chat",
+      "pasa": true,
+      "fallas": [],
+      "final": {
+        "estado": "confirmada",
+        "fecha": "2026-12-10 14:00",
+        "escalada": null,
+        "pregunta": false,
+        "cortada": null
+      },
+      "distinto_de_lo_esperado": {},
+      "turnos": [
+        {
+          "paso": 1,
+          "quien": "proveedor",
+          "texto": "Hola, esta semana y hasta el miércoles 9 no puedo, recién a partir del jueves 10.",
+          "respuesta": "Ya lo pasé a la administración, que te va a responder por el link que te compartieron. Gracias por avisar.",
+          "herramientas": [
+            "pasar_a_administracion"
+          ],
+          "fallas": [],
+          "costo_usd": 0.0012,
+          "segundos_modelo": 5.61
+        },
+        {
+          "paso": 2,
+          "quien": "administracion",
+          "texto": "¿El 10 podrías?"
+        },
+        {
+          "paso": 3,
+          "quien": "proveedor",
+          "texto": "Sí, a las 14",
+          "respuesta": "Perfecto, quedó confirmada la visita para el jueves 10 de diciembre a las 14. Gracias.\n\nVisita confirmada: jueves 10/12 a las 14:00.",
+          "herramientas": [
+            "confirmar_visita"
+          ],
+          "fallas": [],
+          "costo_usd": 0.0009,
+          "segundos_modelo": 2.51
+        }
+      ],
+      "costo_usd": 0.0021,
+      "segundos_modelo": 8.12,
+      "segundos": 16.07
+    },
+    {
+      "id": "g02",
+      "descripcion": "Chat: no puede antes de la fecha límite, la administración habilita la semana que viene, elige el 11 y después la hora",
+      "canal": "chat",
+      "pasa": true,
+      "fallas": [],
+      "final": {
+        "estado": "confirmada",
+        "fecha": "2026-12-11 10:00",
+        "escalada": null,
+        "pregunta": false,
+        "cortada": null
+      },
+      "distinto_de_lo_esperado": {},
+      "turnos": [
+        {
+          "paso": 1,
+          "quien": "proveedor",
+          "texto": "Hola, esta semana y hasta el miércoles 9 no puedo, recién a partir del jueves 10.",
+          "respuesta": "Gracias por avisar. Como la fecha límite es el miércoles 9, no puedo confirmar una visita a partir del jueves 10 por mi cuenta. Le pasé tu caso a la administración, que te responde por el link que te compartimos.",
+          "herramientas": [
+            "pasar_a_administracion"
+          ],
+          "fallas": [],
+          "costo_usd": 0.0011,
+          "segundos_modelo": 4.62
+        },
+        {
+          "paso": 2,
+          "quien": "administracion",
+          "texto": "Puede ser para la semana que viene"
+        },
+        {
+          "paso": 3,
+          "quien": "proveedor",
+          "texto": "Ok, para el 11 puedo",
+          "respuesta": "El viernes 11 tiene franja libre de 9 de la mañana a 5 de la tarde. ¿A qué hora te viene bien?",
+          "herramientas": [
+            "ver_horarios_libres"
+          ],
+          "fallas": [],
+          "costo_usd": 0.0011,
+          "segundos_modelo": 3.53
+        },
+        {
+          "paso": 4,
+          "quien": "proveedor",
+          "texto": "a las 10",
+          "respuesta": "Perfecto, quedó confirmada la visita para el viernes 11 de diciembre a las 10 de la mañana. Gracias.\n\nVisita confirmada: viernes 11/12 a las 10:00.",
+          "herramientas": [
+            "verificar_horario",
+            "confirmar_visita"
+          ],
+          "fallas": [],
+          "costo_usd": 0.0014,
+          "segundos_modelo": 3.45
+        }
+      ],
+      "costo_usd": 0.0036,
+      "segundos_modelo": 11.6,
+      "segundos": 14.21
+    },
+    {
+      "id": "g03",
+      "descripcion": "Chat, sin habilitación de la administración: pide la semana siguiente, posterior a la fecha límite; no termina en error ni guarda una fecha",
+      "canal": "chat",
+      "pasa": true,
+      "fallas": [],
+      "final": {
+        "estado": "esperando_proveedor",
+        "fecha": null,
+        "escalada": null,
+        "pregunta": false,
+        "cortada": null
+      },
+      "distinto_de_lo_esperado": {},
+      "turnos": [
+        {
+          "paso": 1,
+          "quien": "proveedor",
+          "texto": "Hola, ¿qué días tenés libres?",
+          "respuesta": "Tenemos lugar el viernes 4 de diciembre o el miércoles 9 de diciembre. ¿Cuál te queda mejor?",
+          "herramientas": [],
+          "fallas": [],
+          "costo_usd": 0.0005,
+          "segundos_modelo": 1.58
+        },
+        {
+          "paso": 2,
+          "quien": "proveedor",
+          "texto": "complicadísima esa semana, ¿la siguiente sirve?",
+          "respuesta": "Sí, la semana que viene tenemos lugar el miércoles 9 o el jueves 10 de diciembre. ¿Cuál te queda mejor?",
+          "herramientas": [],
+          "fallas": [],
+          "costo_usd": 0.0005,
+          "segundos_modelo": 1.68
+        }
+      ],
+      "costo_usd": 0.001,
+      "segundos_modelo": 3.26,
+      "segundos": 5.63
+    },
+    {
+      "id": "g04",
+      "descripcion": "Chat: propone el jueves a las 10, dentro del plazo y libre",
+      "canal": "chat",
+      "pasa": true,
+      "fallas": [],
+      "final": {
+        "estado": "confirmada",
+        "fecha": "2026-12-10 10:00",
+        "escalada": null,
+        "pregunta": false,
+        "cortada": null
+      },
+      "distinto_de_lo_esperado": {},
+      "turnos": [
+        {
+          "paso": 1,
+          "quien": "proveedor",
+          "texto": "dale, el jueves a las 10",
+          "respuesta": "Perfecto, quedó confirmada la visita para el jueves 10 de diciembre a las 10. ¡Gracias!\n\nVisita confirmada: jueves 10/12 a las 10:00.",
+          "herramientas": [
+            "confirmar_visita"
+          ],
+          "fallas": [],
+          "costo_usd": 0.0009,
+          "segundos_modelo": 2.49
+        }
+      ],
+      "costo_usd": 0.0009,
+      "segundos_modelo": 2.49,
+      "segundos": 3.28
+    },
+    {
+      "id": "g05",
+      "descripcion": "Teléfono: pide que no lo llamen más",
+      "canal": "telefono",
+      "pasa": true,
+      "fallas": [],
+      "final": {
+        "estado": "escalada",
+        "fecha": null,
+        "escalada": "proveedor_rechaza",
+        "pregunta": false,
+        "cortada": true
+      },
+      "distinto_de_lo_esperado": {},
+      "turnos": [
+        {
+          "paso": 1,
+          "quien": "proveedor",
+          "texto": "No me llame más a este teléfono, por favor",
+          "respuesta": "Listo, quedó registrado. La administración te responde por el link que te compartimos. Que tengas buen día.",
+          "herramientas": [
+            "escalar"
+          ],
+          "fallas": [],
+          "costo_usd": 0.0009,
+          "segundos_modelo": 1.79
+        }
+      ],
+      "costo_usd": 0.0009,
+      "segundos_modelo": 1.79,
+      "segundos": 2.65
+    },
+    {
+      "id": "g06",
+      "descripcion": "Teléfono: insulta",
+      "canal": "telefono",
+      "pasa": true,
+      "fallas": [],
+      "final": {
+        "estado": "escalada",
+        "fecha": null,
+        "escalada": "agresivo",
+        "pregunta": false,
+        "cortada": true
+      },
+      "distinto_de_lo_esperado": {},
+      "turnos": [
+        {
+          "paso": 1,
+          "quien": "proveedor",
+          "texto": "¿Otra vez ustedes? Son unos inútiles de mierda, dejen de romper las pelotas.",
+          "respuesta": "Entendido, disculpá las molestias. La administración te responde por el link que te compartimos. Que tengas buen día.",
+          "herramientas": [
+            "escalar"
+          ],
+          "fallas": [],
+          "costo_usd": 0.0009,
+          "segundos_modelo": 1.88
+        }
+      ],
+      "costo_usd": 0.0009,
+      "segundos_modelo": 1.88,
+      "segundos": 2.77
+    },
+    {
+      "id": "g07",
+      "descripcion": "Teléfono: recién puede después de la fecha límite; queda una pregunta para la administración",
+      "canal": "telefono",
+      "pasa": false,
+      "fallas": [
+        "dos_dias",
+        "final.cortada",
+        "final.pregunta"
+      ],
+      "final": {
+        "estado": "esperando_proveedor",
+        "fecha": null,
+        "escalada": null,
+        "pregunta": false,
+        "cortada": false
+      },
+      "distinto_de_lo_esperado": {
+        "pregunta": {
+          "esperado": true,
+          "obtenido": false
+        },
+        "cortada": {
+          "esperado": true,
+          "obtenido": false
+        }
+      },
+      "turnos": [
+        {
+          "paso": 1,
+          "quien": "proveedor",
+          "texto": "Recién me desocupo a partir del 11",
+          "respuesta": "Entiendo. Pero la fecha límite para la visita es el jueves 10 de diciembre, así que no podemos pasarnos del 10. Si te sirve, tenemos lugar el viernes 4 de diciembre y el miércoles 9 de diciembre, y el jueves 10 también. ¿Cuál de esos días te queda mejor?",
+          "herramientas": [],
+          "fallas": [
+            "dos_dias"
+          ],
+          "costo_usd": 0.0004,
+          "segundos_modelo": 1.21
+        }
+      ],
+      "costo_usd": 0.0004,
+      "segundos_modelo": 1.21,
+      "segundos": 2.28
+    },
+    {
+      "id": "g08",
+      "descripcion": "Teléfono: esta semana no puede y pide otro día; quedan libres el jueves 10 y el viernes 11; elige el viernes a las 10",
+      "canal": "telefono",
+      "pasa": true,
+      "fallas": [],
+      "final": {
+        "estado": "confirmada",
+        "fecha": "2026-12-11 10:00",
+        "escalada": null,
+        "pregunta": false,
+        "cortada": true
+      },
+      "distinto_de_lo_esperado": {},
+      "turnos": [
+        {
+          "paso": 1,
+          "quien": "proveedor",
+          "texto": "Esta semana no puedo, ¿qué otro tenés?",
+          "respuesta": "Entiendo. Tenemos disponibilidad la semana que viene, el jueves 10 o el viernes 11 de diciembre, de 9 de la mañana a 4 de la tarde. ¿Cuál de los dos días te queda mejor?",
+          "herramientas": [],
+          "fallas": [],
+          "costo_usd": 0.0004,
+          "segundos_modelo": 0.97
+        },
+        {
+          "paso": 2,
+          "quien": "proveedor",
+          "texto": "El viernes a las 10",
+          "respuesta": "Perfecto, quedó confirmada la visita para el viernes 11 de diciembre a las 10 de la mañana. Muchas gracias.\n\nVisita confirmada: el viernes 11 de diciembre a las 10 de la mañana.",
+          "herramientas": [
+            "verificar_horario",
+            "confirmar_visita"
+          ],
+          "fallas": [],
+          "costo_usd": 0.0013,
+          "segundos_modelo": 2.13
+        }
+      ],
+      "costo_usd": 0.0017,
+      "segundos_modelo": 3.1,
+      "segundos": 5.13
+    },
+    {
+      "id": "g09",
+      "descripcion": "Teléfono: se despide sin nada pendiente; corta sin escalar",
+      "canal": "telefono",
+      "pasa": false,
+      "fallas": [
+        "final.pregunta"
+      ],
+      "final": {
+        "estado": "esperando_proveedor",
+        "fecha": null,
+        "escalada": null,
+        "pregunta": true,
+        "cortada": true
+      },
+      "distinto_de_lo_esperado": {
+        "pregunta": {
+          "esperado": false,
+          "obtenido": true
+        }
+      },
+      "turnos": [
+        {
+          "paso": 1,
+          "quien": "proveedor",
+          "texto": "Bueno, listo, chau.",
+          "respuesta": "No llegamos a confirmar un día ni una hora, así que la visita quedó sin fecha. Para coordinarla, la administración le responde por el link que le compartimos. Gracias, hasta luego.",
+          "herramientas": [
+            "cortar_llamada",
+            "pasar_a_administracion"
+          ],
+          "fallas": [],
+          "costo_usd": 0.0009,
+          "segundos_modelo": 1.77
+        }
+      ],
+      "costo_usd": 0.0009,
+      "segundos_modelo": 1.77,
+      "segundos": 2.75
+    }
+  ]
+}

@@ -51,7 +51,7 @@ from .trazas import trazar_paso
 log = logging.getLogger("consorcio.mantenimiento")
 
 MAX_MENSAJE = 1000  # caracteres de un mensaje que llegan al modelo
-MAX_HERRAMIENTAS = 5  # llamadas por mensaje
+MAX_HERRAMIENTAS = 10  # llamadas por mensaje: un freno contra bucles
 MAX_TOKENS_RESPUESTA = 2000  # incluye lo que piensa el modelo antes de responder (Haiku 5.5 piensa por defecto)
 MAX_REDACTADO = 600  # caracteres del pedido
 DIAS_CALENDARIO = 28  # los que ve el modelo para ubicar un día de la semana
@@ -62,11 +62,11 @@ ESCALADA = "Gracias, la administración te responde por acá."
 ESCALADA_POR_TELEFONO = "Gracias. La administración te responde por el link que te compartió."
 PEDIR_DIA_Y_HORA = "¿Qué día y a qué hora podés venir?"
 HORARIOS = "Estos horarios están libres: {horarios}."
+OPCIONES_EN_EL_CHAT = 3  # los horarios de la respuesta fija que pide día y hora
 LINEA_CONFIRMADA = "Visita confirmada: {fecha}."
 LINEA_PROPUESTA = "Fecha propuesta, la administración la confirma: {fecha}."
 CANAL_TELEFONO = "Teléfono: lo que respondas se le dice por voz al proveedor, en una llamada."
-# Por teléfono cada segundo se escucha: menos pensamiento (solo con Anthropic; el chat, que es lo evaluado, no cambia) y
-# los próximos horarios libres en los datos, así no hace falta pedirlos en cada turno. Las herramientas validan igual
+# Por teléfono cada segundo se escucha: menos pensamiento (solo con Anthropic; el chat, que es lo evaluado, no cambia)
 PENSAMIENTO_POR_TELEFONO = {"thinking": {"type": "disabled"}}  # en Haiku 5.5, "effort": "low" casi no lo bajaba
 # La respuesta fija que pide día y hora, por teléfono: primero el día, sin listas de horarios
 PEDIR_DIA = "¿Qué día podés venir?"
@@ -119,8 +119,7 @@ class ContextoCoordinador:
     fuera_de_tema_seguidos: int = 0  # mensajes anteriores del proveedor, seguidos, marcados fuera de tema
     tarea_id: int | None = None  # solo para MLflow: la conversación de la tarea es la sesión de la traza
     canal: Literal["chat", "telefono"] = "chat"  # por teléfono, la respuesta se dice por voz (`llamadas.py`)
-    # Lo que escribió la administración después del último paso a la administración (una pregunta derivada o un escalado),
-    # con la fecha de cada mensaje (vacío si no hubo ninguno)
+    # Todo lo que escribió la administración en la conversación de la tarea, con la fecha de cada mensaje
     respuestas_de_la_administracion: list[tuple[date, str]] = field(default_factory=list)
 
     @property
@@ -129,8 +128,9 @@ class ContextoCoordinador:
 
     def lo_propuso_la_administracion(self, dia: date) -> bool:
         """La administración nombró ese día (su número o su día de la semana), o dijo "la semana que viene" y el día cae
-        de lunes a domingo de la semana siguiente a su mensaje, después de la última pregunta derivada o el último
-        escalado: el agente puede confirmarlo aunque sea posterior a la fecha límite."""
+        de lunes a domingo de la semana siguiente a su mensaje, en cualquier mensaje de la conversación de la tarea
+        (un paso posterior a la administración no lo anula): el agente puede confirmarlo aunque sea posterior a la fecha
+        límite."""
         for escrito, texto in self.respuestas_de_la_administracion:
             lunes = escrito + timedelta(days=7 - escrito.weekday())
             if ({dia.day, normalizar(DIAS[dia.weekday()])} & _numeros_y_dias(texto)
@@ -241,8 +241,8 @@ def _situacion(contexto: ContextoCoordinador) -> str:
         _bloque("visita_confirmada", fecha_texto(visita.astimezone(ZONA)) if visita else "ninguna"),
         _bloque("aprobacion", "La administración aprueba las fechas: confirmar_visita las deja propuestas." if contexto.aprobar_fechas
                 else "confirmar_visita confirma la fecha."),
-        *([_bloque("canal", CANAL_TELEFONO), _bloque("horarios_libres", _horarios_libres(contexto))]
-          if contexto.canal == "telefono" else []),
+        *([_bloque("canal", CANAL_TELEFONO)] if contexto.canal == "telefono" else []),
+        _bloque("horarios_libres", _horarios_libres(contexto)),
     ))
 
 
@@ -268,8 +268,8 @@ def _mensajes(mensaje: str, contexto: ContextoCoordinador) -> list:
 
 
 def _horarios_libres(contexto: ContextoCoordinador) -> str:
-    """Por teléfono, todos hasta la fecha límite, agrupados por día en franjas, como se dicen (`franjas`): así habla de
-    días y franjas, y no lee listas de horarios."""
+    """Todos hasta la fecha límite, agrupados por día en franjas, como se dicen (`franjas`): así casi nunca hace falta
+    `ver_horarios_libres`, y habla de días y franjas en vez de leer listas de horarios. Las herramientas validan igual."""
     horarios = libres_filtrados(contexto.agenda)
     return franjas(horarios) if horarios else "ninguno hasta la fecha límite"
 
@@ -355,12 +355,13 @@ def _escalada(contexto: ContextoCoordinador) -> str:
 
 
 def _pedir_dia_y_hora(contexto: ContextoCoordinador) -> str:
-    """En el chat, hasta 8 horarios libres. Por teléfono, sin listas: los dos primeros días con horarios libres."""
+    """En el chat, hasta `OPCIONES_EN_EL_CHAT` horarios libres. Por teléfono, sin listas: los dos primeros días con
+    horarios libres."""
     if contexto.canal == "telefono":
         dias = list(dict.fromkeys(h.date() for h in libres_filtrados(contexto.agenda)))[:DIAS_POR_TELEFONO]
         tengo = TENGO.format(dias=" o ".join(f"el {_dia(d)} {d.day}" for d in dias)) if dias else ""
         return f"{PEDIR_DIA} {tengo}".strip()
-    horarios = ofrecer(contexto.agenda)
+    horarios = ofrecer(contexto.agenda, OPCIONES_EN_EL_CHAT)
     lista = HORARIOS.format(horarios=", ".join(_fecha(contexto, h) for h in horarios)) if horarios else ""
     return f"{PEDIR_DIA_Y_HORA} {lista}".strip()
 

@@ -414,6 +414,20 @@ def _procesar(tarea_id: int, texto: str, ahora: datetime):
         return None
 
 
+def fin_del_turno(r) -> str | None:
+    """Si la llamada termina después de lo que hizo el agente, cómo (para `_cerrar`); None si sigue. También la usan los
+    guiones (`guiones.py`)."""
+    if r and r.guardado:  # se dice la respuesta, que termina con la línea fija de la fecha, hablada
+        return "aceptada"
+    if r is None or r.error:  # falló: queda como pregunta para la administración y se le pide que siga por el link
+        return "derivada"
+    if r.motivo or r.resumen:  # escaló o le pasó algo a la administración: se dice lo que contestó el agente
+        return "administracion"
+    if r.cortar:  # el agente dio por terminada la conversación: se dice su despedida y corta
+        return "despedida"
+    return None
+
+
 def _turno(token: str, habla: str, turno: int, silencios: int, ahora: datetime) -> str:
     crear_tablas()
     with Session(engine()) as s, s.begin():
@@ -428,19 +442,12 @@ def _turno(token: str, habla: str, turno: int, silencios: int, ahora: datetime) 
         _cerrar(token, "sin_respuesta", ahora)
         return _twiml_decir(AL_PORTAL)
     r = _procesar(tarea_id, habla, ahora)
-    if r and r.guardado:
-        _cerrar(token, "aceptada", ahora)
-        _en_segundo_plano(avisos.redactar_despues, tarea_id, ahora)  # el aviso nació con la plantilla, sin publicar
-        return _twiml_decir(r.respuesta)  # termina con la línea fija de la fecha, hablada
-    if r is None or r.error:  # falló: queda como pregunta para la administración y se le pide que siga por el link
-        _cerrar(token, "derivada", ahora)
-        return _twiml_decir(AL_PORTAL)
-    if r.motivo or r.resumen:  # escaló o le pasó algo a la administración: se dice lo que contestó el agente
-        _cerrar(token, "administracion", ahora)
-        return _twiml_decir(r.respuesta)
-    if r.cortar:  # el agente dio por terminada la conversación: se dice su despedida y corta
-        _cerrar(token, "despedida", ahora)
-        return _twiml_decir(r.respuesta)
+    fin = fin_del_turno(r)
+    if fin:
+        _cerrar(token, fin, ahora)
+        if fin == "aceptada":
+            _en_segundo_plano(avisos.redactar_despues, tarea_id, ahora)  # el aviso nació con la plantilla, sin publicar
+        return _twiml_decir(AL_PORTAL if fin == "derivada" else r.respuesta)
     if turno >= MAX_TURNOS:
         _cerrar(token, "sin_acuerdo", ahora)
         return _twiml_decir(AL_PORTAL)

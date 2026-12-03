@@ -83,7 +83,7 @@ def test_confirmar_una_fecha_valida_guarda_y_una_invalida_no(modelo):
     r, almacen = _atender(modelo, _ai("", ("confirmar_visita", {"inicio": "2026-12-10 10:00"})), _ai("¡Genial, gracias!"))
     # en el chat, lo evaluado: el modelo como siempre, sin los datos del teléfono
     assert modelo.opciones == {} and "<canal>" not in modelo.recibidos[0][1].content
-    assert "<horarios_libres>" not in modelo.recibidos[0][1].content
+    assert "<horarios_libres>" in modelo.recibidos[0][1].content  # en los dos canales
     assert almacen.hechos == [("guardar_fecha", LIBRE, False)]
     assert r.respuesta == "¡Genial, gracias!\n\nVisita confirmada: jueves 10/12 a las 10:00."
     r, almacen = _atender(modelo, _ai("", ("confirmar_visita", {"inicio": "2026-12-08 10:00"})), _ai("Ese día es feriado, ¿otro?"))
@@ -103,10 +103,10 @@ def test_escalar_por_rechazo_escala_de_inmediato(modelo):
     assert almacen.hechos == [("escalar", "proveedor_rechaza")] and r.motivo == "proveedor_rechaza"
 
 
-def test_mas_de_cinco_herramientas_deja_una_respuesta_fija_y_una_pregunta_pendiente(modelo):
+def test_mas_de_diez_herramientas_deja_una_respuesta_fija_y_una_pregunta_pendiente(modelo):
     ver = ("ver_horarios_libres", {})
-    r, almacen = _atender(modelo, _ai("", ver, ver), _ai("", ver, ver), _ai("", ver, ver))  # la tercera pasaría de 5
-    assert len(r.usadas) == 4 and almacen.hechos == []
+    r, almacen = _atender(modelo, *[_ai("", ver, ver) for _ in range(6)])  # la sexta pasaría de 10
+    assert len(r.usadas) == 10 and almacen.hechos == []
     assert (r.respuesta, r.error) == (coordinador.ESCALADA, True) and r.resumen
 
 
@@ -124,7 +124,8 @@ def test_por_telefono_la_respuesta_fija_ofrece_los_dos_primeros_dias_sin_horario
 
 def test_si_habla_de_confirmar_sin_haber_guardado_se_reemplaza_la_respuesta(modelo):
     r, almacen = _atender(modelo, _ai("¡Listo! Quedó CONFIRMADO el jueves a las 10."))
-    assert r.respuesta.startswith(coordinador.PEDIR_DIA_Y_HORA) and "Estos horarios están libres: viernes 04/12 a las 09:00" in r.respuesta
+    assert r.respuesta == ("¿Qué día y a qué hora podés venir? Estos horarios están libres: viernes 04/12 a las 09:00, "
+                           "viernes 04/12 a las 13:00, miércoles 09/12 a las 09:00.")  # como mucho tres
     assert almacen.hechos == [] and "CONFIRMADO" not in r.respuesta
     # Con una visita confirmada vigente, "sigue confirmada" es verdad: se deja pasar
     con_visita = replace(CONTEXTO, visita_confirmada=LIBRE)
@@ -237,7 +238,7 @@ def test_evaluar_con_el_agente_corre_dev_con_el_modelo_simulado_y_escribe_el_jso
     (archivo,) = tmp_path.iterdir()
     assert archivo.name.endswith("-mantenimiento-agente-dev-fake.json")
     salida = json.loads(archivo.read_text(encoding="utf-8"))
-    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.5.5")
+    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.6.3")
     assert salida["tipos"]["proveedor"]["etiqueta"]["n"] == 0  # el agente no clasifica: su etiqueta no se mide
     assert salida["tipos"]["proveedor"]["paso"]["n"] == 21 and salida["tipos"]["proveedor"]["errores_del_modelo"] == 0
 
@@ -335,15 +336,35 @@ def test_por_telefono_los_horarios_libres_van_por_dia_en_franjas(modelo):
     assert f"<horarios_libres>\n{FRANJAS}{VIERNES}\n{miercoles}\n" in datos
     assert "09:00" not in datos.split("<horarios_libres>")[1]
     h = Herramientas(telefono, AlmacenEnMemoria())
-    assert h.ver_horarios_libres(dia="2026-12-04") == FRANJAS + VIERNES
-    assert h.ver_horarios_libres(dia="2026-12-04", desde_hora="16:00") == (
+    assert h.ver_horarios_libres(desde="2026-12-04", hasta="2026-12-04") == FRANJAS + VIERNES
+    assert h.ver_horarios_libres(desde="2026-12-04", hasta="2026-12-04", desde_hora="16:00") == (
         FRANJAS + "viernes 4 de diciembre (2026-12-04): de las 4 a las 5 de la tarde")
 
 
-def test_en_el_chat_los_horarios_libres_siguen_siendo_una_lista(modelo):
-    h = Herramientas(OCUPADO, AlmacenEnMemoria())
-    lineas = h.ver_horarios_libres(dia="2026-12-04").splitlines()
-    assert lineas[0] == "viernes 04/12 a las 09:00 (2026-12-04 09:00)" and len(lineas) == 8 and FRANJAS not in lineas
+def test_en_el_chat_los_horarios_libres_tambien_van_por_dia_en_franjas(modelo):
+    _atender(modelo, _ai("¿Qué día podés?"), contexto=OCUPADO)
+    assert f"<horarios_libres>\n{FRANJAS}{VIERNES}\n" in modelo.recibidos[0][1].content
+    assert Herramientas(OCUPADO, AlmacenEnMemoria()).ver_horarios_libres(desde="2026-12-04", hasta="2026-12-04") == FRANJAS + VIERNES
+
+
+def test_ver_horarios_libres_de_un_rango_en_una_sola_llamada(modelo):
+    """La fecha límite es el viernes 18: del lunes 14 al martes 22, los días hasta el 18 tienen horarios y los posteriores
+    van juntos, con el motivo."""
+    h = Herramientas(CONTEXTO, AlmacenEnMemoria())
+    lineas = h.ver_horarios_libres(desde="2026-12-14", hasta="2026-12-22").splitlines()
+    assert lineas[0] == FRANJAS.strip() and [linea.split(" (")[0] for linea in lineas[1:6]] == [
+        "lunes 14 de diciembre", "martes 15 de diciembre", "miércoles 16 de diciembre", "jueves 17 de diciembre",
+        "viernes 18 de diciembre"]
+    assert lineas[6:] == ["Sin horarios libres (sábado 19 de diciembre (2026-12-19), domingo 20 de diciembre (2026-12-20), "
+                          "lunes 21 de diciembre (2026-12-21), martes 22 de diciembre (2026-12-22)): "
+                          "Es posterior a la fecha límite para la visita."]
+    # Sin rango, de mañana a la fecha límite, con los feriados; un rango al revés o muy largo, no
+    assert h.ver_horarios_libres().splitlines()[-2:] == [
+        "viernes 18 de diciembre (2026-12-18): de las 9 de la mañana a las 5 de la tarde",
+        "Sin horarios libres (lunes 7 de diciembre (2026-12-07), martes 8 de diciembre (2026-12-08)): Ese día es feriado."]
+    assert h.ver_horarios_libres(desde="2026-12-10", hasta="2026-12-09").startswith("`desde` tiene que ser")
+    assert h.ver_horarios_libres(desde="2026-12-04", hasta="2027-01-04") == "Pedí como mucho 31 días por vez."
+    assert h.ver_horarios_libres(desde="el lunes") == "Formato inválido: usá AAAA-MM-DD."
 
 
 def test_una_respuesta_cortada_por_el_tope_de_tokens_no_se_publica(modelo):

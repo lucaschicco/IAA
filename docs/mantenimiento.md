@@ -169,13 +169,14 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
   - la fecha límite frena al asistente, no a la administración. La administración puede cargar o aprobar una fecha
     posterior; los demás motivos (pasado, feriado, fuera del horario de visitas, choca con otra visita) valen igual. El
     asistente no ofrece horarios fuera del plazo, pero confirma una fecha posterior si la propuso la administración en
-    el chat: lo controla el código en la herramienta, que exige un mensaje de la administración posterior a la última
-    pregunta derivada o al último escalado (por ejemplo, al devolverle la conversación al asistente) que nombre ese día (su número o su día de la semana) o diga "la semana que viene" ("la próxima
+    el chat: lo controla el código en la herramienta, que exige un mensaje de la administración en la conversación de
+    la tarea (cualquiera; desde el 03/12, un paso posterior a la administración ya no lo anula) que nombre ese día (su
+    número o su día de la semana) o diga "la semana que viene" ("la próxima
     semana", "la semana siguiente"…): eso nombra los días de lunes a domingo de la semana calendario siguiente a la
-    fecha de ese mensaje. Con el interruptor de aprobar fechas, queda propuesta como cualquier otra. `ver_horarios_libres`
-    de un día así devuelve sus horarios libres; de un día posterior a la fecha límite que la administración no habilitó,
-    dice que es posterior a la fecha límite (lo mismo con un día pasado, feriado o posterior al vencimiento siguiente),
-    así el agente explica el motivo real. El skill (0.5.3) le pide que nunca rechace por su cuenta una fecha que propone
+    fecha de ese mensaje. Con el interruptor de aprobar fechas, queda propuesta como cualquier otra.
+    `ver_horarios_libres` recibe un rango de fechas (`desde` y `hasta`) y aplica la regla a cada día: los habilitados
+    traen sus horarios libres; los posteriores a la fecha límite que la administración no habilitó van juntos, con el
+    motivo (lo mismo un día pasado, feriado o posterior al vencimiento siguiente), así el agente explica el motivo real. El skill (0.5.3) le pide que nunca rechace por su cuenta una fecha que propone
     el proveedor: la verifica con la herramienta, porque la fecha límite de los datos no dice lo que habilitó la
     administración;
   - el vencimiento siguiente del plan (el vencimiento más la frecuencia) frena a los dos: una fecha posterior es de la
@@ -231,7 +232,8 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
   `registrar_cancelacion`, `pasar_a_administracion`, `escalar`, `marcar_fuera_de_tema`, `registrar_duracion` y, solo por
   teléfono, `cortar_llamada`. Las fechas las valida el código
   con `agenda.py`, y los estados los cambian las herramientas en la transacción del mensaje.
-  - Hasta 5 llamadas a herramientas por mensaje; si se pasa, respuesta fija y pregunta para la administración.
+  - Hasta 10 llamadas a herramientas por mensaje, un freno contra bucles; si se pasa, respuesta fija y pregunta para la
+    administración.
   - Tres mensajes seguidos fuera de tema escalan con `fuera_de_tema`; uno que no lo es vuelve la cuenta a cero.
   - Escalar no saca la visita: con una visita confirmada, `fuera_de_tema` y `agresivo` no cambian el estado. Quedan como
     pregunta para la administración, como `pasar_a_administracion`, y la visita sigue en pie, en el calendario y con sus
@@ -304,7 +306,7 @@ revisión diaria lo encuentra sin aprobar cuando le toca publicarse, no sale y l
 `aviso_sin_aprobar`: también si la visita se confirmó con menos anticipación, en la próxima revisión. Los avisos de
 reprogramación y de cancelación no esperan aprobación: los vecinos ya tienen una fecha que dejó de valer.
 
-Si el modelo falla, el tope está excedido o el agente usa más de 5 herramientas, el proveedor lee "Gracias, la
+Si el modelo falla, el tope está excedido o el agente usa más de 10 herramientas, el proveedor lee "Gracias, la
 administración te responde por acá" y el mensaje queda como pregunta para la administración, sin escalar.
 
 Red de seguridad: la confirmación dice la fecha exacta, armada por el código. Si el agente entendió mal, el proveedor lo
@@ -406,16 +408,20 @@ mostrarla.
     la tarde desde la 1") y la pregunta por la hora. Las horas, como se dicen, sin ":00". Las herramientas validan la hora
     exacta que elige el proveedor, como siempre. La línea fija de la fecha guardada va hablada ("Visita confirmada: el
     viernes 4 de diciembre a las 2 de la tarde.").
-  - Por teléfono, `<horarios_libres>` y `ver_horarios_libres` traen todos los horarios libres hasta la fecha límite (con
-    los filtros, en la herramienta), agrupados por día en franjas de inicio, como se dicen: "viernes 4 de diciembre
-    (2026-12-04): de las 9 a las 11 de la mañana, y de la 1 a las 5 de la tarde". La fecha va también en el formato de
-    `confirmar_visita`. En el chat, `ver_horarios_libres` sigue devolviendo hasta 8 horarios repartidos (`ofrecer`).
+  - En los dos canales (desde el skill 0.6.0; antes, solo por teléfono), `<horarios_libres>` trae todos los horarios
+    libres hasta la fecha límite y `ver_horarios_libres` los de un rango de fechas, con filtros de hora, agrupados por
+    día en franjas de inicio, como se dicen: "viernes 4 de diciembre (2026-12-04): de las 9 a las 11 de la mañana, y de
+    la 1 a las 5 de la tarde". La fecha va también en el formato de `confirmar_visita`. Con los datos, el agente casi
+    nunca necesita la herramienta; con el rango, "la semana que viene" es una sola llamada y no una por día (en test,
+    p40 pasaba el límite de herramientas). En el chat, el skill le pide ofrecer pocas opciones (dos o tres días o
+    franjas), nunca la lista entera.
     La respuesta fija que pide día y hora (si el agente afirma algo confirmado sin haberlo guardado, o responde vacío)
     tampoco lee horarios por teléfono: "¿Qué día podés venir? Tengo el viernes 4 o el miércoles 9.", con los dos primeros
-    días con horarios libres. En el chat sigue siendo la pregunta con hasta 8 horarios.
+    días con horarios libres. En el chat es la pregunta con hasta 3 horarios (hasta la 0.6.0, 8).
   - Para que no haya silencios largos, solo por teléfono: el modelo responde sin pensamiento (`thinking` apagado; en
     Haiku 5.5, `effort: low` casi no lo bajaba) y los datos traen los horarios libres (`<horarios_libres>`, por día y en
-    franjas), así no hace falta pedirlos en cada turno. Las herramientas validan igual, y el chat, que es lo evaluado, no cambia. Medido con Haiku, tres
+    franjas), así no hace falta pedirlos en cada turno. Las herramientas validan igual. Lo del pensamiento es solo del
+    teléfono; los horarios en los datos, desde la 0.6.0, también del chat. Medido con Haiku, tres
     mensajes típicos tres veces cada uno, sin MLflow: el turno del agente pasó de 2,6 s de mediana y 4,8 de máximo a 1,8
     y 2,8; con eso la mayoría de los turnos termina dentro del primer pedido de Twilio, sin "Dame un segundo".
   - La respuesta tampoco espera el SMS ni el texto del aviso a los vecinos: van en segundo plano. Al confirmar una visita
@@ -558,6 +564,26 @@ que deja de verse en el calendario y en las próximas visitas.
   - el plan se fija antes de correr con modelo: `docs/evaluaciones/2026-12-01-plan-mantenimiento.md`;
   - test se corre una sola vez, con la versión final, como en `docs/evaluaciones/2026-11-21-plan-agente.md`;
   - los resultados van en otro archivo con fecha y se tienen que poder reproducir desde el repo.
+- **Guiones de conversación (set de regresión, no de test):** `datos/mantenimiento/conversaciones.json` tiene
+  conversaciones completas, como las que se prueban a mano: canal, contexto fijo, los mensajes del proveedor y de la
+  administración en orden y lo esperado al final (estado, fecha, escalado y motivo, pregunta pendiente, llamada
+  cortada).
+  - `make evaluar-mantenimiento CONVERSACIONES=1` (`consorcio evaluar-mantenimiento --conversaciones`, en
+    `mantenimiento/guiones.py`) pasa cada mensaje por el mismo camino que la web (`procesar_mensaje`, con el canal, y
+    `responder`), con el agente real y sin Twilio, sobre la base de tests: arma cada guion en Palmeras de la demo,
+    borrando antes sus tareas.
+  - Además de lo esperado al final, controla cada respuesta: que no falle, que si dice que la administración le responde
+    haya quedado la pregunta o el escalado, que por teléfono no nombre más de dos días (sin contar la fecha límite
+    nombrada como límite), que no afirme algo confirmado sin haberlo guardado, que la llamada no se corte antes de que
+    el proveedor termine y, después de una negativa marcada en el guion, que no vuelva a ofrecer días dentro del plazo.
+  - Con `--repeticiones N` (`REPETICIONES=N`) corre cada guion N veces y da cuántas pasa cada uno ("2 de 3"): el
+    modelo no responde siempre igual, y una sola corrida puede engañar.
+  - Deja `docs/evaluaciones/<fecha>-mantenimiento-conversaciones-skill-<versión>[-xN].json` y agrega la corrida al
+    resumen del día, `<fecha>-mantenimiento-conversaciones.md`: cuántas pasa cada guion, en qué control falló, costo y
+    tiempo.
+  - No reemplaza a `casos.csv` ni a su test: los guiones salen de pruebas reales y se miran todas las veces que haga
+    falta, después de cada cambio del agente. Sirven para ver que no se rompió lo que ya andaba, no para medir cuánto
+    generaliza.
 
 ## 12. Integración con el resto
 

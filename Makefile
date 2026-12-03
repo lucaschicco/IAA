@@ -42,8 +42,8 @@ evaluar-consultas:  ## make evaluar-consultas [PARTICION=dev|test|todas] [CON_MO
 evaluar-agente:  ## make evaluar-agente [PARTICION=dev] [ROUTER=ambos|modelo|palabras] [DETALLE=1] [PAUSA=segundos]; test pide TEST_FINAL=1
 	$(RUN) consorcio evaluar-agente datos/evaluacion/mensajes_agente.csv --particion $(or $(PARTICION),dev) --router $(or $(ROUTER),ambos) $(if $(TEST_FINAL),--test-final) $(if $(DETALLE),,--sin-detalle) $(if $(PAUSA),--pausa $(PAUSA))
 
-evaluar-mantenimiento:  ## make evaluar-mantenimiento [METODO=baseline|agente] [PARTICION=dev]; test pide CONFIRMAR_TEST=1
-	$(RUN) consorcio evaluar-mantenimiento --metodo $(or $(METODO),baseline) --particion $(or $(PARTICION),dev) $(if $(CONFIRMAR_TEST),--confirmar-test)
+evaluar-mantenimiento:  ## make evaluar-mantenimiento [METODO=baseline|agente] [PARTICION=dev]; test pide CONFIRMAR_TEST=1; CONVERSACIONES=1 [REPETICIONES=N]: los guiones, sobre la base de tests
+	$(if $(CONVERSACIONES),$(COMPOSE) exec -e POSTGRES_URL=$(TEST_POSTGRES_URL) app consorcio evaluar-mantenimiento --conversaciones $(if $(REPETICIONES),--repeticiones $(REPETICIONES)),$(RUN) consorcio evaluar-mantenimiento --metodo $(or $(METODO),baseline) --particion $(or $(PARTICION),dev) $(if $(CONFIRMAR_TEST),--confirmar-test))
 
 diagnosticar-agente:  ## make diagnosticar-agente [ARCHIVO=docs/evaluaciones/...json] [ROUTER=modelo|palabras] [COMPARAR=corrida-anterior.json]
 	$(RUN) consorcio diagnosticar-agente $(ARCHIVO) --router $(or $(ROUTER),modelo) $(if $(COMPARAR),--comparar $(COMPARAR))
