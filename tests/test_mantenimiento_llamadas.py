@@ -314,10 +314,10 @@ def test_si_acepta_por_voz_el_agente_guarda_la_fecha_y_la_dice_hablada(twilio, m
     assert _estado(tarea)[0] == estado and _uno("SELECT estado FROM llamadas_proveedor") == "aceptada" and twilio.sms == []
     # el agente supo que era por teléfono y vio el horario que se ofreció
     assert "<canal>" in modelo.recibidos[0][1].content and "se ofreció" in modelo.recibidos[0][2].content
-    # por teléfono, sin pensamiento y con los próximos horarios en los datos (como se dicen y en el formato de la herramienta)
+    # por teléfono, sin pensamiento y con los horarios libres en los datos, por día y en franjas, como se dicen
     assert modelo.opciones == coordinador.PENSAMIENTO_POR_TELEFONO
-    assert re.search(r"<horarios_libres>\nel \w+ \d{1,2} de \w+ a las? [^\n]+ \(\d{4}-\d\d-\d\d \d\d:\d\d\)\n",
-                     modelo.recibidos[0][1].content)
+    assert re.search(r"<horarios_libres>\nLas horas en que se puede empezar[^\n]+\n\w+ \d{1,2} de \w+ \(\d{4}-\d\d-\d\d\): "
+                     r"(?:de|a) las? \d", modelo.recibidos[0][1].content)
     # cada turno queda en la conversación, marcado por teléfono, y la administración lo ve en el detalle
     dicho, contestado = _chat(tarea)[-2:]
     assert (dicho["clase"], dicho["texto"], dicho["telefono"]) == ("proveedor", "Sí, me sirve", True)
@@ -391,6 +391,44 @@ def test_si_queda_para_la_administracion_se_dice_la_respuesta_del_agente(twilio,
                 t=tarea) == dicho
     # no dice que se le pidió coordinar por el portal: no se le dijo
     assert _eventos_llamada(tarea)[-2:] == ["La llamada quedó para la administración", llamadas.SMS_ENVIADO]
+
+
+
+def test_si_pide_que_no_lo_llamen_mas_escala_y_la_llamada_corta_con_la_respuesta_del_agente(twilio, modelo):
+    """El modelo está guionado: lo que se prueba es que el skill le llega por teléfono con la instrucción, y que al
+    escalar la tarea queda escalada y la llamada corta diciendo la despedida del agente."""
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    despedida = "Entendido, la administración te responde por el link que te compartió. ¡Gracias!"
+    modelo.respuestas = [_ai("", ("escalar", {"motivo": "proveedor_rechaza"})), _ai(despedida)]
+    twiml = _decir(token, "No me llame más a este teléfono, por favor").text
+    assert "no lo llamen o no lo contacten más" in modelo.recibidos[0][0].content
+    assert despedida in twiml and "<Hangup" in twiml and llamadas.AL_PORTAL not in twiml
+    assert _uno("SELECT estado || ':' || motivo_escalado FROM tareas WHERE id = :t", t=tarea) == "escalada:proveedor_rechaza"
+
+
+
+def test_si_promete_a_la_administracion_sin_la_herramienta_queda_la_pregunta_y_la_llamada_corta(twilio, modelo):
+    """El caso de la demo: el agente dijo que la administración le respondía sin usar `pasar_a_administracion`."""
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    dicho = "Esa fecha la tiene que aprobar la administración, que te responde por el link."
+    modelo.respuestas = [_ai(dicho)]
+    twiml = _decir(token, "Recién me desocupo a partir del 11").text
+    assert dicho in twiml and "<Hangup" in twiml
+    assert _uno("SELECT tipo FROM tareas_eventos WHERE tarea_id = :t AND tipo IN ('respuesta_proveedor', 'pregunta_derivada') "
+                "ORDER BY id DESC LIMIT 1", t=tarea) == "pregunta_derivada"
+    assert _eventos_llamada(tarea)[-2:] == ["La llamada quedó para la administración", llamadas.SMS_ENVIADO]
+
+
+def test_si_el_proveedor_se_despide_el_agente_corta_la_llamada(twilio, modelo):
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    modelo.respuestas = [_ai("", ("cortar_llamada", {})), _ai("Dale, gracias. ¡Que andes bien!")]
+    twiml = _decir(token, "Bueno, listo, chau").text
+    assert "Dale, gracias. ¡Que andes bien!" in twiml and "<Hangup" in twiml and llamadas.AL_PORTAL not in twiml
+    assert _eventos_llamada(tarea)[-2:] == [llamadas.SIN_CONFIRMAR["despedida"], llamadas.SMS_ENVIADO]
+    assert _estado(tarea)[0] == "esperando_proveedor"
 
 
 @pytest.mark.parametrize("falla", ["modelo", "proceso"])

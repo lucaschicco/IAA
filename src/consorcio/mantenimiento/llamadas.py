@@ -6,6 +6,8 @@ y se escucha otra vez, hasta que:
 - se guardó una fecha: se dice la respuesta, con la fecha hablada, y corta;
 - escaló o quedó una pregunta para la administración: se dice la respuesta del agente (la que queda en el chat; si vino
   vacía, la fija `coordinador.ESCALADA_POR_TELEFONO`) y corta;
+- el agente dio por terminada la conversación (`cortar_llamada`: el proveedor se despidió y no queda nada pendiente): se
+  dice su respuesta y corta;
 - calló dos veces seguidas, se llegó a `MAX_TURNOS` o el agente falló o no respondió a tiempo: se le pide que siga por el
   link (`AL_PORTAL`).
 Lo que dijo el proveedor (marcado "por teléfono") y lo que le contestó el agente quedan en la conversación de la tarea. Si
@@ -98,12 +100,14 @@ OFRECIDO = "Llamada: se ofreció el {fecha}"
 PEDIDO_ENVIADO = "Pedido enviado por SMS"
 SMS_ENVIADO = "Se le mandó un SMS con el link al chat de este pedido"
 POR_EL_PORTAL = "se le pidió que coordine por el portal"
-# Lo que queda en la conversación cuando no se acuerda una fecha: los cuatro primeros, por cómo terminó la conversación por
-# voz ("administracion": se dijo la respuesta del agente; "derivada": falló y se le dijo `AL_PORTAL`); el resto, por el
-# statusCallback (no hubo con quién hablar, o cortó)
+# Lo que queda en la conversación cuando no se acuerda una fecha: los cinco primeros, por cómo terminó la conversación por
+# voz ("administracion": se dijo la respuesta del agente; "derivada": falló y se le dijo `AL_PORTAL`; "despedida": el
+# agente cortó con `cortar_llamada`, y en las novedades cuenta como sin acuerdo); el resto, por el statusCallback (no hubo
+# con quién hablar, o cortó)
 SIN_CONFIRMAR = {"administracion": "La llamada quedó para la administración",
                  "derivada": f"La llamada quedó para la administración: {POR_EL_PORTAL}",
                  "sin_acuerdo": f"Sin acuerdo después de {MAX_TURNOS} respuestas por teléfono: {POR_EL_PORTAL}",
+                 "despedida": "Se despidió sin acordar una fecha",
                  "sin_respuesta": f"No respondió: {POR_EL_PORTAL}", "no-answer": "No atendió", "busy": "Estuvo ocupado",
                  "completed": "Cortó sin acordar una fecha", "failed": "La llamada no se pudo hacer",
                  "canceled": "La llamada no se pudo hacer"}
@@ -328,7 +332,8 @@ def _sin_confirmar(s: Session, llamada: LlamadaProveedor, motivo: str, ahora: da
     link = _link(s, tarea)
     _evento(s, tarea, "llamada", "sistema", SIN_CONFIRMAR[motivo], ahora,
             final={"llamada_id": llamada.id,
-                   "resultado": motivo if motivo in ("administracion", "derivada", "sin_acuerdo") else llamada.estado})
+                   "resultado": "sin_acuerdo" if motivo == "despedida"
+                   else motivo if motivo in ("administracion", "derivada", "sin_acuerdo") else llamada.estado})
     return tarea.id, proveedor.telefono, SMS.format(edificio=edificio, trabajo=_trabajo(plan), link=link)
 
 
@@ -432,6 +437,9 @@ def _turno(token: str, habla: str, turno: int, silencios: int, ahora: datetime) 
         return _twiml_decir(AL_PORTAL)
     if r.motivo or r.resumen:  # escaló o le pasó algo a la administración: se dice lo que contestó el agente
         _cerrar(token, "administracion", ahora)
+        return _twiml_decir(r.respuesta)
+    if r.cortar:  # el agente dio por terminada la conversación: se dice su despedida y corta
+        _cerrar(token, "despedida", ahora)
         return _twiml_decir(r.respuesta)
     if turno >= MAX_TURNOS:
         _cerrar(token, "sin_acuerdo", ahora)

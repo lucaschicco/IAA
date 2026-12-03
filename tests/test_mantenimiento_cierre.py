@@ -1,11 +1,8 @@
 """Cierre de la visita, comprobante, cumplimiento del proveedor y vista del consejo. Datos de `sembrar-demo`: la tarea es la
-del ascensor de Las Palmeras. El modelo se reemplaza por uno que devuelve lo que se le pide, y el
-bucket por uno en memoria."""
+del ascensor de Las Palmeras. El bucket se reemplaza por uno en memoria."""
 from __future__ import annotations
 
 import hashlib
-import html
-import re
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -22,10 +19,8 @@ from consorcio.mantenimiento import (
     cierre,
     consulta_tareas,
     conversacion,
-    coordinador,
     integracion,
 )
-from consorcio.mantenimiento.interpretacion import InterpretacionCierre
 from consorcio.mantenimiento.tareas import ZONA, sumar_meses
 
 ADMIN, PABLO, CONSEJO = "demo-admin-palmeras", "demo-prop-palmeras", "demo-consejo"
@@ -66,18 +61,6 @@ def bucket(monkeypatch) -> BucketFalso:
     return falso
 
 
-def _modelo(monkeypatch, resultado: str | None, observacion: str = "") -> None:
-    """El modelo propone `resultado`; None: falla."""
-    monkeypatch.setattr(config, "mantenimiento_llm_provider", "anthropic")
-
-    def interpretar(texto, contador=None):
-        if resultado is None:
-            raise RuntimeError("modelo caído")
-        return InterpretacionCierre(resultado=resultado, observacion=observacion)
-
-    monkeypatch.setattr(coordinador, "interpretar_cierre", interpretar)
-
-
 def _sql(sql: str, **parametros):
     with postgres.engine().begin() as con:
         return con.execute(text(sql), parametros)
@@ -110,23 +93,11 @@ def _tarea(consorcio: str = PALMERAS) -> int:
     return tarea
 
 
-def _paso1(cliente, tarea: int, texto: str = "Vino y quedó todo bien", archivo: bytes | None = None):
+def _cerrar(cliente, tarea: int, resultado: str, archivo: bytes | None = None, observacion: str = ""):
+    """El formulario de "Cómo salió la visita", como en el navegador."""
     archivos = {"comprobante": ("comprobante.pdf", archivo, "application/pdf")} if archivo is not None else None
-    return cliente.post(f"/mantenimiento/tareas/{tarea}/cierre", data={"csrf": cliente.csrf, "texto": texto}, files=archivos)
-
-
-def _campos(pagina: str) -> dict[str, str]:
-    """Los campos del segundo paso: los ocultos y la observación."""
-    return {nombre: html.unescape(valor)
-            for nombre, valor in re.findall(r'<input type="(?:hidden|text)" name="(\w+)" value="([^"]*)"', pagina)}
-
-
-def _cerrar(cliente, tarea: int, resultado: str | None = None, archivo: bytes | None = None, texto: str = "Vino y quedó todo bien"):
-    """Los dos pasos, como en el navegador. Sin `resultado`, confirma lo que propuso el modelo."""
-    pagina = _paso1(cliente, tarea, texto, archivo).text
-    campos = _campos(pagina)
-    campos["resultado"] = resultado or campos["propuesto_resultado"]
-    return cliente.post(f"/mantenimiento/tareas/{tarea}/cierre/confirmar", data=campos, follow_redirects=False)
+    return cliente.post(f"/mantenimiento/tareas/{tarea}/cierre", files=archivos, follow_redirects=False,
+                        data={"csrf": cliente.csrf, "resultado": resultado, "observacion": observacion})
 
 
 def _tarea_fila(tarea: int):
@@ -149,15 +120,11 @@ def _ultimo_mensaje(tarea: int) -> str:
     ("parcial", "escalada", "parcial", None),
     ("requiere_seguimiento", "escalada", "requiere_seguimiento", None),
 ])
-def test_cada_resultado_del_cierre_cambia_la_tarea(monkeypatch, resultado, estado, motivo, mensaje):
+def test_cada_resultado_del_cierre_cambia_la_tarea(resultado, estado, motivo, mensaje):
     tarea = _tarea()
-    _modelo(monkeypatch, resultado, "una observación")
     admin = cliente_como(ADMIN, PALMERAS)
-    pagina = _paso1(admin, tarea).text
-    assert f"Entendimos: <strong>{cierre.RESULTADOS[resultado]}</strong> · una observación" in pagina
-    assert _tarea_fila(tarea)[0] == "confirmada"  # el primer paso no toca la tarea
     previo = _ultimo_mensaje(tarea)
-    assert _cerrar(admin, tarea).status_code == 303
+    assert _cerrar(admin, tarea, resultado, observacion="una observación").status_code == 303
     fila = _tarea_fila(tarea)
     assert (fila.estado, fila.motivo_escalado) == (estado, motivo)
     assert _ultimo_mensaje(tarea) == (mensaje or previo)  # al proveedor, solo con realizada y no_vino
@@ -165,59 +132,45 @@ def test_cada_resultado_del_cierre_cambia_la_tarea(monkeypatch, resultado, estad
         assert fila.fecha_confirmada is None
         assert _uno("SELECT motivo FROM tareas_eventos WHERE tarea_id = :t AND estado_destino = 'esperando_proveedor' "
                     "ORDER BY id DESC LIMIT 1", t=tarea) == "no_vino"
-    final = _uno("SELECT final FROM tareas_eventos WHERE tarea_id = :t AND tipo = 'reporte_visita'", t=tarea)
-    assert final == {"resultado": resultado, "observacion": "una observación"}
+    texto, propuesto, final = _sql("SELECT texto, propuesto, final FROM tareas_eventos WHERE tarea_id = :t "
+                                   "AND tipo = 'reporte_visita'", t=tarea).one()
+    assert (texto, propuesto, final) == (None, None, {"resultado": resultado, "observacion": "una observación"})
 
 
-def test_vale_el_resultado_que_corrige_la_administracion(monkeypatch):
+def test_el_cierre_es_un_solo_formulario_con_resultado_y_observacion():
+    pagina = cliente_como(ADMIN, PALMERAS).get(f"/mantenimiento/tareas/{_tarea()}").text
+    seccion = pagina.split('id="cierre"')[1].split("</section>")[0]
+    assert seccion.count("<form") == 1 and 'action="/mantenimiento/tareas/' in seccion and "/cierre/confirmar" not in seccion
+    for rotulo in cierre.RESULTADOS.values():
+        assert f">{rotulo}</option>" in seccion
+    assert 'name="observacion"' in seccion and "La verá el consejo." in seccion and "Qué pasó en la visita" not in seccion
+
+
+def test_la_observacion_la_ve_el_consejo():
     tarea = _tarea()
-    _modelo(monkeypatch, "realizada", "cambió el cable")
-    _cerrar(cliente_como(ADMIN, PALMERAS), tarea, "requiere_seguimiento")
-    assert _tarea_fila(tarea)[:2] == ("escalada", "requiere_seguimiento")
-    propuesto, final = _sql("SELECT propuesto, final FROM tareas_eventos WHERE tipo = 'reporte_visita'").one()
-    assert (propuesto["resultado"], final["resultado"]) == ("realizada", "requiere_seguimiento")
-    assert "Requiere seguimiento" in cliente_como(ADMIN, PALMERAS).get(f"/mantenimiento/tareas/{tarea}").text
+    assert _cerrar(cliente_como(ADMIN, PALMERAS), tarea, "realizada", observacion="Una unidad no abrió.").status_code == 303
+    assert "Una unidad no abrió." in cliente_como(CONSEJO, PALMERAS).get("/mantenimiento/consejo").text
 
 
-def test_la_administracion_edita_la_observacion_que_vera_el_consejo(monkeypatch):
+def test_sin_resultado_no_se_guarda_y_queda_lo_escrito():
     tarea = _tarea()
-    _modelo(monkeypatch, "realizada", "el del 4B no abrió")
-    admin = cliente_como(ADMIN, PALMERAS)
-    pagina = _paso1(admin, tarea).text
-    assert 'name="observacion" value="el del 4B no abrió"' in pagina and "La verá el consejo." in pagina
-    campos = {**_campos(pagina), "resultado": "realizada", "observacion": "Una unidad no abrió."}
-    assert admin.post(f"/mantenimiento/tareas/{tarea}/cierre/confirmar", data=campos, follow_redirects=False).status_code == 303
-    propuesto, final = _sql("SELECT propuesto, final FROM tareas_eventos WHERE tipo = 'reporte_visita'").one()
-    assert (propuesto["observacion"], final["observacion"]) == ("el del 4B no abrió", "Una unidad no abrió.")
-    pagina_consejo = cliente_como(CONSEJO, PALMERAS).get("/mantenimiento/consejo").text
-    assert "Una unidad no abrió." in pagina_consejo and "4B" not in pagina_consejo
-
-
-def test_con_el_modelo_caido_elige_la_administracion(monkeypatch):
-    tarea = _tarea()
-    _modelo(monkeypatch, None)
-    admin = cliente_como(ADMIN, PALMERAS)
-    pagina = _paso1(admin, tarea).text
-    assert "no pudimos interpretarlo" in pagina and " selected" not in pagina
-    campos = {**_campos(pagina), "resultado": ""}
-    rechazo = admin.post(f"/mantenimiento/tareas/{tarea}/cierre/confirmar", data=campos)
+    rechazo = _cerrar(cliente_como(ADMIN, PALMERAS), tarea, "", observacion="Vino tarde")
     assert rechazo.status_code == 422 and "Elegí cómo salió la visita." in rechazo.text
-    admin.post(f"/mantenimiento/tareas/{tarea}/cierre/confirmar", data={**campos, "resultado": "realizada"})
-    assert _tarea_fila(tarea)[0] == "realizada"
-    assert _uno("SELECT propuesto FROM tareas_eventos WHERE tipo = 'reporte_visita'") is None
+    assert 'name="observacion" value="Vino tarde"' in rechazo.text
+    assert _tarea_fila(tarea)[0] == "confirmada" and _uno("SELECT count(*) FROM tareas_eventos WHERE tipo = 'reporte_visita'") == 0
 
 
 def test_realizada_avanza_el_vencimiento_y_no_pisa_uno_editado():
     tarea, otra = _tarea(), _tarea(ROBLES)
     vencimiento = _uno("SELECT vencimiento FROM tareas WHERE id = :t", t=tarea)
-    cierre.confirmar(_admin(), tarea, "listo", "realizada", None, "", AHORA)
+    cierre.confirmar(_admin(), tarea, "realizada", "", None, AHORA)
     assert _uno("SELECT proximo_vencimiento FROM planes_mantenimiento p JOIN tareas t ON t.plan_id = p.id WHERE t.id = :t",
                 t=tarea) == sumar_meses(vencimiento, 1)
     editado = date(2031, 1, 15)  # la administración lo editó con la tarea abierta
     _sql("UPDATE planes_mantenimiento SET proximo_vencimiento = :v WHERE id = (SELECT plan_id FROM tareas WHERE id = :t)",
          v=editado, t=otra)
     _sql("UPDATE tareas SET estado = 'escalada', motivo_escalado = 'sin_reporte', sin_reporte = true WHERE id = :t", t=otra)
-    cierre.confirmar(_admin(ROBLES), otra, "listo", "realizada", None, "", AHORA)  # se cierra también desde sin_reporte
+    cierre.confirmar(_admin(ROBLES), otra, "realizada", "", None, AHORA)  # se cierra también desde sin_reporte
     assert _uno("SELECT proximo_vencimiento FROM planes_mantenimiento p JOIN tareas t ON t.plan_id = p.id WHERE t.id = :t",
                 t=otra) == editado
     assert _sql("SELECT estado, sin_reporte FROM tareas WHERE id = :t", t=otra).one() == ("realizada", False)
@@ -225,7 +178,7 @@ def test_realizada_avanza_el_vencimiento_y_no_pisa_uno_editado():
 
 def test_cerrar_como_realizada_desde_una_escalada():
     tarea = _tarea()
-    cierre.confirmar(_admin(), tarea, "faltó un repuesto", "parcial", None, "", AHORA)
+    cierre.confirmar(_admin(), tarea, "parcial", "", None, AHORA)
     admin = cliente_como(ADMIN, PALMERAS)
     assert "Cerrar como realizada" in admin.get(f"/mantenimiento/tareas/{tarea}").text
     assert admin.post(f"/mantenimiento/tareas/{tarea}/cerrar", data={"csrf": admin.csrf}, follow_redirects=False).status_code == 303
@@ -253,7 +206,7 @@ def test_el_comprobante_se_guarda_con_su_clave(bucket):
 ])
 def test_se_rechaza_un_tipo_o_un_tamano_no_permitido(bucket, archivo, mensaje):
     tarea = _tarea()
-    respuesta = _paso1(cliente_como(ADMIN, PALMERAS), tarea, archivo=archivo)
+    respuesta = _cerrar(cliente_como(ADMIN, PALMERAS), tarea, "realizada", archivo)
     assert respuesta.status_code == 422 and mensaje in respuesta.text
     assert bucket.objetos == {} and _tarea_fila(tarea)[0] == "confirmada"
 
@@ -268,7 +221,7 @@ def test_sin_bucket_se_cierra_igual_y_queda_sin_comprobante():
 
 def test_el_comprobante_se_adjunta_despues_a_una_realizada(bucket):
     tarea = _tarea()
-    cierre.confirmar(_admin(), tarea, "listo", "realizada", None, "", AHORA)
+    cierre.confirmar(_admin(), tarea, "realizada", "", None, AHORA)
     admin = cliente_como(ADMIN, PALMERAS)
     r = admin.post(f"/mantenimiento/tareas/{tarea}/comprobante", data={"csrf": admin.csrf},
                    files={"comprobante": ("foto.png", b"\x89PNG\r\n\x1a\nimagen", "image/png")}, follow_redirects=False)
@@ -295,9 +248,9 @@ def test_el_historial_del_proveedor_cuenta_realizadas_cancelaciones_y_no_se_pres
     with Session(postgres.engine()) as s, s.begin():  # el proveedor cancela la visita confirmada
         conversacion.AlmacenBase(s, s.get(postgres.Tarea, tarea), AHORA).cancelar()
     _confirmar(tarea)
-    cierre.confirmar(_admin(), tarea, "no vino nadie", "no_vino", None, "", AHORA)
+    cierre.confirmar(_admin(), tarea, "no_vino", "", None, AHORA)
     inicio = _confirmar(tarea)
-    cierre.confirmar(_admin(), tarea, "listo", "realizada", None, "", AHORA)
+    cierre.confirmar(_admin(), tarea, "realizada", "", None, AHORA)
     proveedor = _uno("SELECT proveedor_id FROM tareas WHERE id = :t", t=tarea)
     assert consulta_tareas.cumplimiento(_admin())[proveedor] == {"realizadas": 1, "cancelaciones": 1, "no_vino": 1,
                                                                  "ultimo": inicio}

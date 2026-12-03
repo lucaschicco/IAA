@@ -25,7 +25,7 @@ from consorcio.llm import Contador
 from consorcio.mantenimiento import avisos, coordinador, evaluar
 from consorcio.mantenimiento.agenda import horarios_libres
 from consorcio.mantenimiento.coordinador import ContextoCoordinador, Trabajo, atender
-from consorcio.mantenimiento.herramientas import AlmacenEnMemoria
+from consorcio.mantenimiento.herramientas import FRANJAS, AlmacenEnMemoria, Herramientas
 from consorcio.mantenimiento.interpretacion import Contexto, InterpretacionCierre
 from consorcio.mantenimiento.revision_diaria import revisar_consorcio
 from consorcio.mantenimiento.tareas import ZONA
@@ -114,6 +114,12 @@ def test_con_el_modelo_caido_respuesta_fija_y_pregunta_pendiente(modelo):
     modelo.falla = TimeoutError()
     r, almacen = _atender(modelo)
     assert (r.respuesta, r.error, r.motivo) == (coordinador.ESCALADA, True, None) and r.resumen and almacen.hechos == []
+
+
+def test_por_telefono_la_respuesta_fija_ofrece_los_dos_primeros_dias_sin_horarios(modelo):
+    """El lunes 7 y el martes 8 son feriados: los dos primeros días con horarios libres son el viernes 4 y el miércoles 9."""
+    r, _ = _atender(modelo, _ai("¡Listo! Quedó confirmado el jueves a las 10."), contexto=replace(CONTEXTO, canal="telefono"))
+    assert r.respuesta == "¿Qué día podés venir? Tengo el viernes 4 o el miércoles 9."
 
 
 def test_si_habla_de_confirmar_sin_haber_guardado_se_reemplaza_la_respuesta(modelo):
@@ -231,7 +237,7 @@ def test_evaluar_con_el_agente_corre_dev_con_el_modelo_simulado_y_escribe_el_jso
     (archivo,) = tmp_path.iterdir()
     assert archivo.name.endswith("-mantenimiento-agente-dev-fake.json")
     salida = json.loads(archivo.read_text(encoding="utf-8"))
-    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.5.1")
+    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.5.5")
     assert salida["tipos"]["proveedor"]["etiqueta"]["n"] == 0  # el agente no clasifica: su etiqueta no se mide
     assert salida["tipos"]["proveedor"]["paso"]["n"] == 21 and salida["tipos"]["proveedor"]["errores_del_modelo"] == 0
 
@@ -276,7 +282,8 @@ def test_confirmar_la_misma_fecha_ya_confirmada_no_guarda_ni_agrega_la_linea(mod
     assert r.usadas[0]["resultado"].startswith("Ya estaba confirmada para el jueves 10/12 a las 10:00")
 
 
-@pytest.mark.parametrize("administracion, guarda", [(["El 23 podrías?"], True), (["¿Podrías otro día?"], False), ([], False)])
+@pytest.mark.parametrize("administracion, guarda", [([(date(2026, 12, 3), "El 23 podrías?")], True),
+                                                    ([(date(2026, 12, 3), "¿Podrías otro día?")], False), ([], False)])
 def test_una_fecha_posterior_a_la_fecha_limite_se_confirma_solo_si_la_propuso_la_administracion(modelo, administracion, guarda):
     """La fecha límite de `CONTEXTO` es el 18/12. El caso de la demo: la administración propuso el día y el proveedor dio
     la hora. Se confirma directo, sin volver a consultar a la administración."""
@@ -286,6 +293,57 @@ def test_una_fecha_posterior_a_la_fecha_limite_se_confirma_solo_si_la_propuso_la
     inicio = datetime(2026, 12, 23, 14, tzinfo=ZONA)
     assert almacen.hechos == ([("guardar_fecha", inicio, False)] if guarda else [])
     assert r.resumen is None and r.respuesta.endswith("Visita confirmada: miércoles 23/12 a las 14:00.") == guarda
+
+
+
+@pytest.mark.parametrize("texto", [
+    "Esa fecha la tiene que aprobar la administración, que te responde por el link.",
+    "Le dejé registrado a la administración que querés que te llamen.",
+    "Ya le pasé tu consulta a la administración.",
+])
+def test_si_la_respuesta_promete_a_la_administracion_sin_la_herramienta_el_codigo_se_lo_pasa(modelo, texto):
+    r, almacen = _atender(modelo, _ai(texto), mensaje="Recién me desocupo a partir del 11")
+    assert (r.respuesta, r.resumen, almacen.hechos) == (texto, "Recién me desocupo a partir del 11", [])
+    assert r.usadas[-1]["resultado"] == coordinador.RESULTADO_POR_EL_CODIGO
+
+
+@pytest.mark.parametrize("texto", ["¿Querés que se lo pase a la administración?", "¿Qué día y a qué hora podés venir?"])
+def test_una_pregunta_o_una_respuesta_sin_promesa_no_pasa_a_la_administracion(modelo, texto):
+    r, _ = _atender(modelo, _ai(texto))
+    assert r.resumen is None and r.usadas == []
+
+
+def test_cortar_llamada_es_solo_del_telefono(modelo):
+    r, _ = _atender(modelo, _ai("", ("cortar_llamada", {})), _ai("¡Chau!"))
+    assert not r.cortar and r.usadas[0]["resultado"] == "No existe la herramienta cortar_llamada."
+    r, _ = _atender(modelo, _ai("", ("cortar_llamada", {})), _ai("¡Chau!"), contexto=replace(CONTEXTO, canal="telefono"))
+    assert r.cortar and r.respuesta == "¡Chau!"
+
+
+
+# Una visita de 12 a 13 el viernes 4: con una hora de trabajo, ese día se puede empezar de 9 a 11 y de 13 a 17
+OCUPADO = replace(CONTEXTO, agenda=replace(CONTEXTO.agenda, ocupados=[(datetime(2026, 12, 4, 12, tzinfo=ZONA),
+                                                                       datetime(2026, 12, 4, 13, tzinfo=ZONA))]))
+VIERNES = "viernes 4 de diciembre (2026-12-04): de las 9 a las 11 de la mañana, y de la 1 a las 5 de la tarde"
+
+
+def test_por_telefono_los_horarios_libres_van_por_dia_en_franjas(modelo):
+    telefono = replace(OCUPADO, canal="telefono")
+    _atender(modelo, _ai("¿Qué día podés?"), contexto=telefono)
+    datos = modelo.recibidos[0][1].content
+    miercoles = "miércoles 9 de diciembre (2026-12-09): de las 9 de la mañana a las 5 de la tarde"  # 7 y 8: feriados
+    assert f"<horarios_libres>\n{FRANJAS}{VIERNES}\n{miercoles}\n" in datos
+    assert "09:00" not in datos.split("<horarios_libres>")[1]
+    h = Herramientas(telefono, AlmacenEnMemoria())
+    assert h.ver_horarios_libres(dia="2026-12-04") == FRANJAS + VIERNES
+    assert h.ver_horarios_libres(dia="2026-12-04", desde_hora="16:00") == (
+        FRANJAS + "viernes 4 de diciembre (2026-12-04): de las 4 a las 5 de la tarde")
+
+
+def test_en_el_chat_los_horarios_libres_siguen_siendo_una_lista(modelo):
+    h = Herramientas(OCUPADO, AlmacenEnMemoria())
+    lineas = h.ver_horarios_libres(dia="2026-12-04").splitlines()
+    assert lineas[0] == "viernes 04/12 a las 09:00 (2026-12-04 09:00)" and len(lineas) == 8 and FRANJAS not in lineas
 
 
 def test_una_respuesta_cortada_por_el_tope_de_tokens_no_se_publica(modelo):

@@ -16,7 +16,7 @@ from consorcio.identidad import resolver_identidad
 from consorcio.mantenimiento import conversacion
 from consorcio.mantenimiento.configuracion import DatosInvalidos
 from consorcio.mantenimiento.herramientas import AlmacenEnMemoria, Herramientas
-from consorcio.mantenimiento.tareas import ZONA
+from consorcio.mantenimiento.tareas import ZONA, cambiar_estado
 
 AHORA = datetime(2026, 12, 2, 13, tzinfo=ZONA)  # miércoles; la fecha límite es el lunes 07/12
 FUERA_DEL_PLAZO = datetime(2026, 12, 10, 14, tzinfo=ZONA)  # jueves
@@ -44,10 +44,14 @@ def _chat(tarea: int, *mensajes: tuple[str, str]) -> None:
             conversacion._evento(s, t, tipo, "proveedor" if tipo == "pregunta_derivada" else "administracion", texto, AHORA)
 
 
-def _confirmar(tarea: int, inicio: str) -> str:
+def _herramientas(tarea: int) -> Herramientas:
     with Session(postgres.engine()) as s:
         contexto = conversacion.contexto_de_tarea(s, s.get(postgres.Tarea, tarea), AHORA)
-    return Herramientas(contexto, AlmacenEnMemoria()).confirmar_visita(inicio)
+    return Herramientas(contexto, AlmacenEnMemoria())
+
+
+def _confirmar(tarea: int, inicio: str) -> str:
+    return _herramientas(tarea).confirmar_visita(inicio)
 
 
 def _estado(tarea: int) -> tuple:
@@ -97,6 +101,59 @@ def test_el_dia_de_la_semana_tambien_nombra_el_dia(tarea):
     _chat(tarea, ("pregunta_derivada", "No puedo antes del 07/12"), ("mensaje_administracion", "¿El jueves podrías?"))
     assert _confirmar(tarea, "2026-12-10 14:00") == "Visita confirmada para el jueves 10/12 a las 14:00."
     assert _confirmar(tarea, "2026-12-11 14:00") == "No se guardó. Es posterior a la fecha límite para la visita."
+
+
+
+@pytest.mark.parametrize("texto", ["¿Puede ser para la próxima semana?", "Y la semana que viene?", "la semana siguiente"])
+def test_la_semana_que_viene_nombra_los_dias_de_la_semana_siguiente_al_mensaje(tarea, texto):
+    """El mensaje es del miércoles 02/12: la semana siguiente va del lunes 07/12 al domingo 13/12."""
+    _chat(tarea, ("pregunta_derivada", "No puedo antes del 07/12"), ("mensaje_administracion", texto))
+    assert _confirmar(tarea, "2026-12-10 14:00") == "Visita confirmada para el jueves 10/12 a las 14:00."
+    # Dos semanas después, no
+    assert _confirmar(tarea, "2026-12-17 14:00") == "No se guardó. Es posterior a la fecha límite para la visita."
+
+
+
+def test_el_caso_de_la_demo_la_semana_que_viene_despues_de_pasar_a_la_administracion(tarea):
+    """Palmeras, destapación: en la llamada el agente le pasó la consulta a la administración (pregunta derivada), la
+    administración contestó "puede ser para la semana que viene" y el proveedor dijo "Ok, para el 11 puedo"."""
+    _chat(tarea, ("pregunta_derivada", "No imposible esos días."),
+          ("mensaje_administracion", "puede ser para la semana que viene"))
+    h = _herramientas(tarea)
+    assert h.verificar_horario("2026-12-11 10:00") == "Sirve: viernes 11/12 a las 10:00."
+    assert h.confirmar_visita("2026-12-11 10:00") == "Visita confirmada para el viernes 11/12 a las 10:00."
+
+
+
+def _escalar_y_retomar(tarea: int) -> None:
+    """El agente escaló en la llamada (sin pregunta derivada) y la administración retomó la coordinación."""
+    with Session(postgres.engine()) as s, s.begin():
+        cambiar_estado(s, tarea, ["esperando_proveedor"], "escalada", "proveedor", motivo="proveedor_rechaza", ahora=AHORA)
+        cambiar_estado(s, tarea, ["escalada"], "esperando_proveedor", "administracion", ahora=AHORA)
+
+
+@pytest.mark.parametrize("despues", [True, False])
+def test_tambien_cuenta_un_mensaje_de_la_administracion_posterior_al_ultimo_escalado(tarea, despues):
+    if despues:
+        _escalar_y_retomar(tarea)
+    _chat(tarea, ("mensaje_administracion", "puede ser para la semana que viene"))
+    if not despues:  # el mensaje es anterior al escalado: no cuenta
+        _escalar_y_retomar(tarea)
+    assert _confirmar(tarea, "2026-12-11 10:00") == (
+        "Visita confirmada para el viernes 11/12 a las 10:00." if despues
+        else "No se guardó. Es posterior a la fecha límite para la visita.")
+
+
+def test_ver_horarios_libres_de_un_dia_posterior_a_la_fecha_limite(tarea):
+    """Habilitado por la administración, sus horarios; si no, el motivo y no una lista vacía."""
+    fuera = "No hay horarios libres ese día. Es posterior a la fecha límite para la visita."
+    assert _herramientas(tarea).ver_horarios_libres(dia="2026-12-10") == fuera
+    _chat(tarea, ("pregunta_derivada", "No puedo antes del 07/12"),
+          ("mensaje_administracion", "¿Puede ser para la próxima semana?"))
+    h = _herramientas(tarea)
+    horarios = h.ver_horarios_libres(dia="2026-12-10").splitlines()
+    assert horarios and all(linea.startswith("jueves 10/12 a las ") for linea in horarios)
+    assert h.ver_horarios_libres(dia="2026-12-17") == fuera
 
 
 SIGUIENTE = "Es posterior al vencimiento siguiente: corresponde al próximo mantenimiento."

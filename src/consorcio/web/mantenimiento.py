@@ -30,7 +30,6 @@ from ..mantenimiento import (
     llamadas,
     portal,
 )
-from ..mantenimiento.interpretacion import InterpretacionCierre
 from ..mantenimiento.revision_diaria import ZONA, revisar_consorcio
 from .rutas import (
     MARGEN_MULTIPART,
@@ -308,8 +307,8 @@ def tareas_reiniciar_demo(request: Request, sesion: SesionActual, identidad: Adm
 
 
 def _pantalla_tarea(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: int, status_code: int = 200,
-                    error: str = "", valores: dict | None = None, paso_cierre: dict | None = None) -> Response:
-    """`error` y `valores` son de la acción que se rechazó. `paso_cierre`: lo que se entendió del cierre, para confirmar."""
+                    error: str = "", valores: dict | None = None) -> Response:
+    """`error` y `valores` son de la acción que se rechazó."""
     datos = consulta_tareas.tarea(identidad, tarea_id)
     if datos is None:
         raise HTTPException(status_code=404)
@@ -317,7 +316,7 @@ def _pantalla_tarea(request: Request, sesion: Sesion, identidad: Identidad, tare
                   estados=consulta_tareas.ROTULOS_ESTADO, motivos=consulta_tareas.ROTULOS_MOTIVO,
                   eventos=consulta_tareas.ROTULOS_EVENTO, actores=consulta_tareas.ROTULOS_ACTOR, error=error,
                   valores=valores or {}, maximo=conversacion.MAX_MENSAJE, maximo_aviso=avisos.MAX_TEXTO,
-                  paso_cierre=paso_cierre, resultados=cierre.RESULTADOS, con_bucket=crudos.configurado(),
+                  resultados=cierre.RESULTADOS, con_bucket=crudos.configurado(),
                   maximo_observacion=cierre.MAX_OBSERVACION)
 
 
@@ -475,43 +474,15 @@ def _archivo(datos: FormData) -> bytes | None:
 @router.post("/mantenimiento/tareas/{tarea_id}/cierre", dependencies=POST_CON_COMPROBANTE)
 def tarea_cierre(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador,
                  datos: Formulario) -> Response:
-    """Primer paso: interpreta lo que contó la administración y sube el comprobante. No toca la tarea: muestra lo que se
-    entendió para confirmarlo o corregirlo."""
-    numero, texto = _id(tarea_id), _campo(datos, "texto")
+    """Cómo salió la visita: el resultado, la observación y, si se adjuntó, el comprobante."""
+    numero, resultado, observacion = _id(tarea_id), _campo(datos, "resultado"), _campo(datos, "observacion")
     try:
-        contenido = _archivo(datos)
-        propuesto = cierre.interpretar(identidad, numero, texto)
-        comprobante = "" if contenido is None else cierre.subir_comprobante(identidad, contenido)
+        cierre.confirmar(identidad, numero, resultado, observacion, _archivo(datos), datetime.now(ZONA))
     except conversacion.TareaNoDisponible as e:
         raise HTTPException(status_code=404) from e
     except configuracion.DatosInvalidos as e:
-        return _pantalla_tarea(request, sesion, identidad, numero, 422, str(e), {"texto_cierre": texto})
-    return _pantalla_tarea(request, sesion, identidad, numero, paso_cierre={
-        "texto": texto, "propuesto": propuesto, "comprobante": comprobante,
-        "observacion": propuesto.observacion[:cierre.MAX_OBSERVACION] if propuesto else ""})
-
-
-def _propuesto(datos: FormData) -> InterpretacionCierre | None:
-    resultado = _campo(datos, "propuesto_resultado")
-    if resultado not in cierre.RESULTADOS:
-        return None
-    return InterpretacionCierre(resultado=resultado, observacion=_campo(datos, "propuesto_observacion")[:300])
-
-
-@router.post("/mantenimiento/tareas/{tarea_id}/cierre/confirmar", dependencies=POST_ADMINISTRADOR)
-def tarea_cierre_confirmar(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador,
-                           datos: Formulario) -> Response:
-    """Segundo paso: vale el resultado que eligió la administración."""
-    numero = _id(tarea_id)
-    paso = {"texto": _campo(datos, "texto"), "propuesto": _propuesto(datos), "comprobante": _campo(datos, "comprobante"),
-            "observacion": _campo(datos, "observacion")}
-    try:
-        cierre.confirmar(identidad, numero, paso["texto"], _campo(datos, "resultado"), paso["propuesto"], paso["comprobante"],
-                         datetime.now(ZONA), paso["observacion"])
-    except conversacion.TareaNoDisponible as e:
-        raise HTTPException(status_code=404) from e
-    except configuracion.DatosInvalidos as e:
-        return _pantalla_tarea(request, sesion, identidad, numero, 422, str(e), paso_cierre=paso)
+        return _pantalla_tarea(request, sesion, identidad, numero, 422, str(e),
+                               {"resultado_cierre": resultado, "observacion_cierre": observacion})
     return _ir_a(f"/mantenimiento/tareas/{numero}")
 
 

@@ -19,7 +19,7 @@ El agente coordina solo dentro de las reglas, y lo que no puede resolver lo esca
 
 | Quién | Cuenta | Qué hace |
 |---|---|---|
-| Administración | `membresias.rol = 'administracion'` | Carga proveedores y planes, define el horario de visitas, contesta lo que el agente no puede, aprueba fechas y avisos si prendió el interruptor (§7), cuenta en texto libre qué pasó en cada visita y recibe lo que se escala |
+| Administración | `membresias.rol = 'administracion'` | Carga proveedores y planes, define el horario de visitas, contesta lo que el agente no puede, aprueba fechas y avisos si prendió el interruptor (§7), registra cómo salió cada visita (resultado y observación) y recibe lo que se escala |
 | Proveedor | Sin cuenta | Entra por un link permanente, uno por proveedor, que la administración le manda una sola vez. Ahí ve todos sus pedidos y conversa en cada uno. En la base va solo el hash del token, como en `invitaciones` |
 | Vecinos (`propietario`, `inquilino`) y `consejo` | Las que ya existen | Reciben los avisos que les corresponden y los marcan como leídos |
 
@@ -32,7 +32,7 @@ Acá se dice qué información guarda cada concepto. Las tablas se diseñan en l
 |---|---|
 | **Proveedor** | Nombre, rubro, contacto, teléfono, si es habitual y si está activo (para darlo de baja sin borrarlo). Historial de cumplimiento: visitas hechas, reprogramadas y en las que no se presentó |
 | **Plan de mantenimiento** | Equipo o sector, tipo, frecuencia, próximo vencimiento, proveedor asignado y duración estimada. Si requiere acceso y quién lo da. Plazos de coordinación, aviso y escalado. Días de tolerancia. Destinatarios del aviso: todos los vecinos, unidades funcionales afectadas, consejo. Si está activo |
-| **Tarea** | Una por vencimiento de un plan. Guarda el estado, la fecha propuesta, la fecha confirmada, las respuestas del proveedor (texto e interpretación), el reporte de la visita (texto e interpretación) y el comprobante, si lo hay |
+| **Tarea** | Una por vencimiento de un plan. Guarda el estado, la fecha propuesta, la fecha confirmada, las respuestas del proveedor (texto e interpretación), el reporte de la visita (resultado y observación) y el comprobante, si lo hay |
 | **Horario de visitas** | Cuándo recibe visitas el edificio: un rango desde-hasta por día de la semana. Un día sin rango es un día sin visitas. Vale para todos los trabajos, abra quien abra |
 | **Aviso** | Tarea de origen, tipo (`visita`, `reprogramacion` o `cancelacion`, cuando se cancela una visita ya avisada), destinatarios, texto, el bloque fijo con los datos de la visita, estado (`borrador`, `aprobado`, `publicado` o `retirado`) y si cada destinatario lo leyó. Los destinatarios son siempre usuarios con membresía en el consorcio |
 
@@ -170,8 +170,14 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
     posterior; los demás motivos (pasado, feriado, fuera del horario de visitas, choca con otra visita) valen igual. El
     asistente no ofrece horarios fuera del plazo, pero confirma una fecha posterior si la propuso la administración en
     el chat: lo controla el código en la herramienta, que exige un mensaje de la administración posterior a la última
-    pregunta derivada que nombre ese día (su número o su día de la semana). Con el interruptor de aprobar fechas, queda
-    propuesta como cualquier otra;
+    pregunta derivada o al último escalado (por ejemplo, al devolverle la conversación al asistente) que nombre ese día (su número o su día de la semana) o diga "la semana que viene" ("la próxima
+    semana", "la semana siguiente"…): eso nombra los días de lunes a domingo de la semana calendario siguiente a la
+    fecha de ese mensaje. Con el interruptor de aprobar fechas, queda propuesta como cualquier otra. `ver_horarios_libres`
+    de un día así devuelve sus horarios libres; de un día posterior a la fecha límite que la administración no habilitó,
+    dice que es posterior a la fecha límite (lo mismo con un día pasado, feriado o posterior al vencimiento siguiente),
+    así el agente explica el motivo real. El skill (0.5.3) le pide que nunca rechace por su cuenta una fecha que propone
+    el proveedor: la verifica con la herramienta, porque la fecha límite de los datos no dice lo que habilitó la
+    administración;
   - el vencimiento siguiente del plan (el vencimiento más la frecuencia) frena a los dos: una fecha posterior es de la
     próxima tarea y no la puede guardar ni el asistente ni la administración ("Es posterior al vencimiento siguiente:
     corresponde al próximo mantenimiento."). Así ninguna visita confirmada queda después del día en que la revisión
@@ -201,7 +207,7 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
 | Redacta el primer pedido al proveedor | Detecta los vencimientos y calcula los plazos |
 | Interpreta el texto libre del proveedor: si acepta, propone otra fecha, es ambiguo, pregunta, rechaza o cancela, y qué fecha y hora | Garantiza que nada se duplique (idempotencia) |
 | Redacta los avisos | Calcula los horarios libres que se le ofrecen al proveedor |
-| Interpreta el reporte de la visita (realizada, no vino, no pudo entrar, parcial o requiere seguimiento) y extrae la observación | Valida que la fecha que extrajo el modelo, o la que cargó la administración, cae en un horario libre, hasta la fecha límite inclusive; la de la administración, o una que ella propuso en el chat, puede ser posterior (§5) |
+| | Valida que la fecha que extrajo el modelo, o la que cargó la administración, cae en un horario libre, hasta la fecha límite inclusive; la de la administración, o una que ella propuso en el chat, puede ser posterior (§5) |
 | Redacta la repregunta y responde preguntas con los datos del trabajo | Elige el paso siguiente y arma las confirmaciones, los rechazos, las derivaciones y la lista de horarios, con plantillas |
 | | Decide los destinatarios de cada aviso |
 | | Hace las transiciones de estado |
@@ -211,8 +217,7 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
   y el código decide qué hacer con ella.
 - **Si el modelo falla o el tope de gasto está excedido:**
   - los avisos salen con una plantilla fija;
-  - lo demás (el pedido, la interpretación del texto del proveedor y la del reporte) se escala a la
-    administración.
+  - lo demás (el pedido y la interpretación del texto del proveedor) se escala a la administración.
 - **Llamadas:**
   - todas pasan por `llm.py`, llevan `max_tokens` y registran su costo en el
     `Contador`, con `consorcio_id`;
@@ -223,7 +228,8 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
 - **Agente con herramientas** (`mantenimiento/coordinador.py` y `herramientas.py`, skill 0.2.0). Ve los datos del trabajo,
   la fecha límite, el horario de visitas, la visita confirmada, si el consorcio aprueba las fechas y los últimos 30
   mensajes, y conversa. Las herramientas: `ver_horarios_libres`, `verificar_horario`, `confirmar_visita`,
-  `registrar_cancelacion`, `pasar_a_administracion`, `escalar` y `marcar_fuera_de_tema`. Las fechas las valida el código
+  `registrar_cancelacion`, `pasar_a_administracion`, `escalar`, `marcar_fuera_de_tema`, `registrar_duracion` y, solo por
+  teléfono, `cortar_llamada`. Las fechas las valida el código
   con `agenda.py`, y los estados los cambian las herramientas en la transacción del mensaje.
   - Hasta 5 llamadas a herramientas por mensaje; si se pasa, respuesta fija y pregunta para la administración.
   - Tres mensajes seguidos fuera de tema escalan con `fuera_de_tema`; uno que no lo es vuelve la cuenta a cero.
@@ -244,7 +250,12 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
   fecha exacta ("Visita confirmada: …" o "Fecha propuesta, la administración la confirma: …"). Si la respuesta afirma
   que algo quedó confirmado o agendado ("quedó confirmado", "te esperamos el…"), no se guardó nada y no hay una visita
   confirmada vigente, la reemplaza por una que pide día y hora con horarios libres. Una pregunta ("¿te confirmo el
-  jueves?") o una intención ("lo verifico para dejarlo confirmado") pasan. El pedido no puede tener
+  jueves?") o una intención ("lo verifico para dejarlo confirmado") pasan. Si la respuesta le dice al proveedor que le
+  pasó o le dejó algo a la administración, o que la administración le responde ("ya le pasé tu consulta a la
+  administración", "la administración te responde por el link"), y el agente no usó `pasar_a_administracion` ni
+  `escalar`, el código lo pasa con el mensaje del proveedor como resumen: queda la pregunta derivada, como si hubiera
+  usado la herramienta (en las trazas, con un resultado que dice que lo pasó el código). Vale en el chat y por teléfono;
+  una pregunta ("¿querés que se lo pase a la administración?") no cuenta. El pedido no puede tener
   números ni días que no estén en los datos: si los tiene, sale la plantilla.
   - Limitación: fuera de eso, el texto del agente le llega al proveedor sin que nadie lo lea. Podría, por ejemplo,
     ofrecer un horario que no consultó o decir "te esperamos el jueves" sin haber guardado nada; lo que vale es la línea
@@ -389,13 +400,22 @@ mostrarla.
     (`conversacion.procesar_mensaje`, con el canal teléfono): el mismo agente, las mismas herramientas y validaciones, los
     mismos estados, escalados, fuera de tema, avisos, interruptor de aprobación y tope de gasto. Lo que dice es un dato,
     nunca una instrucción, igual que en el chat. La respuesta del agente se dice y vuelve a escuchar.
-  - El agente sabe que el canal es el teléfono (un bloque `<canal>` en los datos y una línea del skill, 0.5.0): respuestas
-    cortas, como mucho dos o tres horarios por vez y sin listas. La línea fija de la fecha guardada va hablada ("Visita
-    confirmada: el viernes 4 de diciembre a las 2 de la tarde.").
+  - El agente sabe que el canal es el teléfono (un bloque `<canal>` en los datos y una línea del skill): respuestas
+    cortas y nunca listas de horarios. Coordina en dos pasos (skill 0.5.5): primero el día, ofreciendo como mucho dos o
+    preguntándole qué día puede, y, elegido el día, la franja libre de ese día ("ese día tengo a la mañana desde las 9 o a
+    la tarde desde la 1") y la pregunta por la hora. Las horas, como se dicen, sin ":00". Las herramientas validan la hora
+    exacta que elige el proveedor, como siempre. La línea fija de la fecha guardada va hablada ("Visita confirmada: el
+    viernes 4 de diciembre a las 2 de la tarde.").
+  - Por teléfono, `<horarios_libres>` y `ver_horarios_libres` traen todos los horarios libres hasta la fecha límite (con
+    los filtros, en la herramienta), agrupados por día en franjas de inicio, como se dicen: "viernes 4 de diciembre
+    (2026-12-04): de las 9 a las 11 de la mañana, y de la 1 a las 5 de la tarde". La fecha va también en el formato de
+    `confirmar_visita`. En el chat, `ver_horarios_libres` sigue devolviendo hasta 8 horarios repartidos (`ofrecer`).
+    La respuesta fija que pide día y hora (si el agente afirma algo confirmado sin haberlo guardado, o responde vacío)
+    tampoco lee horarios por teléfono: "¿Qué día podés venir? Tengo el viernes 4 o el miércoles 9.", con los dos primeros
+    días con horarios libres. En el chat sigue siendo la pregunta con hasta 8 horarios.
   - Para que no haya silencios largos, solo por teléfono: el modelo responde sin pensamiento (`thinking` apagado; en
-    Haiku 5.5, `effort: low` casi no lo bajaba) y los datos traen los próximos horarios libres (`<horarios_libres>`,
-    repartidos con `ofrecer`, como se dicen y con la fecha en el formato de `confirmar_visita`), así no hace falta pedirlos
-    en cada turno. Las herramientas validan igual, y el chat, que es lo evaluado, no cambia. Medido con Haiku, tres
+    Haiku 5.5, `effort: low` casi no lo bajaba) y los datos traen los horarios libres (`<horarios_libres>`, por día y en
+    franjas), así no hace falta pedirlos en cada turno. Las herramientas validan igual, y el chat, que es lo evaluado, no cambia. Medido con Haiku, tres
     mensajes típicos tres veces cada uno, sin MLflow: el turno del agente pasó de 2,6 s de mediana y 4,8 de máximo a 1,8
     y 2,8; con eso la mayoría de los turnos termina dentro del primer pedido de Twilio, sin "Dame un segundo".
   - La respuesta tampoco espera el SMS ni el texto del aviso a los vecinos: van en segundo plano. Al confirmar una visita
@@ -409,7 +429,12 @@ mostrarla.
   - Escaló o quedó una pregunta para la administración: dice la respuesta del agente, la misma que queda en el chat (el
     skill le pide que diga que la administración le responde por el link que le compartió), y corta. Si vino vacía, dice
     "Gracias. La administración te responde por el link que te compartió." La conversación registra "La llamada quedó
-    para la administración".
+    para la administración". Si el proveedor pide que no lo llamen o no lo contacten más, o no quiere seguir hablando,
+    el agente escala con `proveedor_rechaza` y se despide así, sin prometer que no lo van a llamar (skill 0.5.2). Si
+    el agente le dijo que la administración le responde sin pasárselo, el código lo pasa y la llamada termina igual.
+  - La conversación ya terminó (el proveedor se despide y no queda nada pendiente): el agente usa `cortar_llamada`, se
+    dice su respuesta y corta (skill 0.5.4). La conversación registra "Se despidió sin acordar una fecha", en las
+    novedades cuenta como "Llamada sin acuerdo" y se intenta el SMS con el link.
   - Calló dos veces seguidas (la primera vez dice "No te escuché. ¿Qué día y hora te queda bien?"), o llegó a
     `MAX_TURNOS` (6) cosas dichas sin acuerdo: "Entrá al link que te compartió la administración: ahí podés elegir otro
     horario o escribirnos. ¡Gracias!".
@@ -490,11 +515,11 @@ mostrarla.
 - **Sin bucket configurado:** la web dice que no se puede adjuntar, y la tarea se puede cerrar igual.
 
 **Cierre de la visita** (`mantenimiento/cierre.py`), en el detalle de una tarea confirmada o escalada por `sin_reporte`, en
-dos pasos. La administración cuenta qué pasó y adjunta el comprobante si quiere; `interpretar_cierre` (tal cual se evaluó)
-propone el resultado y la observación, y la pantalla muestra "Entendimos: …" con el resultado en un select para corregirlo
-y Confirmar. Si el modelo falla, el select viene vacío; con el modelo simulado propone el baseline. El comprobante se sube
-en el primer paso y viaja al segundo como `<sha256>.<ext>`. Al confirmar queda un `reporte_visita` con lo propuesto y lo
-final, y se borra la marca `sin_reporte`. Las novedades suman "Visita realizada", "El proveedor no se presentó" y
+un solo formulario, "Cómo salió la visita": el resultado (un select con las cinco opciones), una observación opcional, que
+ve el consejo, y el comprobante si quiere. Sin modelo. El comprobante se sube antes de tocar la tarea; con "El proveedor no
+se presentó" no se guarda. Al guardar queda un `reporte_visita` con el resultado y la observación en `final` (sin texto ni
+`propuesto`; los reportes anteriores, del cierre en dos pasos con el modelo, los conservan), y se borra la marca
+`sin_reporte`. Las novedades suman "Visita realizada", "El proveedor no se presentó" y
 "Comprobante adjuntado" (evento `comprobante_adjuntado`, migración 0020). Una visita cerrada ya no está en `confirmada`, así
 que deja de verse en el calendario y en las próximas visitas.
 
@@ -567,5 +592,5 @@ Cada parte se prueba antes de pasar a la siguiente.
 5. **Evaluación:** el set y el baseline sin modelo.
 6. **Coordinación:** el agente que coordina con el proveedor por chat.
 7. **Avisos.**
-8. **Cierre:** con texto libre interpretado por el agente.
+8. **Cierre:** un formulario con el resultado y la observación.
 9. **Cierre del módulo:** evaluación en test y documentación.

@@ -32,37 +32,23 @@
 {% if tarea.se_puede_cerrar %}
 <section class="tarjeta" id="cierre">
   <h2>Cómo salió la visita</h2>
-  {% if paso_cierre %}
-  <p>Entendimos: {% if paso_cierre.propuesto %}<strong>{{ resultados[paso_cierre.propuesto.resultado] }}</strong>{% if paso_cierre.propuesto.observacion %} · {{ paso_cierre.propuesto.observacion }}{% endif %}{% else %}no pudimos interpretarlo. Elegí vos cómo salió.{% endif %}</p>
-  {% if paso_cierre.comprobante %}<p class="nota">El comprobante quedó adjuntado.</p>{% endif %}
-  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/cierre/confirmar" class="pila acceso">
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/cierre" enctype="multipart/form-data" class="pila acceso">
     {% include "_csrf.html" %}
-    <input type="hidden" name="texto" value="{{ paso_cierre.texto }}">
-    <input type="hidden" name="comprobante" value="{{ paso_cierre.comprobante }}">
-    <input type="hidden" name="propuesto_resultado" value="{{ paso_cierre.propuesto.resultado if paso_cierre.propuesto else '' }}">
-    <input type="hidden" name="propuesto_observacion" value="{{ paso_cierre.propuesto.observacion if paso_cierre.propuesto else '' }}">
     <label>Resultado
       <select name="resultado" required>
         <option value="">Elegí cómo salió</option>
-        {% for clave, rotulo in resultados.items() %}<option value="{{ clave }}"{% if paso_cierre.propuesto and paso_cierre.propuesto.resultado == clave %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+        {% for clave, rotulo in resultados.items() %}<option value="{{ clave }}"{% if valores.resultado_cierre == clave %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
       </select>
     </label>
-    <label>Observación <input type="text" name="observacion" value="{{ paso_cierre.observacion }}" maxlength="{{ maximo_observacion }}"></label>
+    <label>Observación (opcional) <input type="text" name="observacion" value="{{ valores.observacion_cierre or '' }}" maxlength="{{ maximo_observacion }}"></label>
     <p class="nota">La verá el consejo.</p>
-    <button type="submit">{{ i.icono("listo") }}Confirmar</button>
-  </form>
-  {% else %}
-  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/cierre" enctype="multipart/form-data" class="pila acceso">
-    {% include "_csrf.html" %}
-    <label>Qué pasó en la visita <textarea name="texto" rows="3" maxlength="{{ maximo }}" required>{{ valores.texto_cierre or "" }}</textarea></label>
     {% if con_bucket %}
     <label>Comprobante (opcional: PDF, JPG o PNG, hasta 10 MB) <input type="file" name="comprobante" accept=".pdf,.jpg,.jpeg,.png"></label>
     {% else %}
     <p class="nota">No hay dónde guardar comprobantes: se puede cerrar igual, sin adjuntarlo.</p>
     {% endif %}
-    <button type="submit">Seguir</button>
+    <button type="submit">{{ i.icono("listo") }}Guardar</button>
   </form>
-  {% endif %}
 </section>
 {% endif %}
 

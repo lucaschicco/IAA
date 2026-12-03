@@ -12,7 +12,7 @@ import logging
 from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from ..almacen.postgres import (
@@ -104,8 +104,12 @@ def contexto_de_tarea(s: Session, tarea: Tarea, ahora: datetime) -> ContextoCoor
             if not (isinstance(final, dict) and final.get("fuera_de_tema")):
                 break
             fuera_de_tema += 1
-    tipos = [tipo for tipo, _, _ in mensajes]  # del más nuevo al más viejo
-    ultima_derivada = tipos.index("pregunta_derivada") if "pregunta_derivada" in tipos else 0
+    # El último paso a la administración: una pregunta derivada o un escalado
+    ultimo_paso = s.scalar(select(func.max(TareaEvento.id)).where(TareaEvento.tarea_id == tarea.id, or_(
+        TareaEvento.tipo == "pregunta_derivada", TareaEvento.estado_destino == "escalada")))
+    respuestas = s.execute(select(TareaEvento.creado_en, TareaEvento.texto).where(
+        TareaEvento.tarea_id == tarea.id, TareaEvento.tipo == "mensaje_administracion", TareaEvento.id > ultimo_paso)
+        .order_by(TareaEvento.id)).all() if ultimo_paso else []
     return ContextoCoordinador(
         consorcio_id=tarea.consorcio_id,
         agenda=Contexto(ahora=ahora, limite=agenda.fecha_limite(tarea.vencimiento, plan.dias_tolerancia, hoy),
@@ -120,8 +124,7 @@ def contexto_de_tarea(s: Session, tarea: Tarea, ahora: datetime) -> ContextoCoor
         aprobar_fechas=aprueba_fechas(s, tarea.consorcio_id),
         fuera_de_tema_seguidos=fuera_de_tema,
         tarea_id=tarea.id,
-        respuestas_de_la_administracion=[texto or "" for tipo, texto, _ in mensajes[:ultima_derivada]
-                                         if tipo == "mensaje_administracion"],
+        respuestas_de_la_administracion=[(creado.astimezone(ZONA).date(), texto or "") for creado, texto in respuestas],
     )
 
 
