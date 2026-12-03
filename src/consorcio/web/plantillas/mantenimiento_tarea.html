@@ -154,6 +154,8 @@
 {% endif %}
 
 <h2>Historial</h2>
+<details>
+<summary>Ver historial</summary>
 <section class="tabla-marco">
   {% if tarea.historial %}
   <table>
@@ -170,7 +172,6 @@
           {% if e.texto %}<p>{{ e.texto }}</p>{% endif %}
           {% if e.propuesto %}<p>Propuesto: {{ e.propuesto }}</p>{% endif %}
           {% if e.final %}<p>Final: {{ e.final }}</p>{% endif %}
-          {% if e.nota %}<p class="nota">{{ e.nota }}</p>{% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -180,5 +181,6 @@
   <p class="nota">Esta tarea todavía no tiene historial.</p>
   {% endif %}
 </section>
+</details>
 {{ partes.consulta() }}
 {% endblock %}

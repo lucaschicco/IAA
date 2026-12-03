@@ -38,7 +38,8 @@ ESPERAN_A_LA_ADMINISTRACION = {"fecha_propuesta": "Aprobar la fecha propuesta", 
 PREGUNTA = "Responder una pregunta del proveedor"
 APROBAR_AVISO = "Aprobar aviso"
 LLAMADA_SIN_CONFIRMAR = {"rechazada": "No aceptó por teléfono", "no_sirve": "No aceptó por teléfono: el horario ya no estaba libre",
-                         "sin_respuesta": "Llamada sin respuesta", "fallida": "Llamada sin respuesta"}
+                         "sin_respuesta": "Llamada sin respuesta", "fallida": "Llamada sin respuesta",
+                         "sin_acuerdo": "Llamada sin acuerdo"}
 NOVEDADES = {"fecha_propuesta": "Fecha propuesta", "confirmada": "Visita confirmada", "realizada": "Visita realizada",
              "cancelada": "Tarea cancelada", "escalada": "Escalada"}
 OTRAS_NOVEDADES = {"recordatorio": "El proveedor no responde", "pregunta_derivada": "Pregunta derivada a la administración",

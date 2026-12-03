@@ -69,10 +69,13 @@ def voz(request: Request, token: str, datos: Formulario) -> Response:
 
 
 @router.post("/twilio/llamadas/{token}/respuesta", dependencies=[Depends(limitar_formulario)])
-def respuesta(request: Request, token: str, datos: Formulario, intento: int = 1) -> Response:
-    """`Digits` si marcó, `SpeechResult` si habló; los dos vacíos si no hizo nada."""
+def respuesta(request: Request, token: str, datos: Formulario, turno: int = 1, silencios: int = 0,
+              vuelta: int = 0) -> Response:
+    """`SpeechResult`: lo que dijo, vacío si calló. `turno`, `silencios` y `vuelta` (las veces que Twilio volvió a pedir
+    el resultado del mismo turno) los pone la TwiML anterior."""
     return _rechazo(request, datos, token, sin_firma=True) or _twiml(lambda: llamadas.responder(
-        token, _campo(datos, "Digits"), _campo(datos, "SpeechResult"), min(intento, 2), datetime.now(ZONA)))
+        token, _campo(datos, "SpeechResult"), max(1, min(turno, llamadas.MAX_TURNOS)),
+        max(0, min(silencios, llamadas.SILENCIOS - 1)), max(0, vuelta), datetime.now(ZONA)))
 
 
 @router.post("/twilio/llamadas/{token}/estado", dependencies=[Depends(limitar_formulario)])

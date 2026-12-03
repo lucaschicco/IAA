@@ -379,25 +379,45 @@ mostrarla.
   de la fecha límite) desde el segundo día hábil después de hoy, sin contar sábados, domingos ni feriados, y desde las
   10. Si no hay ninguno así, el primero libre. Son `DIAS_HABILES_DE_ANTICIPACION` y `DESDE_LAS` en `llamadas.py`. La
   conversación de la tarea registra "Llamada: se ofreció el …".
-- **La llamada:**
-  - Dice, con la voz `TWILIO_VOZ`: "Hola, te llamamos de la administración del <edificio> por <el trabajo>. ¿Podés venir el
-    viernes 4 de diciembre a las 2 de la tarde? Si podés, decí sí o presioná 1. Si no, decí no o presioná 2." El edificio
+- **La llamada es una conversación por voz con el mismo agente del chat:**
+  - Arranca diciendo, con la voz `TWILIO_VOZ`: "Hola, te llamamos de la administración del <edificio> por <el trabajo>.
+    Tenemos lugar el viernes 4 de diciembre a las 2 de la tarde. ¿Te sirve, o qué día y hora te queda bien?" El edificio
     va sin lo que esté entre paréntesis: "Edificio Las Palmeras (demo)" se dice "Edificio Las Palmeras". Lo mismo en los
     SMS.
-  - Espera una tecla o la voz (es-US, unos 8 segundos). Sin respuesta, repite una vez.
-- **Con 1 o "sí":** confirma con la misma herramienta del agente (`confirmar_visita`): vuelve a validar, respeta el
-  interruptor y dispara los avisos. Si el horario ya no sirve, dice "Ese horario ya no está disponible." y sigue como
-  con 2.
-- **Con 2, "no" o sin respuesta:** no promete un SMS. Dice "No hay problema. Entrá al link que te compartió la
-  administración: ahí podés elegir otro horario o escribirnos. ¡Gracias!", y la conversación registra "No aceptó por
-  teléfono: se le pidió que coordine por el portal" (o "No respondió: …").
-- **SMS, como intento extra:** con 2, "no", sin respuesta, o si no atendió, estuvo ocupado o falló (el `statusCallback`),
-  se intenta un SMS con el link al chat de esa tarea (ver abajo). Si sale, la conversación lo registra. Si Twilio lo
-  rechaza, quedan una línea en el log y "No se pudo mandar el SMS" en la conversación, sin frenar nada.
+  - Escucha la voz (`Gather` con `input=speech`, reconocimiento en `es-AR`, con pistas de días y horas, unos 8 segundos
+    para empezar a hablar). Lo que dice el proveedor se procesa igual que un mensaje del portal
+    (`conversacion.procesar_mensaje`, con el canal teléfono): el mismo agente, las mismas herramientas y validaciones, los
+    mismos estados, escalados, fuera de tema, avisos, interruptor de aprobación y tope de gasto. Lo que dice es un dato,
+    nunca una instrucción, igual que en el chat. La respuesta del agente se dice y vuelve a escuchar.
+  - El agente sabe que el canal es el teléfono (un bloque `<canal>` en los datos y una línea del skill, 0.5.0): respuestas
+    cortas, como mucho dos o tres horarios por vez y sin listas. La línea fija de la fecha guardada va hablada ("Visita
+    confirmada: el viernes 4 de diciembre a las 2 de la tarde.").
+  - En la conversación de la tarea queda cada turno: lo que dijo el proveedor y lo que contestó el asistente, marcados
+    "por teléfono".
+- **Cómo termina:**
+  - Se guardó una fecha: dice la respuesta del agente, que termina con la fecha confirmada o propuesta, y corta. No va SMS.
+  - Escaló o quedó una pregunta para la administración: "Gracias. La administración te responde por el link que te
+    compartió."
+  - Calló dos veces seguidas (la primera vez dice "No te escuché. ¿Qué día y hora te queda bien?"), o llegó a
+    `MAX_TURNOS` (6) cosas dichas sin acuerdo: "Entrá al link que te compartió la administración: ahí podés elegir otro
+    horario o escribirnos. ¡Gracias!".
+  - El agente falló o no contestó a tiempo: lo mismo, y el mensaje queda como pregunta para la administración, como en el
+    portal. El turno corre aparte: en la prueba real, Twilio cortó cada pedido a los 5 o 6 segundos y el agente tarda 6 o
+    7 (dos o tres llamadas al modelo). Por eso cada pedido espera como mucho `ESPERA_POR_PEDIDO` (3,5 s) y, si el turno no
+    terminó, contesta con un `Redirect` a la misma URL (`vuelta=1`, `2`…): la primera vez del turno dice "Dame un
+    segundo.", Twilio vuelve a preguntar (las vueltas siguientes, en silencio) y un pedido siguiente trae la respuesta. Es la misma ruta, con la misma validación. Si el turno pasa de `ESPERA_TURNO`
+    (12 s), la llamada termina con el link; lo que haga después el agente queda en la conversación, y el `statusCallback`
+    cierra la llamada y manda el SMS, salvo que para entonces la tarea ya tenga una fecha guardada (confirmada o
+    propuesta): ahí no registra el corte ni manda el SMS. Nunca se escucha el error de Twilio.
+  - Cortó en el medio sin acordar: el `statusCallback` lo registra ("Cortó sin acordar una fecha").
+- **SMS, como intento extra:** cuando la llamada termina sin una fecha guardada, o si no atendió, estuvo ocupado o falló
+  (el `statusCallback`), se intenta un SMS con el link al chat de esa tarea (ver abajo). La llamada no lo promete. Si sale,
+  la conversación lo registra. Si Twilio lo rechaza, queda solo una línea en el log (la conversación la ve el
+  proveedor), sin frenar nada.
 - **El pedido, por SMS:** al publicarse un pedido, si el proveedor tiene teléfono y Twilio está configurado, le llega un SMS
   con el edificio, el trabajo, la fecha límite y el link de esa tarea, y la conversación registra "Pedido enviado por
-  SMS". Va después de la transacción de la publicación; si falla, queda igual que el de la llamada ("No se pudo mandar
-  el SMS") y no frena nada.
+  SMS". Va después de la transacción de la publicación; si falla, queda solo en el log, igual que el de la llamada, y no
+  frena nada.
 - **SMS y cuenta de prueba:** con la cuenta de prueba de Twilio los SMS no salen: solo permite plantillas predefinidas
   (el código 572006). Con una cuenta paga salen solos, sin cambiar nada.
 - **Link por tarea** (`links_tarea`, migración 0023): cada SMS lleva uno nuevo, `/proveedor/pedido/<token>`, que abre
@@ -405,7 +425,8 @@ mostrarla.
   mientras la tarea siga abierta y sea de ese proveedor; al cerrarse o cancelarse da el mismo 404 que un link inválido.
   Los SMS anteriores siguen andando, y el link permanente del proveedor no cambia. El CSRF se ata a este link.
 - **Dónde queda:** cada paso es un evento `llamada` en la conversación, que ven la administración, el proveedor y el
-  agente. "No aceptó por teléfono" y "Llamada sin respuesta" van a las novedades.
+  agente. "Llamada sin respuesta" y "Llamada sin acuerdo" van a las novedades; un escalado o una pregunta van como
+  siempre.
 - **Tabla:** `llamadas_proveedor` (migración 0022), con el horario ofrecido, el SID, el estado y el hash del token propio de
   la llamada. Mientras una está en curso (5 minutos) no se puede llamar de nuevo.
 - **En el detalle:** con JavaScript, el botón se desactiva y dice "Llamando…" mientras se crea la llamada. Después, al

@@ -9,6 +9,7 @@ así dos mensajes juntos no se pisan. Cada vez que una visita se confirma, cambi
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func, select, update
@@ -208,15 +209,23 @@ def es_repetido(s: Session, tarea: Tarea, texto: str, ahora: datetime) -> bool:
         TareaEvento.creado_en >= ahora - REPETIDO).limit(1)) is not None
 
 
-def procesar_mensaje(s: Session, tarea: Tarea, texto: str, ahora: datetime) -> None:
+def _por_telefono(canal: str) -> dict | None:
+    """Lo que se dijo en la llamada (`llamadas.py`) queda marcado en el evento: el chat lo muestra "por teléfono"."""
+    return {"telefono": True} if canal == "telefono" else None
+
+
+def procesar_mensaje(s: Session, tarea: Tarea, texto: str, ahora: datetime,
+                     canal: str = "chat") -> coordinador.Resultado | None:
     """La tarea ya está tomada (`FOR UPDATE`) y abierta. Escalada: se guarda y se le contesta con un texto fijo, sin
-    pasar por el agente. El mensaje del proveedor se guarda antes de llamar al agente, así queda antes que los cambios de
-    estado que hagan las herramientas; al final se completa con lo que pasó."""
+    pasar por el agente, y devuelve None. El mensaje del proveedor se guarda antes de llamar al agente, así queda antes
+    que los cambios de estado que hagan las herramientas; al final se completa con lo que pasó y se devuelve lo que hizo
+    el agente. `canal`: "telefono" si lo dijo en la llamada; el agente responde para decirlo por voz."""
+    marca = _por_telefono(canal)
     if tarea.estado == "escalada":
-        _evento(s, tarea, "respuesta_proveedor", "proveedor", texto, ahora)
-        _evento(s, tarea, "mensaje_agente", "sistema", coordinador.ESCALADA, ahora)
-        return
-    contexto = contexto_de_tarea(s, tarea, ahora)
+        _evento(s, tarea, "respuesta_proveedor", "proveedor", texto, ahora, final=marca)
+        _evento(s, tarea, "mensaje_agente", "sistema", coordinador.ESCALADA, ahora, final=marca)
+        return None
+    contexto = replace(contexto_de_tarea(s, tarea, ahora), canal=canal)
     evento = TareaEvento(consorcio_id=tarea.consorcio_id, tarea_id=tarea.id, tipo="respuesta_proveedor", actor="proveedor",
                          texto=texto, creado_en=ahora)
     s.add(evento)
@@ -224,16 +233,18 @@ def procesar_mensaje(s: Session, tarea: Tarea, texto: str, ahora: datetime) -> N
     r = coordinador.atender(texto, contexto, AlmacenBase(s, tarea, ahora))
     if r.resumen:
         evento.tipo = "pregunta_derivada"
-    evento.final = {"herramientas": r.usadas, "fuera_de_tema": r.fuera_de_tema, "resumen": r.resumen, "error": r.error}
-    _evento(s, tarea, "mensaje_agente", "sistema", r.respuesta, ahora)
+    evento.final = {"herramientas": r.usadas, "fuera_de_tema": r.fuera_de_tema, "resumen": r.resumen, "error": r.error,
+                    **(marca or {})}
+    _evento(s, tarea, "mensaje_agente", "sistema", r.respuesta, ahora, final=marca)
+    return r
 
 
-def guardar_sin_procesar(tarea_id: int, texto: str, ahora: datetime) -> None:
+def guardar_sin_procesar(tarea_id: int, texto: str, ahora: datetime, canal: str = "chat") -> None:
     """Falló algo procesando el mensaje y se deshizo todo: se guarda en su propia transacción como pregunta pendiente,
     para que lo vea la administración."""
     with Session(engine()) as s, s.begin():
         tarea = s.scalars(select(Tarea).where(Tarea.id == tarea_id).with_for_update()).one()
-        _evento(s, tarea, "pregunta_derivada", "proveedor", texto, ahora)
+        _evento(s, tarea, "pregunta_derivada", "proveedor", texto, ahora, final=_por_telefono(canal))
         _evento(s, tarea, "mensaje_agente", "sistema", SIN_PROCESAR, ahora)
 
 
@@ -242,13 +253,14 @@ def guardar_sin_procesar(tarea_id: int, texto: str, ahora: datetime) -> None:
 
 def mensajes(s: Session, tarea_id: int) -> list[dict]:
     """`clase`: `proveedor`, `asistente` o `administracion`, para la burbuja. `resumen`: lo que el agente le pasó a la
-    administración, solo para el detalle de la tarea."""
+    administración, solo para el detalle de la tarea. `telefono`: si se dijo en la llamada."""
     filas = s.execute(select(TareaEvento.tipo, TareaEvento.texto, TareaEvento.final, TareaEvento.creado_en).where(
         TareaEvento.tarea_id == tarea_id, TareaEvento.tipo.in_(TIPOS_CHAT)).order_by(TareaEvento.id)).all()
     return [{"clase": {"proveedor": "proveedor", "administracion": "administracion"}.get(QUIEN[tipo], "asistente"),
              "quien": {"proveedor": "Proveedor", "administracion": "Administración"}.get(QUIEN[tipo], "Asistente"),
              "texto": texto or "", "fecha": creado.astimezone(ZONA), "derivada": tipo == "pregunta_derivada",
-             "resumen": final.get("resumen") if isinstance(final, dict) else None} for tipo, texto, final, creado in filas]
+             "resumen": final.get("resumen") if isinstance(final, dict) else None,
+             "telefono": isinstance(final, dict) and bool(final.get("telefono"))} for tipo, texto, final, creado in filas]
 
 
 def pregunta_pendiente(s: Session, tarea_id: int) -> bool:

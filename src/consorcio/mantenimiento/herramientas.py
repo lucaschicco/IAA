@@ -22,6 +22,8 @@ FUERA_DE_TEMA_PARA_ESCALAR = 3  # mensajes seguidos
 # Con una visita confirmada, estos motivos no escalan: la visita sigue en pie y queda una pregunta para la administración
 NO_TOCAN_LA_VISITA = {"fuera_de_tema": "Tres mensajes seguidos fuera de tema", "agresivo": "El proveedor fue agresivo"}
 FORMATO = "%Y-%m-%d %H:%M"
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
+         "diciembre")
 NOMBRES = ("ver_horarios_libres", "verificar_horario", "confirmar_visita", "registrar_cancelacion", "pasar_a_administracion",
            "escalar", "marcar_fuera_de_tema", "registrar_duracion")
 
@@ -54,6 +56,19 @@ class AlmacenEnMemoria:
 
 def fecha_texto(inicio: datetime) -> str:
     return f"{DIAS[inicio.weekday()].lower()} {inicio:%d/%m} a las {inicio:%H:%M}"
+
+
+def _hora_hablada(h: datetime) -> str:
+    hora = h.hour % 12 or 12
+    franja = "de la mañana" if h.hour < 12 else "del mediodía" if h.hour == 12 else "de la tarde" if h.hour < 20 else "de la noche"
+    minutos = {0: "", 15: " y cuarto", 30: " y media"}.get(h.minute, f" y {h.minute}")
+    return f"{'la' if hora == 1 else 'las'} {hora}{minutos} {franja}"
+
+
+def fecha_hablada(inicio: datetime) -> str:
+    """"el viernes 4 de diciembre a las 2 de la tarde": por teléfono, la voz lee los números."""
+    i = inicio.astimezone(ZONA)
+    return f"el {DIAS[i.weekday()].lower()} {i.day} de {MESES[i.month - 1]} a {_hora_hablada(i)}"
 
 
 def ofrecer(contexto, dia: str | None = None, desde_hora: str | None = None, hasta_hora: str | None = None) -> list[datetime]:

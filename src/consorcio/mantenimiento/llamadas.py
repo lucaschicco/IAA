@@ -1,13 +1,23 @@
-"""Llamada al proveedor con Twilio (demo). Le ofrece un horario libre con anticipación (`horario_a_ofrecer`): con 1 o
-"sí" se confirma con la misma herramienta que usa el agente (`Herramientas.confirmar_visita`: la misma validación, el
-interruptor y los avisos); con 2, "no" o sin respuesta, se le pide que coordine por el link que le compartió la
-administración. Además se intenta un SMS con el link al chat de esa tarea (`portal.link_de_tarea`; el permanente no
-cambia), que puede no salir (`_sms`). Al publicarse un pedido, también se intenta por SMS (`mandar_pedido`).
+"""Llamada al proveedor con Twilio (demo): una conversación por voz con el mismo agente del chat. La llamada se presenta y
+ofrece un horario libre con anticipación (`horario_a_ofrecer`); después, cada cosa que dice el proveedor se procesa como un
+mensaje del portal (`conversacion.procesar_mensaje`, con el canal teléfono): el mismo agente, las mismas herramientas y
+validaciones, los mismos estados, escalados, avisos, interruptor y tope de gasto. La respuesta del agente se dice por voz
+y se escucha otra vez, hasta que:
+- se guardó una fecha: se dice la respuesta, con la fecha hablada, y corta;
+- escaló o quedó una pregunta para la administración: "la administración te responde por el link que te compartió";
+- calló dos veces seguidas, se llegó a `MAX_TURNOS` o el agente falló o no respondió a tiempo: se le pide que siga por el
+  link.
+Lo que dijo el proveedor (marcado "por teléfono") y lo que le contestó el agente quedan en la conversación de la tarea. Si
+no se acordó una fecha, además se intenta un SMS con el link al chat de esa tarea (`portal.link_de_tarea`; el permanente
+no cambia), que puede no salir (`_sms`). Al publicarse un pedido, también se intenta por SMS (`mandar_pedido`).
 
 Twilio llama a las URLs de `web/twilio.py` (públicas, con la firma validada), que traen el token propio de la llamada:
 - `iniciar`: elige el horario, guarda la llamada y le pide a Twilio que llame.
-- `voz`: la pregunta. `responder`: lo que marcó o dijo; vacío, se repite una vez y después se intenta el SMS.
-- `estado`: el statusCallback; si no atendió, estuvo ocupado o falló, también se intenta el SMS.
+- `voz`: la presentación. `responder`: lo que dijo. El turno corre aparte: Twilio corta cada pedido a los pocos segundos
+  (en la prueba real, a los 5 o 6) y el agente tarda más, así que cada pedido espera `ESPERA_POR_PEDIDO` y, si el turno
+  no terminó, contesta con un `Redirect` a la misma URL para que Twilio vuelva a preguntar. Si el turno pasa de
+  `ESPERA_TURNO`, la llamada termina con el link y el `estado` cierra lo que falte.
+- `estado`: el statusCallback; si no atendió, estuvo ocupado, falló o cortó sin acordar, también se intenta el SMS.
 Una llamada que ya no está `iniciada` no se procesa de nuevo. Cada paso, y cada SMS, queda en la conversación de la tarea
 (evento `llamada`), que ven la administración, el proveedor y el agente. Las llamadas a Twilio van fuera de la transacción.
 """
@@ -16,12 +26,15 @@ from __future__ import annotations
 import logging
 import re
 import secrets
+from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import TimeoutError as SinRespuestaATiempo
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..almacen.postgres import (
+    ESTADOS_TAREA_ABIERTA,
     Consorcio,
     LlamadaProveedor,
     PlanMantenimiento,
@@ -33,12 +46,11 @@ from ..almacen.postgres import (
 from ..auth.seguridad import hash_token
 from ..config import config
 from ..identidad import Identidad
-from ..texto import normalizar
-from . import agenda, portal
-from .agenda import DIAS, FERIADOS
+from . import agenda, conversacion, portal
+from .agenda import FERIADOS
 from .configuracion import DatosInvalidos
-from .conversacion import AlmacenBase, _evento, _tarea_de, contexto_de_tarea
-from .herramientas import Herramientas, fecha_texto
+from .conversacion import _evento, _tarea_de
+from .herramientas import fecha_hablada, fecha_texto
 from .tareas import ZONA
 
 log = logging.getLogger("consorcio.mantenimiento")
@@ -48,9 +60,15 @@ EN_CURSO = timedelta(minutes=5)  # mientras tanto no se puede llamar de nuevo
 # y desde las 10, siempre antes de la fecha límite. Si no hay ninguno así, el primero libre
 DIAS_HABILES_DE_ANTICIPACION = 2
 DESDE_LAS = time(10)
-ESPERA_SEGUNDOS = 8
-MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
-         "diciembre")
+ESPERA_SEGUNDOS = 8  # lo que se espera a que empiece a hablar
+ESPERA_POR_PEDIDO = 3.5  # segundos que espera cada pedido de Twilio por el turno: Twilio corta la conexión a los ~5
+ESPERA_TURNO = 12  # segundos de un turno, sumando las vueltas; después, la llamada termina con el link
+MAX_TURNOS = 6  # cosas que dice el proveedor en una llamada; después sigue por el link
+SILENCIOS = 2  # seguidos, cortan la llamada
+IDIOMA_RECONOCIMIENTO = "es-AR"  # lo que dice el proveedor; la voz que habla es es-US (Polly.Lupe)
+PISTAS = ("sí, no, me sirve, lunes, martes, miércoles, jueves, viernes, sábado, mañana, pasado mañana, a la mañana, "
+          "a la tarde, al mediodía, a las nueve, a las diez, a las once, a las doce, a la una, a las dos, a las tres, "
+          "a las cuatro, a las cinco, y media")
 # Para decirlo con su artículo: "por la revisión mensual del ascensor". Un valor que no está en las listas va tal cual
 TIPO_HABLADO = {"Revisión mensual": "la revisión mensual", "Control y recarga": "el control y recarga",
                 "Limpieza y desinfección": "la limpieza y desinfección",
@@ -64,29 +82,26 @@ EQUIPO_HABLADO = {"Ascensor": "del ascensor", "Tanque de agua": "del tanque de a
                   "Instalación de gas": "de la instalación de gas", "Cañerías y desagües": "de las cañerías y desagües",
                   "Caldera": "de la caldera"}
 
-PREGUNTA = ("Hola, te llamamos de la administración del {edificio} por {trabajo}. ¿Podés venir {fecha}? Si podés, decí sí o "
-            "presioná 1. Si no, decí no o presioná 2.")
-CONFIRMADA = "Listo, quedó confirmado {fecha}. ¡Gracias!"
-PROPUESTA = "Listo, le pasamos {fecha} a la administración, que lo confirma por el chat. ¡Gracias!"
-NO_SIRVE = "Ese horario ya no está disponible."
-NO_HAY_PROBLEMA = "No hay problema."
+PREGUNTA = ("Hola, te llamamos de la administración del {edificio} por {trabajo}. Tenemos lugar {fecha}. ¿Te sirve, o qué "
+            "día y hora te queda bien?")
+NO_TE_ESCUCHE = "No te escuché. ¿Qué día y hora te queda bien?"
+A_LA_ADMINISTRACION = "Gracias. La administración te responde por el link que te compartió."
+UN_SEGUNDO = "Dame un segundo."  # mientras el agente piensa, antes del primer Redirect del turno
 AL_PORTAL = "Entrá al link que te compartió la administración: ahí podés elegir otro horario o escribirnos. ¡Gracias!"
 SMS = "Hola, te escribimos de la administración del {edificio} por {trabajo}. Coordiná el día y la hora por acá: {link}"
 PEDIDO_SMS = ("Hola, te escribimos de la administración del {edificio} por {trabajo}. Se puede hacer hasta el {limite}. "
               "Coordiná el día y la hora por acá: {link}")
 
 OFRECIDO = "Llamada: se ofreció el {fecha}"
-ACEPTO = "Aceptó por teléfono"
 PEDIDO_ENVIADO = "Pedido enviado por SMS"
 SMS_ENVIADO = "Se le mandó un SMS con el link al chat de este pedido"
-SMS_NO_SALIO = "No se pudo mandar el SMS"
 POR_EL_PORTAL = "se le pidió que coordine por el portal"
-# Lo que queda en la conversación cuando no se confirma: los tres primeros, por lo que contestó en la llamada; el resto,
-# por el statusCallback (no hubo con quién hablar)
-SIN_CONFIRMAR = {"rechazada": f"No aceptó por teléfono: {POR_EL_PORTAL}",
-                 "no_sirve": f"Aceptó, pero el horario ya no estaba libre: {POR_EL_PORTAL}",
+# Lo que queda en la conversación cuando no se acuerda una fecha: los tres primeros, por cómo terminó la conversación por
+# voz; el resto, por el statusCallback (no hubo con quién hablar, o cortó)
+SIN_CONFIRMAR = {"derivada": f"La llamada quedó para la administración: {POR_EL_PORTAL}",
+                 "sin_acuerdo": f"Sin acuerdo después de {MAX_TURNOS} respuestas por teléfono: {POR_EL_PORTAL}",
                  "sin_respuesta": f"No respondió: {POR_EL_PORTAL}", "no-answer": "No atendió", "busy": "Estuvo ocupado",
-                 "completed": "Cortó sin responder", "failed": "La llamada no se pudo hacer",
+                 "completed": "Cortó sin acordar una fecha", "failed": "La llamada no se pudo hacer",
                  "canceled": "La llamada no se pudo hacer"}
 NO_SE_PUDO_LLAMAR = "No se pudo hacer la llamada"
 # Lo que la administración puede corregir, por código de error de Twilio (twilio.com/docs/api/errors)
@@ -102,6 +117,9 @@ ERRORES_TWILIO = {
             "geográficos de voz (Geo Permissions)."),
     21211: FORMATO, 21217: FORMATO,
 }
+
+_turnos = ThreadPoolExecutor(max_workers=4, thread_name_prefix="llamada")  # los turnos, aparte del pedido de Twilio
+_en_curso: dict[str, Future] = {}  # el turno de cada llamada, por token, mientras Twilio vuelve a preguntar
 
 
 class LlamadaNoEncontrada(LookupError):
@@ -129,19 +147,6 @@ def url(token: str, paso: str) -> str:
 # ------------------------------------------------------------------ lo que se dice
 
 
-def _hora_hablada(h: datetime) -> str:
-    hora = h.hour % 12 or 12
-    franja = "de la mañana" if h.hour < 12 else "del mediodía" if h.hour == 12 else "de la tarde" if h.hour < 20 else "de la noche"
-    minutos = {0: "", 15: " y cuarto", 30: " y media"}.get(h.minute, f" y {h.minute}")
-    return f"{'la' if hora == 1 else 'las'} {hora}{minutos} {franja}"
-
-
-def fecha_hablada(inicio: datetime) -> str:
-    """"el viernes 4 de diciembre a las 2 de la tarde": la voz lee los números."""
-    i = inicio.astimezone(ZONA)
-    return f"el {DIAS[i.weekday()].lower()} {i.day} de {MESES[i.month - 1]} a {_hora_hablada(i)}"
-
-
 def _trabajo(plan: PlanMantenimiento) -> str:
     tipo = TIPO_HABLADO.get(plan.tipo, f"el {plan.tipo.lower()}")
     return f"{tipo} {EQUIPO_HABLADO.get(plan.equipo, f'del {plan.equipo.lower()}')}"
@@ -162,14 +167,26 @@ def _datos(s: Session, llamada: LlamadaProveedor) -> tuple[Tarea, PlanMantenimie
     return tarea, s.get(PlanMantenimiento, tarea.plan_id), s.get(Proveedor, tarea.proveedor_id), edificio
 
 
-def _twiml_pregunta(token: str, texto: str, intento: int) -> str:
+def _twiml_preguntar(token: str, texto: str, turno: int, silencios: int) -> str:
+    """Dice `texto` y escucha. Sin respuesta, Twilio igual llama a `respuesta`, con `SpeechResult` vacío."""
     from twilio.twiml.voice_response import VoiceResponse
 
     r = VoiceResponse()
-    pregunta = r.gather(input="dtmf speech", num_digits=1, timeout=ESPERA_SEGUNDOS, speech_timeout="auto", language="es-US",
-                        hints="sí, no", action=f"{url(token, 'respuesta')}?intento={intento}", method="POST",
-                        action_on_empty_result=True)
-    pregunta.say(texto, voice=config.twilio_voz, language="es-US")
+    escucha = r.gather(input="speech", timeout=ESPERA_SEGUNDOS, speech_timeout="auto", language=IDIOMA_RECONOCIMIENTO,
+                       hints=PISTAS, action=f"{url(token, 'respuesta')}?turno={turno}&silencios={silencios}",
+                       method="POST", action_on_empty_result=True)
+    escucha.say(texto, voice=config.twilio_voz, language="es-US")
+    return str(r)
+
+
+def _twiml_volver(token: str, turno: int, silencios: int, vuelta: int) -> str:
+    """Que Twilio vuelva a pedir el resultado del turno. La primera vez del turno dice `UN_SEGUNDO`; después, nada."""
+    from twilio.twiml.voice_response import VoiceResponse
+
+    r = VoiceResponse()
+    if vuelta == 1:
+        r.say(UN_SEGUNDO, voice=config.twilio_voz, language="es-US")
+    r.redirect(f"{url(token, 'respuesta')}?turno={turno}&silencios={silencios}&vuelta={vuelta}", method="POST")
     return str(r)
 
 
@@ -181,14 +198,6 @@ def _twiml_decir(texto: str | None) -> str:
         r.say(texto, voice=config.twilio_voz, language="es-US")
     r.hangup()
     return str(r)
-
-
-def _respuesta(digitos: str, habla: str) -> str | None:
-    """"si", "no" o None. Una tecla manda; si habló, vale la primera de las dos palabras que dijo."""
-    if digitos in ("1", "2"):
-        return "si" if digitos == "1" else "no"
-    palabra = re.search(r"\b(si|no)\b", normalizar(habla))
-    return palabra.group(1) if palabra else None
 
 
 # ------------------------------------------------------------------ desde el detalle de la tarea
@@ -298,27 +307,30 @@ def voz(token: str) -> str:
             return _twiml_decir(None)
         llamada.atendida_en = llamada.atendida_en or datetime.now(ZONA)  # Twilio pide la TwiML cuando atiende
         _, plan, _, edificio = _datos(s, llamada)
-        return _twiml_pregunta(token, PREGUNTA.format(edificio=edificio, trabajo=_trabajo(plan),
-                                                      fecha=fecha_hablada(llamada.inicio_ofrecido)), 1)
+        return _twiml_preguntar(token, PREGUNTA.format(edificio=edificio, trabajo=_trabajo(plan),
+                                                       fecha=fecha_hablada(llamada.inicio_ofrecido)), 1, 0)
 
 
-def _sin_confirmar(s: Session, llamada: LlamadaProveedor, motivo: str, ahora: datetime) -> tuple[int, str, str]:
+def _sin_confirmar(s: Session, llamada: LlamadaProveedor, motivo: str, ahora: datetime) -> tuple[int, str, str] | None:
     """Deja la llamada cerrada y el evento, y crea el link de la tarea. Devuelve la tarea, a qué teléfono y qué SMS mandar,
-    después de la transacción."""
+    después de la transacción. Si la tarea ya tiene una fecha guardada (un turno que se pasó del tiempo y terminó
+    guardándola), la llamada queda `aceptada`, sin evento ni SMS, y devuelve None."""
     tarea, plan, proveedor, edificio = _datos(s, llamada)
-    llamada.estado = {"rechazada": "rechazada", "no_sirve": "rechazada", "failed": "fallida", "canceled": "fallida"}.get(
-        motivo, "sin_respuesta")
     llamada.respondida_en = ahora
+    if tarea.estado in ("confirmada", "fecha_propuesta"):
+        llamada.estado = "aceptada"
+        return None
+    llamada.estado = "fallida" if motivo in ("failed", "canceled") else "sin_respuesta"
     link = _link(s, tarea)
     _evento(s, tarea, "llamada", "sistema", SIN_CONFIRMAR[motivo], ahora,
-            final={"llamada_id": llamada.id, "resultado": "no_sirve" if motivo == "no_sirve" else llamada.estado})
+            final={"llamada_id": llamada.id, "resultado": motivo if motivo in ("derivada", "sin_acuerdo") else llamada.estado})
     return tarea.id, proveedor.telefono, SMS.format(edificio=edificio, trabajo=_trabajo(plan), link=link)
 
 
 def _mandar_sms(telefono: str, texto: str) -> bool:
     try:
         _cliente().messages.create(to=telefono, from_=config.twilio_numero, body=texto)
-    except Exception as e:  # el link quedó creado y la llamada, registrada: la administración lo ve en la conversación
+    except Exception as e:  # el link quedó creado y la llamada, registrada: el SMS es solo un intento extra
         log.warning("no se pudo mandar el SMS al proveedor: %s", _error_twilio(e))
         return False
     return True
@@ -326,13 +338,13 @@ def _mandar_sms(telefono: str, texto: str) -> bool:
 
 def _sms(tarea_id: int, telefono: str, texto: str, ahora: datetime, si_sale: str) -> None:
     """El SMS es un intento extra, después de la transacción. Si sale, `si_sale` queda en la conversación. Si Twilio lo
-    rechaza (una cuenta de prueba no deja mandar mensajes propios: 572006), quedan una línea en el log y "No se pudo
-    mandar el SMS". Nada de eso frena lo demás."""
-    enviado = _mandar_sms(telefono, texto)
+    rechaza (una cuenta de prueba no deja mandar mensajes propios: 572006), queda solo la línea del log: la conversación
+    la ve el proveedor. Nada de eso frena lo demás."""
+    if not _mandar_sms(telefono, texto):
+        return
     try:
         with Session(engine()) as s, s.begin():
-            _evento(s, s.get(Tarea, tarea_id), "llamada", "sistema", si_sale if enviado else SMS_NO_SALIO, ahora,
-                    final={"resultado": "sms" if enviado else "sms_fallido"})
+            _evento(s, s.get(Tarea, tarea_id), "llamada", "sistema", si_sale, ahora, final={"resultado": "sms"})
     except Exception:
         log.exception("no se pudo registrar el SMS de la tarea %s", tarea_id)
 
@@ -356,45 +368,93 @@ def mandar_pedido(tarea_id: int, ahora: datetime) -> None:
         log.exception("no se pudo mandar por SMS el pedido de la tarea %s", tarea_id)
 
 
-def responder(token: str, digitos: str, habla: str, intento: int, ahora: datetime) -> str:
-    """Lo que marcó o dijo el proveedor. Devuelve la TwiML."""
-    crear_tablas()
+def _cerrar(token: str, motivo: str, ahora: datetime) -> None:
+    """`aceptada` si se guardó una fecha; si no, `_sin_confirmar` y el SMS. Si mientras tanto la cerró el statusCallback,
+    no hace nada."""
     sms = None
     with Session(engine()) as s, s.begin():
         llamada = _llamada(s, token)
         if llamada.estado != "iniciada":
-            return _twiml_decir(None)
-        respuesta = _respuesta(digitos, habla)
-        if respuesta is None and intento < 2:
-            _, plan, _, edificio = _datos(s, llamada)
-            return _twiml_pregunta(token, PREGUNTA.format(edificio=edificio, trabajo=_trabajo(plan),
-                                                          fecha=fecha_hablada(llamada.inicio_ofrecido)), intento + 1)
-        if respuesta == "si":
-            tarea = _datos(s, llamada)[0]
-            h = None
-            if tarea.estado == "esperando_proveedor":  # si no, se confirmó o cambió por otro lado
-                h = Herramientas(contexto_de_tarea(s, tarea, ahora), AlmacenBase(s, tarea, ahora))
-                h.confirmar_visita(f"{llamada.inicio_ofrecido.astimezone(ZONA):%Y-%m-%d %H:%M}")
-            if h and h.guardado:
-                llamada.estado, llamada.respondida_en = "aceptada", ahora
-                _evento(s, tarea, "llamada", "sistema", ACEPTO, ahora, final={"llamada_id": llamada.id, "resultado": "aceptada"})
-                fecha = fecha_hablada(llamada.inicio_ofrecido)
-                return _twiml_decir((PROPUESTA if h.guardado[1] else CONFIRMADA).format(fecha=fecha))
-            sms, dicho = _sin_confirmar(s, llamada, "no_sirve", ahora), f"{NO_SIRVE} {AL_PORTAL}"
+            return
+        if motivo == "aceptada":
+            llamada.estado, llamada.respondida_en = "aceptada", ahora
         else:
-            motivo = "rechazada" if respuesta == "no" else "sin_respuesta"
-            sms, dicho = _sin_confirmar(s, llamada, motivo, ahora), f"{NO_HAY_PROBLEMA} {AL_PORTAL}"
-    _sms(*sms, ahora, SMS_ENVIADO)
-    return _twiml_decir(dicho)
+            sms = _sin_confirmar(s, llamada, motivo, ahora)
+    if sms:
+        _sms(*sms, ahora, SMS_ENVIADO)
+
+
+def _procesar(tarea_id: int, texto: str, ahora: datetime):
+    """Lo que dijo, como un mensaje del portal. None si la tarea ya no está abierta o si algo falló: como en el portal, el
+    mensaje queda como pregunta para la administración."""
+    try:
+        with Session(engine()) as s, s.begin():
+            tarea = s.scalars(select(Tarea).where(Tarea.id == tarea_id).with_for_update()).one()
+            if tarea.estado not in ESTADOS_TAREA_ABIERTA:
+                return None
+            return conversacion.procesar_mensaje(s, tarea, texto, ahora, canal="telefono")
+    except Exception:
+        log.exception("no se pudo procesar lo que dijo el proveedor por teléfono en la tarea %s", tarea_id)
+        conversacion.guardar_sin_procesar(tarea_id, texto, ahora, canal="telefono")
+        return None
+
+
+def _turno(token: str, habla: str, turno: int, silencios: int, ahora: datetime) -> str:
+    crear_tablas()
+    with Session(engine()) as s, s.begin():
+        llamada = _llamada(s, token)
+        if llamada.estado != "iniciada":
+            return _twiml_decir(None)
+        tarea_id = llamada.tarea_id
+    habla = habla.replace("\x00", "").strip()[:conversacion.MAX_MENSAJE]
+    if not habla:
+        if silencios + 1 < SILENCIOS:
+            return _twiml_preguntar(token, NO_TE_ESCUCHE, turno, silencios + 1)
+        _cerrar(token, "sin_respuesta", ahora)
+        return _twiml_decir(AL_PORTAL)
+    r = _procesar(tarea_id, habla, ahora)
+    if r and r.guardado:
+        _cerrar(token, "aceptada", ahora)
+        return _twiml_decir(r.respuesta)  # termina con la línea fija de la fecha, hablada
+    if r is None or r.error or r.motivo or r.resumen:
+        _cerrar(token, "derivada", ahora)
+        return _twiml_decir(A_LA_ADMINISTRACION if r and not r.error else AL_PORTAL)
+    if turno >= MAX_TURNOS:
+        _cerrar(token, "sin_acuerdo", ahora)
+        return _twiml_decir(AL_PORTAL)
+    return _twiml_preguntar(token, r.respuesta, turno + 1, 0)
+
+
+def responder(token: str, habla: str, turno: int, silencios: int, vuelta: int, ahora: datetime) -> str:
+    """Lo que dijo el proveedor (`habla`, vacío si calló), en el turno `turno` y con `silencios` seguidos antes. Devuelve
+    la TwiML. En la vuelta 0, el pedido del `Gather`, el turno arranca aparte; en las siguientes (`_twiml_volver`) solo se
+    espera su resultado. Cada pedido espera como mucho `ESPERA_POR_PEDIDO`. Si el turno no termina en `ESPERA_TURNO`,
+    la llamada termina con el link y el turno sigue: lo que haga el agente queda en la conversación, y el statusCallback
+    cierra la llamada y manda el SMS si no se guardó una fecha."""
+    if vuelta == 0:
+        _en_curso[token] = _turnos.submit(_turno, token, habla, turno, silencios, ahora)
+    pendiente = _en_curso.get(token)
+    if pendiente is None:  # no hay un turno en curso (por ejemplo, se reinició la web)
+        return _twiml_decir(AL_PORTAL)
+    try:
+        twiml = pendiente.result(timeout=ESPERA_POR_PEDIDO)
+    except SinRespuestaATiempo:
+        if (vuelta + 2) * ESPERA_POR_PEDIDO <= ESPERA_TURNO:
+            return _twiml_volver(token, turno, silencios, vuelta + 1)
+        log.warning("el turno de la llamada no respondió en %s s: se corta con el link", ESPERA_TURNO)
+        twiml = _twiml_decir(AL_PORTAL)
+    _en_curso.pop(token, None)
+    return twiml
 
 
 def estado(token: str, estado_llamada: str, ahora: datetime) -> None:
-    """El statusCallback, al terminar la llamada. Si nadie la respondió (no atendió, ocupado, falló o cortó antes), se
-    intenta el SMS."""
+    """El statusCallback, al terminar la llamada. Si no se cerró antes (no atendió, ocupado, falló o cortó sin acordar),
+    se intenta el SMS, salvo que la tarea ya tenga una fecha guardada (`_sin_confirmar`)."""
     crear_tablas()
     with Session(engine()) as s, s.begin():
         llamada = _llamada(s, token)
         if llamada.estado != "iniciada":
             return
         sms = _sin_confirmar(s, llamada, estado_llamada if estado_llamada in SIN_CONFIRMAR else "sin_respuesta", ahora)
-    _sms(*sms, ahora, SMS_ENVIADO)
+    if sms:
+        _sms(*sms, ahora, SMS_ENVIADO)
