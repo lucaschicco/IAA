@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% block titulo %}Calendario de visitas{% endblock %}
+{% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <div>
+    <h1>Calendario de visitas de {{ consorcio }}</h1>
+    <p class="nota">Semana del {{ dias[0].strftime("%d/%m/%Y") }} al {{ dias[6].strftime("%d/%m/%Y") }}.</p>
+  </div>
+</header>
+
+<nav class="calendario-semanas" aria-label="Semanas">
+  {% if anterior %}<a href="/mantenimiento/calendario?semana={{ anterior }}" class="volver">{{ i.icono("flecha") }}Semana anterior</a>{% endif %}
+  {% if siguiente %}<a href="/mantenimiento/calendario?semana={{ siguiente }}" class="calendario-siguiente">Semana siguiente{{ i.icono("flecha") }}</a>{% endif %}
+</nav>
+<p class="calendario-leyenda">
+  {% for estado, rotulo in rotulos.items() %}<span class="casilla-{{ estado }}">{{ rotulo }}</span>{% endfor %}
+</p>
+
+<section class="tabla-marco">
+  {% if filas %}
+  <table class="calendario">
+    <thead>
+      <tr><th>Hora</th>{% for dia in dias %}<th>{{ nombres[loop.index0] }} {{ dia.strftime("%d/%m") }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for fila in filas %}
+      <tr>
+        <th>{{ fila.hora.strftime("%H:%M") }}</th>
+        {% for c in fila.casillas %}
+        <td class="casilla-{{ c.estado }}">
+          {%- if c.estado == "visita" %}<a href="/mantenimiento/tareas/{{ c.visita.tarea_id }}">{{ c.visita.equipo }}</a><br>{{ c.visita.proveedor }}
+          {%- elif c.estado == "feriado" %}{{ c.feriado }}
+          {%- else %}<span class="solo-lector">{{ rotulos[c.estado] }}</span>{% endif -%}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">Todavía no hay un horario de visitas. <a href="/mantenimiento/agenda">Cargarlo en la agenda</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

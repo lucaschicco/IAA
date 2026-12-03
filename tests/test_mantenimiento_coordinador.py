@@ -1,0 +1,268 @@
+"""Agente coordinador con herramientas, con un modelo simulado que pide las herramientas que se le guionan. Los primeros
+corren con el almacén en memoria; los que necesitan la conversación guardada, contra la base y el portal."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import replace
+from datetime import date, datetime, time, timedelta
+
+import pytest
+from apoyo_web import cliente_como, vaciar_y_sembrar
+from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from consorcio.agente.semilla import PALMERAS
+from consorcio.almacen import postgres
+from consorcio.cli import main
+from consorcio.config import config
+from consorcio.mantenimiento import coordinador, evaluar
+from consorcio.mantenimiento.agenda import horarios_libres
+from consorcio.mantenimiento.coordinador import ContextoCoordinador, Trabajo, atender
+from consorcio.mantenimiento.herramientas import AlmacenEnMemoria
+from consorcio.mantenimiento.interpretacion import Contexto
+from consorcio.mantenimiento.revision_diaria import revisar_consorcio
+from consorcio.mantenimiento.tareas import ZONA
+from consorcio.web.app import crear_app
+
+USO = {"input_tokens": 1000, "output_tokens": 100, "total_tokens": 1100}
+LIBRE = datetime(2026, 12, 10, 10, tzinfo=ZONA)  # jueves
+CONTEXTO = ContextoCoordinador(
+    consorcio_id="a",
+    agenda=Contexto(ahora=datetime(2026, 12, 3, 9, tzinfo=ZONA), limite=date(2026, 12, 18), duracion=timedelta(minutes=60),
+                    horario={dia: (time(9), time(18)) for dia in range(5)}),
+    trabajo=Trabajo("Ascensor", "Mantenimiento mensual", "Edificio Inventado", acceso_lo_da="encargado"),
+    historial=[("nosotros", "¿Qué día y a qué hora podés venir?")],
+)
+
+
+def _ai(texto: str = "", *llamadas: tuple[str, dict]) -> AIMessage:
+    return AIMessage(content=texto, tool_calls=[{"name": n, "args": a, "id": f"l{i}"} for i, (n, a) in enumerate(llamadas)],
+                     usage_metadata=USO)
+
+
+class Modelo:
+    """Contesta, en orden, lo que se le guionó. Guarda los mensajes que recibió en cada llamada."""
+
+    def __init__(self):
+        self.respuestas, self.recibidos, self.falla = [], [], None
+
+    def bind_tools(self, herramientas):
+        return self
+
+    def invoke(self, mensajes):
+        if self.falla:
+            raise self.falla
+        self.recibidos.append(mensajes)
+        return self.respuestas.pop(0)
+
+
+@pytest.fixture
+def modelo(monkeypatch):
+    m = Modelo()
+    monkeypatch.setattr(coordinador, "obtener_llm", lambda *a, **k: m)
+    monkeypatch.setattr(coordinador, "tope_excedido", lambda: False)
+    monkeypatch.setattr(config, "mantenimiento_llm_provider", "anthropic")  # con el simulado iría por la demo
+    return m
+
+
+def _atender(modelo, *respuestas, contexto=CONTEXTO, mensaje="un mensaje"):
+    modelo.respuestas = list(respuestas)
+    almacen = AlmacenEnMemoria()
+    return atender(mensaje, contexto, almacen), almacen
+
+
+def test_confirmar_una_fecha_valida_guarda_y_una_invalida_no(modelo):
+    r, almacen = _atender(modelo, _ai("", ("confirmar_visita", {"inicio": "2026-12-10 10:00"})), _ai("¡Genial, gracias!"))
+    assert almacen.hechos == [("guardar_fecha", LIBRE, False)]
+    assert r.respuesta == "¡Genial, gracias!\n\nVisita confirmada: jueves 10/12 a las 10:00."
+    r, almacen = _atender(modelo, _ai("", ("confirmar_visita", {"inicio": "2026-12-08 10:00"})), _ai("Ese día es feriado, ¿otro?"))
+    assert almacen.hechos == [] and r.guardado is None and r.respuesta == "Ese día es feriado, ¿otro?"
+    assert modelo.recibidos[-1][-1].content == "No se guardó. Ese día es feriado."  # lo que le devolvió la herramienta
+
+
+def test_con_el_interruptor_la_fecha_queda_propuesta(modelo):
+    r, almacen = _atender(modelo, _ai("", ("confirmar_visita", {"inicio": "2026-12-10 10:00"})), _ai("Gracias."),
+                          contexto=replace(CONTEXTO, aprobar_fechas=True))
+    assert almacen.hechos == [("guardar_fecha", LIBRE, True)]
+    assert r.respuesta.endswith("Fecha propuesta, la administración la confirma: jueves 10/12 a las 10:00.")
+
+
+def test_escalar_por_rechazo_escala_de_inmediato(modelo):
+    r, almacen = _atender(modelo, _ai("", ("escalar", {"motivo": "proveedor_rechaza"})), _ai("Entendido, gracias por avisar."))
+    assert almacen.hechos == [("escalar", "proveedor_rechaza")] and r.motivo == "proveedor_rechaza"
+
+
+def test_mas_de_cinco_herramientas_deja_una_respuesta_fija_y_una_pregunta_pendiente(modelo):
+    ver = ("ver_horarios_libres", {})
+    r, almacen = _atender(modelo, _ai("", ver, ver), _ai("", ver, ver), _ai("", ver, ver))  # la tercera pasaría de 5
+    assert len(r.usadas) == 4 and almacen.hechos == []
+    assert (r.respuesta, r.error) == (coordinador.ESCALADA, True) and r.resumen
+
+
+def test_con_el_modelo_caido_respuesta_fija_y_pregunta_pendiente(modelo):
+    modelo.falla = TimeoutError()
+    r, almacen = _atender(modelo)
+    assert (r.respuesta, r.error, r.motivo) == (coordinador.ESCALADA, True, None) and r.resumen and almacen.hechos == []
+
+
+def test_si_habla_de_confirmar_sin_haber_guardado_se_reemplaza_la_respuesta(modelo):
+    r, almacen = _atender(modelo, _ai("¡Listo! Quedó CONFIRMADO el jueves a las 10."))
+    assert r.respuesta.startswith(coordinador.PEDIR_DIA_Y_HORA) and "Estos horarios están libres: viernes 04/12 a las 09:00" in r.respuesta
+    assert almacen.hechos == [] and "CONFIRMADO" not in r.respuesta
+    # Con una visita confirmada vigente, "sigue confirmada" es verdad: se deja pasar
+    con_visita = replace(CONTEXTO, visita_confirmada=LIBRE)
+    r, _ = _atender(modelo, _ai("Tu visita sigue confirmada para el jueves a las 10."), contexto=con_visita)
+    assert r.respuesta == "Tu visita sigue confirmada para el jueves a las 10."
+    # Si en el mismo mensaje la canceló, ya no está vigente
+    r, _ = _atender(modelo, _ai("", ("registrar_cancelacion", {})), _ai("Listo, queda confirmada la cancelación."),
+                    contexto=con_visita)
+    assert r.respuesta.startswith(coordinador.PEDIR_DIA_Y_HORA)
+
+
+@pytest.mark.parametrize("respuesta, reemplaza", [
+    ("Decime el horario y lo verifico para dejarlo confirmado.", False),  # el caso de la prueba en el navegador
+    ("¿Te confirmo el jueves a las 10?", False),
+    ("¿Confirmamos el viernes a las 9?", False),
+    ("Listo, quedó agendado el jueves a las 10.", True),
+    ("Te esperamos el jueves a las 10.", True),
+    ("Perfecto. Visita confirmada para el jueves.", True),
+])
+def test_el_control_reemplaza_solo_afirmaciones_de_algo_confirmado(modelo, respuesta, reemplaza):
+    r, _ = _atender(modelo, _ai(respuesta))
+    assert (r.respuesta != respuesta) == reemplaza
+    assert r.respuesta.startswith(coordinador.PEDIR_DIA_Y_HORA) == reemplaza
+
+
+def test_con_la_duracion_registrada_en_180_minutos_el_sabado_sirve_a_las_9_y_no_a_las_10(modelo):
+    con_sabado = replace(CONTEXTO, agenda=replace(CONTEXTO.agenda, horario={**CONTEXTO.agenda.horario, 5: (time(9), time(12))}))
+    r, almacen = _atender(modelo, _ai("", ("registrar_duracion", {"minutos": 180})),
+                          _ai("", ("verificar_horario", {"inicio": "2026-12-05 10:00"}), ("verificar_horario", {"inicio": "2026-12-05 09:00"})),
+                          _ai("El sábado podés a las 9."), contexto=con_sabado)
+    assert almacen.hechos == [("registrar_duracion", 180)]
+    assert [u["resultado"] for u in r.usadas[1:]] == ["El trabajo no entra en el horario de ese día.", "Sirve: sábado 05/12 a las 09:00."]
+    r, almacen = _atender(modelo, _ai("", ("registrar_duracion", {"minutos": 600})), _ai("Se lo paso a la administración."))
+    assert almacen.hechos == [] and r.resumen  # más de 8 horas: a la administración
+
+
+# ------------------------------------------------------------------ con la base y el portal
+
+
+@pytest.fixture
+def portal(modelo):
+    """La tarea del ascensor de la demo, con el pedido publicado, y su link."""
+    vaciar_y_sembrar()
+    with postgres.engine().begin() as con:
+        con.execute(text("UPDATE planes_mantenimiento SET dias_tolerancia = 30 WHERE consorcio_id = :c"), {"c": PALMERAS})
+    revisar_consorcio(PALMERAS, datetime.now(ZONA))
+    with postgres.engine().connect() as con:
+        tarea, proveedor = con.execute(text("SELECT id, proveedor_id FROM tareas")).one()
+    admin = cliente_como("demo-admin-palmeras", PALMERAS)
+    html = admin.post(f"/mantenimiento/proveedores/{proveedor}/link", data={"csrf": admin.csrf}).text
+    return tarea, re.search(r'value="http://testserver/proveedor/([^"]+)"', html).group(1)
+
+
+def _escribir(portal, modelo, mensaje: str, *respuestas):
+    tarea, token = portal
+    modelo.respuestas += list(respuestas)
+    cliente = TestClient(crear_app())
+    csrf = re.search(r'name="csrf" value="([^"]+)"', cliente.get(f"/proveedor/{token}/tareas/{tarea}").text).group(1)
+    return cliente.post(f"/proveedor/{token}/tareas/{tarea}", data={"mensaje": mensaje, "csrf": csrf}, follow_redirects=False)
+
+
+def _tarea(portal) -> tuple:
+    with postgres.engine().connect() as con:
+        return tuple(con.execute(text("SELECT estado, motivo_escalado FROM tareas WHERE id = :t"), {"t": portal[0]}).one())
+
+
+def test_registrar_cancelacion_vuelve_a_esperar_y_la_segunda_escala(portal, modelo):
+    with Session(postgres.engine()) as s:
+        libre = horarios_libres(s, PALMERAS, portal[0], datetime.now(ZONA))[0]
+    confirmar = ("confirmar_visita", {"inicio": f"{libre:%Y-%m-%d %H:%M}"})
+    cancelar = ("registrar_cancelacion", {})
+    _escribir(portal, modelo, f"puedo el {libre:%d/%m}", _ai("", confirmar), _ai("Gracias."))
+    assert _tarea(portal) == ("confirmada", None)
+    _escribir(portal, modelo, "no voy a poder ir", _ai("", cancelar), _ai("Gracias por avisar, ¿qué otro día?"))
+    assert _tarea(portal) == ("esperando_proveedor", None)
+    _escribir(portal, modelo, f"entonces el {libre:%d/%m}", _ai("", confirmar), _ai("Gracias."))
+    _escribir(portal, modelo, "tampoco puedo", _ai("", cancelar), _ai("Gracias por avisar."))
+    assert _tarea(portal) == ("escalada", "segunda_cancelacion")
+
+
+@pytest.mark.parametrize("mensajes, escala", [
+    (["¿viste el partido?", "¿y el clima?", "¿qué música te gusta?"], True),
+    (["¿viste el partido?", "¿y el clima?", "bueno, ¿qué días hay?", "¿qué música te gusta?"], False),
+])
+def test_tres_mensajes_seguidos_fuera_de_tema_escalan(portal, modelo, mensajes, escala):
+    for mensaje in mensajes:
+        if mensaje.startswith("bueno"):  # uno que sí es de la visita: la cuenta vuelve a cero
+            _escribir(portal, modelo, mensaje, _ai("Tenés el jueves y el viernes a la mañana."))
+        else:
+            _escribir(portal, modelo, mensaje, _ai("", ("marcar_fuera_de_tema", {})), _ai("Volvamos a la visita: ¿qué día podés?"))
+    assert _tarea(portal) == (("escalada", "fuera_de_tema") if escala else ("esperando_proveedor", None))
+
+
+def test_un_mensaje_repetido_dentro_de_60_segundos_no_se_procesa_dos_veces(portal, modelo):
+    tarea, token = portal
+    primero = _escribir(portal, modelo, "¿qué días tenés?", _ai("Tengo el jueves y el viernes."))
+    assert primero.status_code == 303 and primero.headers["location"] == f"/proveedor/{token}/tareas/{tarea}#ultimo"
+    with postgres.engine().connect() as con:
+        eventos = con.execute(text("SELECT count(*) FROM tareas_eventos WHERE tarea_id = :t"), {"t": tarea}).scalar()
+    segundo = _escribir(portal, modelo, "¿qué días tenés?")  # sin respuesta guionada: si llamara al modelo, fallaría
+    assert segundo.status_code == 303 and len(modelo.recibidos) == 1
+    with postgres.engine().connect() as con:
+        assert con.execute(text("SELECT count(*) FROM tareas_eventos WHERE tarea_id = :t"), {"t": tarea}).scalar() == eventos
+
+
+def test_evaluar_con_el_agente_corre_dev_con_el_modelo_simulado_y_escribe_el_json_fake(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(evaluar, "DIR_EVALUACIONES", tmp_path)
+    assert main(["evaluar-mantenimiento", "--metodo", "agente"]) == 0
+    assert "agente en dev" in capsys.readouterr().out
+    (archivo,) = tmp_path.iterdir()
+    assert archivo.name.endswith("-mantenimiento-agente-dev-fake.json")
+    salida = json.loads(archivo.read_text(encoding="utf-8"))
+    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.4.0")
+    assert salida["tipos"]["proveedor"]["etiqueta"]["n"] == 0  # el agente no clasifica: su etiqueta no se mide
+    assert salida["tipos"]["proveedor"]["paso"]["n"] == 21 and salida["tipos"]["proveedor"]["errores_del_modelo"] == 0
+
+
+def test_con_javascript_el_portal_y_la_administracion_contestan_un_fragmento(portal, modelo):
+    tarea, token = portal
+    cliente = TestClient(crear_app())
+    pagina = cliente.get(f"/proveedor/{token}/tareas/{tarea}").text
+    csrf = re.search(r'name="csrf" value="([^"]+)"', pagina).group(1)
+    assert 'src="/estaticos/conversacion.js"' in pagina and 'data-conversacion="conversacion"' in pagina
+    modelo.respuestas = [_ai("Tengo el jueves y el viernes.")]
+    r = cliente.post(f"/proveedor/{token}/tareas/{tarea}", data={"mensaje": "¿qué días tenés?", "csrf": csrf},
+                     headers={"X-Fragmento": "1"})  # la página mostraba un mensaje: el pedido
+    assert r.status_code == 200 and r.headers["X-Fragmento"] == "1" and "<html" not in r.text
+    assert r.text.count('class="conv-mensaje') == 2 and "¿qué días tenés?" in r.text and "Tengo el jueves" in r.text
+    r = cliente.post(f"/proveedor/{token}/tareas/{tarea}", data={"mensaje": "", "csrf": csrf}, headers={"X-Fragmento": "3"})
+    assert r.status_code == 422 and "Escribí un mensaje." in r.text and r.headers["X-Fragmento"] == "1"
+    admin = cliente_como("demo-admin-palmeras", PALMERAS)
+    r = admin.post(f"/mantenimiento/tareas/{tarea}/responder", data={"mensaje": "Hola, soy la administración", "csrf": admin.csrf},
+                   headers={"X-Fragmento": "3"})
+    assert r.status_code == 200 and r.text.count('class="conv-mensaje conv-administracion"') == 1 and "<html" not in r.text
+
+
+@pytest.mark.parametrize("minutos, sirve", [(120, True), (240, False)])
+def test_cambiar_la_duracion_vuelve_a_validar_la_visita_confirmada_sin_tocarla(modelo, minutos, sirve):
+    sabado = replace(CONTEXTO.agenda, horario={**CONTEXTO.agenda.horario, 5: (time(9), time(12))})
+    con_visita = replace(CONTEXTO, agenda=sabado, visita_confirmada=datetime(2026, 12, 5, 9, tzinfo=ZONA))
+    r, almacen = _atender(modelo, _ai("", ("registrar_duracion", {"minutos": minutos})), _ai("Lo vemos."), contexto=con_visita)
+    assert almacen.hechos == [("registrar_duracion", minutos)]  # la visita no se cambia sola
+    resultado = r.usadas[0]["resultado"]
+    if sirve:
+        assert resultado.endswith("La visita del sábado 05/12 a las 09:00 sigue sirviendo.")
+    else:
+        assert "la visita del sábado 05/12 a las 09:00 ya no sirve: El trabajo no entra en el horario de ese día." in resultado
+
+
+def test_confirmar_la_misma_fecha_ya_confirmada_no_guarda_ni_agrega_la_linea(modelo):
+    con_visita = replace(CONTEXTO, visita_confirmada=LIBRE)
+    r, almacen = _atender(modelo, _ai("", ("confirmar_visita", {"inicio": "2026-12-10 10:00"})), _ai("Perfecto, nos vemos."),
+                          contexto=con_visita)
+    assert almacen.hechos == [] and r.guardado is None and r.respuesta == "Perfecto, nos vemos."
+    assert r.usadas[0]["resultado"].startswith("Ya estaba confirmada para el jueves 10/12 a las 10:00")

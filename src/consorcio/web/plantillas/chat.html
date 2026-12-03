@@ -6,6 +6,7 @@
 {% set SUGERENCIAS = ["¿Puedo tener mascotas?", "¿Cuánto pago de expensas este mes?", "Mostrame los documentos del consorcio"] %}
 {% block contenido %}
 <div class="chat">
+  {% include "_avisos_proximos.html" %}
   <header class="chat-cabecera">
     <div>
       <span>Asistente del consorcio</span>

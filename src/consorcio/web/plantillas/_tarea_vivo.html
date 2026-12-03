@@ -1,0 +1,9 @@
+{# La respuesta de `/mantenimiento/tareas/<id>/vivo` cuando algo cambió: la consulta nueva (reemplaza a la vieja) y las
+   partes que se actualizan solas, con hx-swap-oob. #}
+{% import "_tarea_partes.html" as partes with context %}
+{{ partes.consulta() }}
+{{ partes.estado(true) }}
+{{ partes.fecha_propuesta(true) }}
+{{ partes.pregunta(true) }}
+{{ partes.conversacion(true) }}
+{{ partes.llamar(true) }}

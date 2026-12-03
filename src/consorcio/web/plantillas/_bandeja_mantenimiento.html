@@ -1,0 +1,18 @@
+<h2>Mantenimiento</h2>
+<section class="tabla-marco">
+  <table>
+    <thead><tr><th>Mantenimiento</th><th>Qué espera</th><th>Proveedor</th><th>Vencimiento</th><th>Desde</th></tr></thead>
+    <tbody>
+      {% for t in mantenimiento %}
+      <tr>
+        <td><a href="/mantenimiento/tareas/{{ t.tarea_id }}">{{ t.equipo }}</a><br>{{ t.tipo }}</td>
+        <td>{{ t.espera }}</td>
+        <td>{{ t.proveedor }}</td>
+        <td>{{ t.vencimiento.strftime("%d/%m/%Y") }}</td>
+        <td>{{ t.desde.strftime("%d/%m/%Y %H:%M") }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% if lista %}<h2>Reclamos y derivaciones</h2>{% endif %}

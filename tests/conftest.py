@@ -1,4 +1,4 @@
-"""Entorno común de los tests: nunca un modelo real, MLflow ni el bucket de los crudos.
+"""Entorno común de los tests: nunca un modelo real, MLflow, el bucket de los crudos ni Twilio.
 
 Se fija antes de que cualquier test importe `consorcio.config` (pytest carga este archivo primero);
 si se dejara en cada test, el orden de importación decidía si una corrida de prueba terminaba
@@ -13,6 +13,15 @@ ENTORNO_FIJO = {
     "LLM_PROVIDER": "fake",
     "LLM_MODEL": "",
     "LLM_MODEL_VISION": "",
+    "MANTENIMIENTO_LLM_PROVIDER": "",
+    # Sin Twilio: una llamada o un SMS de verdad desde un test sale plata y le llega a alguien
+    "TWILIO_ACCOUNT_SID": "",
+    "TWILIO_AUTH_TOKEN": "",
+    "TWILIO_NUMERO": "",
+    "URL_PUBLICA": "",
+    "TWILIO_VOZ": "Polly.Lupe-Neural",
+    "NGROK_AUTHTOKEN": "",  # solo lo usa el túnel de la demo
+    "MANTENIMIENTO_LLM_MODEL": "",
     "FAKE_GUIONADO": "false",
     "TOPE_USD_MENSUAL": "20",
     "MEMORIA_MENSAJES": "6",

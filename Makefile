@@ -4,7 +4,7 @@ RUN = $(COMPOSE) exec app
 # Base propia de los tests: varios la borran, y solo corren sobre esta (BASES_DESCARTABLES)
 TEST_POSTGRES_URL = postgresql+psycopg://consorcio:consorcio@postgres:5432/consorcio_test
 
-.PHONY: build up down logs shell ingestar preguntar expensas evaluar-consultas evaluar-agente diagnosticar-agente test lint evaluar-ocr psql bot bot-logs bot-down respaldar restaurar consorcios asignar migrar consultas
+.PHONY: build up down logs shell ingestar preguntar expensas evaluar-consultas evaluar-agente evaluar-mantenimiento diagnosticar-agente test lint evaluar-ocr psql bot bot-logs bot-down respaldar restaurar consorcios asignar migrar consultas
 
 build:        ## Construye la imagen de la app
 	$(COMPOSE) build
@@ -39,6 +39,9 @@ evaluar-consultas:  ## make evaluar-consultas [PARTICION=dev|test|todas] [CON_MO
 evaluar-agente:  ## make evaluar-agente [PARTICION=dev] [ROUTER=ambos|modelo|palabras] [DETALLE=1] [PAUSA=segundos]; test pide TEST_FINAL=1
 	$(RUN) consorcio evaluar-agente datos/evaluacion/mensajes_agente.csv --particion $(or $(PARTICION),dev) --router $(or $(ROUTER),ambos) $(if $(TEST_FINAL),--test-final) $(if $(DETALLE),,--sin-detalle) $(if $(PAUSA),--pausa $(PAUSA))
 
+evaluar-mantenimiento:  ## make evaluar-mantenimiento [METODO=baseline|agente] [PARTICION=dev]; test pide CONFIRMAR_TEST=1
+	$(RUN) consorcio evaluar-mantenimiento --metodo $(or $(METODO),baseline) --particion $(or $(PARTICION),dev) $(if $(CONFIRMAR_TEST),--confirmar-test)
+
 diagnosticar-agente:  ## make diagnosticar-agente [ARCHIVO=docs/evaluaciones/...json] [ROUTER=modelo|palabras] [COMPARAR=corrida-anterior.json]
 	$(RUN) consorcio diagnosticar-agente $(ARCHIVO) --router $(or $(ROUTER),modelo) $(if $(COMPARAR),--comparar $(COMPARAR))
 
@@ -58,7 +61,7 @@ bot-logs:
 bot-down:
 	$(COMPOSE) --profile bot stop bot
 
-.PHONY: web web-logs web-down sembrar-demo gasto borrar-trazas
+.PHONY: web web-logs web-down sembrar-demo revisar-mantenimiento gasto borrar-trazas
 
 web:          ## Levanta la web de pruebas en http://127.0.0.1:8000 (ver WEB_* en .env)
 	$(COMPOSE) --profile web up -d web
@@ -71,6 +74,9 @@ web-down:
 
 sembrar-demo: ## Crea los consorcios y usuarios inventados de la web (idempotente)
 	$(RUN) consorcio sembrar-demo
+
+revisar-mantenimiento: ## Tarea diaria del mantenimiento. make revisar-mantenimiento [FECHA=AAAA-MM-DD]
+	$(RUN) consorcio revisar-mantenimiento $(if $(FECHA),--fecha $(FECHA))
 
 # ---- Login (src/consorcio/auth/, de Lucas)
 .PHONY: alta-consorcio alta-unidades api

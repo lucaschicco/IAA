@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% block titulo %}Agenda de visitas{% endblock %}
+{% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <div>
+    <h1>Agenda de visitas de {{ consorcio }}</h1>
+    <p class="nota">El horario en que el edificio recibe visitas: vale para todos los trabajos, abra quien abra. Un día vacío es un día sin visitas. <a href="/mantenimiento/calendario">Ver el calendario</a>.</p>
+  </div>
+</header>
+
+<h2>Horario de visitas</h2>
+<form method="post" action="/mantenimiento/agenda" class="pila">
+  {% include "_csrf.html" %}
+  <section class="tabla-marco">
+    <table>
+      <thead><tr><th>Día</th><th>Desde</th><th>Hasta</th></tr></thead>
+      <tbody>
+        {% for nombre in dias %}
+        {% set dia = loop.index0 %}
+        <tr>
+          <td>{{ nombre }}</td>
+          {% for campo in ("desde", "hasta") %}
+          {% set elegida = horario[dia][loop.index0] %}
+          <td>
+            <select name="{{ campo }}_{{ dia }}" aria-label="{{ nombre }}, {{ campo }}">
+              <option value="">Sin visitas</option>
+              {% for hora in horas %}<option value="{{ hora }}"{% if hora == elegida %} selected{% endif %}>{{ hora }}</option>{% endfor %}
+            </select>
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% if error %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error }}</span></p>{% endif %}
+  <button type="submit">{{ i.icono("listo") }}Guardar</button>
+</form>
+
+<h2>Próximas visitas confirmadas</h2>
+<section class="tabla-marco">
+  {% if visitas %}
+  <table>
+    <thead><tr><th>Mantenimiento</th><th>Proveedor</th><th>Inicio</th><th>Fin</th></tr></thead>
+    <tbody>
+      {% for v in visitas %}
+      <tr>
+        <td>{{ v.equipo }}<br>{{ v.tipo }}</td>
+        <td>{{ v.proveedor }}</td>
+        <td>{{ v.inicio.strftime("%d/%m/%Y %H:%M") }}</td>
+        <td>{{ v.fin.strftime("%d/%m/%Y %H:%M") }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">No hay visitas confirmadas.</p>
+  {% endif %}
+</section>
+{% endblock %}

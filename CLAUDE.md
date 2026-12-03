@@ -19,7 +19,7 @@ administración de consorcios:
   - consultas con cita verificada, en dos pasos;
   - agente con router;
   - web con login, carga masiva, bandeja, revisión, consultas de la administración y CRM.
-- **Fuera de esta etapa:** facturas, proveedores, calendario y WhatsApp.
+- **Fuera de esta etapa:** facturas y WhatsApp. Proveedores y calendario entran con el módulo de mantenimiento.
 - **Telegram está congelado:** no cambiar su comportamiento ni pasarlo por el router.
 
 Idioma del proyecto: **español** en docs, nombres, mensajes de commit y textos de la UI. Mantenerlo.

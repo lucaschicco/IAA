@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% block titulo %}Tareas de mantenimiento{% endblock %}
+{% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <div>
+    <h1>Tareas de mantenimiento de {{ consorcio }}</h1>
+    <p class="nota">Cada tarea es un vencimiento de un mantenimiento programado.</p>
+  </div>
+</header>
+
+<section class="tarjeta">
+  <form method="post" action="/mantenimiento/tareas/aprobacion">
+    {% include "_csrf.html" %}
+    <input type="hidden" name="activo" value="{{ 'no' if aprobar_fechas else 'si' }}">
+    <p><strong>Quiero aprobar las fechas y los avisos antes de que salgan:</strong> {{ "prendido" if aprobar_fechas else "apagado" }}.
+      {{ "Las fechas que acuerda el asistente esperan tu aprobación." if aprobar_fechas else "El asistente confirma solo las fechas válidas." }}</p>
+    <button type="submit" class="secundario">{{ "Apagar" if aprobar_fechas else "Prender" }}</button>
+  </form>
+</section>
+
+{% if revision_a_mano %}
+<section class="tarjeta">
+  <h2>Correr revisión</h2>
+  <p class="nota">Solo en la demo: corre la tarea diaria de {{ consorcio }} como si fuera esa fecha, a las 08:00.</p>
+  <form method="post" action="/mantenimiento/tareas/revisar" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Fecha <input type="date" name="fecha" value="{{ fecha }}" required></label>
+    {% if error %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error }}</span></p>{% endif %}
+    <button type="submit">{{ i.icono("listo") }}Correr revisión</button>
+  </form>
+  {% if resumen %}
+  <div role="status">
+    <p>Tareas creadas: {{ resumen.tareas_creadas }}</p>
+    <p>Pedidos publicados: {{ resumen.pedidos_publicados }}</p>
+    <p>Recordatorios: {{ resumen.recordatorios }}</p>
+    <p>Avisos publicados: {{ resumen.avisos_publicados }}</p>
+    <p>Escaladas: {% for motivo, cantidad in resumen.escalados.items() %}{{ motivos.get(motivo, motivo) }} ({{ cantidad }}){{ ", " if not loop.last }}{% else %}ninguna{% endfor %}</p>
+    <p>Mantenimientos programados salteados: {% for p in resumen.planes_salteados %}{{ p.plan }}{{ ", " if not loop.last }}{% else %}ninguno{% endfor %}</p>
+    <p>Tareas salteadas: {% for t in resumen.tareas_salteadas %}{{ t.tarea }}{{ ", " if not loop.last }}{% else %}ninguna{% endfor %}</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="tarjeta">
+  <h2>Reiniciar demo</h2>
+  <p class="nota">Solo en la demo: borra las tareas de {{ consorcio }} con sus mensajes y vuelve los mantenimientos programados a los vencimientos de la siembra, contados desde hoy. No toca proveedores, links ni el horario de visitas.</p>
+  <form method="post" action="/mantenimiento/tareas/reiniciar-demo" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label><span><input type="checkbox" name="confirmar" value="si" required> Sí, borrar las tareas de la demo</span></label>
+    {% if error_reinicio %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error_reinicio }}</span></p>{% endif %}
+    <button type="submit" class="peligro">{{ i.icono("cruz") }}Reiniciar demo</button>
+  </form>
+  {% if reinicio %}
+  <p role="status">Borradas: {{ reinicio.tareas }} {{ "tarea" if reinicio.tareas == 1 else "tareas" }}, {{ reinicio.eventos }} {{ "evento" if reinicio.eventos == 1 else "eventos" }} y {{ reinicio.avisos }} {{ "aviso" if reinicio.avisos == 1 else "avisos" }}.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% for titulo, lista, vacio in [("Abiertas", abiertas, "No hay tareas abiertas."), ("Cerradas", cerradas, "Todavía no hay tareas cerradas.")] %}
+<h2>{{ titulo }}</h2>
+<section class="tabla-marco">
+  {% if lista %}
+  <table>
+    <thead><tr><th>Mantenimiento</th><th>Proveedor</th><th>Vencimiento</th><th>Estado</th><th>Fecha confirmada</th></tr></thead>
+    <tbody>
+      {% for t in lista %}
+      <tr>
+        <td><a href="/mantenimiento/tareas/{{ t.id }}#ultimo">{{ t.equipo }}</a><br>{{ t.tipo }}</td>
+        <td>{{ t.proveedor }}</td>
+        <td>{{ t.vencimiento.strftime("%d/%m/%Y") }}</td>
+        <td><span class="estado">{{ estados.get(t.estado, t.estado) }}</span>
+          {% if t.motivo_escalado %}<br>{{ motivos.get(t.motivo_escalado, t.motivo_escalado) }}{% endif %}
+          {% if t.sin_reporte %}<br>Sin reporte{% endif %}
+          {% if t.sin_comprobante %}<br>Sin comprobante{% endif %}</td>
+        <td>{% if t.fecha_confirmada %}{{ t.fecha_confirmada.strftime("%d/%m/%Y %H:%M") }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">{{ vacio }}</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

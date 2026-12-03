@@ -30,6 +30,7 @@ from ..almacen.postgres import (
     engine,
 )
 from ..identidad import Identidad, membresias_de, resolver_identidad
+from ..mantenimiento import integracion
 from . import revision
 from .bandeja import listar_solicitudes
 
@@ -46,7 +47,9 @@ def consorcios_administrados(sujeto_externo: str) -> list[tuple[Identidad, str]]
 
 def panel(sujeto_externo: str, ahora: datetime | None = None) -> dict:
     ahora = ahora or datetime.now(UTC)
-    consorcios = [_consorcio(identidad, nombre, ahora) for identidad, nombre in consorcios_administrados(sujeto_externo)]
+    administrados = consorcios_administrados(sujeto_externo)
+    identidades = [identidad for identidad, _ in administrados]
+    consorcios = [_consorcio(identidad, nombre, ahora) for identidad, nombre in administrados]
     pendientes = sorted((p for c in consorcios for p in c["pendientes"]), key=lambda p: p["creado_en"])
     esperas = [c["espera_mas_vieja_s"] for c in consorcios if c["espera_mas_vieja_s"] is not None]
     consultas = sorted((q for c in consorcios for q in c["consultas"]), key=lambda q: q["creado_en"], reverse=True)
@@ -54,6 +57,9 @@ def panel(sujeto_externo: str, ahora: datetime | None = None) -> dict:
         "consorcios": consorcios,
         "pendientes": pendientes[:MAX_LISTA * 2],  # lo más viejo primero: es lo que más espera
         "consultas": consultas[:MAX_LISTA],
+        "visitas": integracion.proximas_visitas(identidades, ahora),
+        "novedades": integracion.novedades(identidades, ahora),
+        "unidades_sin_usuario": integracion.unidades_sin_usuario(identidades, ahora),
         "totales": {
             "pendientes": sum(c["total_pendientes"] for c in consorcios),
             "consultas": sum(c["semana"]["consultas"] for c in consorcios),
@@ -71,6 +77,9 @@ def _consorcio(identidad: Identidad, nombre: str, ahora: datetime) -> dict:
     crear_tablas()
     pendientes = [{**s, "consorcio_id": identidad.consorcio_id, "consorcio": nombre}
                   for s in listar_solicitudes(identidad, estado="pendiente")]
+    pendientes += [{"id": t["tarea_id"], "tipo": "mantenimiento", "titulo": f"{t['equipo']}: {t['espera']}",
+                    "creado_en": t["desde"], "consorcio_id": identidad.consorcio_id, "consorcio": nombre}
+                   for t in integracion.para_atender(identidad)]
     with Session(engine()) as s:
         semana = _semana(s, identidad.consorcio_id, ahora - timedelta(days=DIAS))
         consultas = [{**q, "consorcio_id": identidad.consorcio_id, "consorcio": nombre}
@@ -86,6 +95,7 @@ def _consorcio(identidad: Identidad, nombre: str, ahora: datetime) -> dict:
         "resolucion_mediana_s": resolucion,
         "total_pendientes": len(pendientes), "sin_revisar": len(revision.listar(identidad, "pendientes")),
         "semana": semana, "consultas": consultas, "cobro": cobro, "documentos": documentos,
+        "mantenimiento": integracion.resumen_consorcio(identidad),
     }
 
 

@@ -138,6 +138,7 @@ code { font-family: ui-monospace, Consolas, monospace; }
 }
 .sub-item .icono { width: 16px; height: 16px; }
 .sub-item:hover { color: var(--texto); }
+.sub-mantenimiento .sub-item { white-space: normal; } /* "Mantenimientos programados" no entra en una línea */
 .sub-item[aria-current] { color: var(--enlace); font-weight: 600; }
 
 .menu-pie { flex: none; display: flex; flex-direction: column; gap: 3px; padding-top: 10px; border-top: 1px solid var(--borde); }
@@ -875,3 +876,53 @@ a.opcion-consorcio { display: flex; text-decoration: none; }
 .consultar-respuesta { padding: 16px; border-radius: 16px; background: var(--superficie); box-shadow: inset 0 0 0 1px var(--borde); overflow-wrap: anywhere; }
 .consultar-respuesta .consultar-pregunta { margin: 0 0 8px; }
 .consultar-respuesta.sin-respaldo .resultado { color: var(--suave); }
+
+/* Calendario de visitas */
+.calendario-semanas, .calendario-leyenda { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.calendario-siguiente { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--enlace); font-weight: 600; text-decoration: none; }
+.calendario-leyenda span { padding: 4px 10px; border: 1px solid var(--borde); border-radius: 8px; font-size: .85rem; }
+.calendario th, .calendario td { position: relative; padding: 6px 8px; border: 1px solid var(--borde); font-size: .8rem; }
+.casilla-disponible { background: var(--verde-fondo); color: var(--verde); }
+.casilla-visita { background: var(--ambar-fondo); color: var(--texto); }
+.casilla-feriado { background: var(--rojo-fondo); color: var(--rojo); }
+.casilla-fuera_de_horario { background: var(--superficie-2); color: var(--suave); }
+.casilla-pasado { background: var(--borde); color: var(--suave); }
+
+/* Portal del proveedor y conversación de una tarea de mantenimiento (conv-*: `.chat` es del chat de los vecinos) */
+.portal { max-width: 720px; margin: 0 auto; padding: 16px; }
+.portal-pedido { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; padding: 14px 16px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); color: var(--texto); text-decoration: none; }
+.portal-pedido .estado { align-self: flex-start; }
+/* El chat del portal ocupa la pantalla: la conversación con su propio scroll y el cuadro para escribir siempre abajo */
+.portal-conv { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding-bottom: 0; }
+.conv-cabeza { flex: none; }
+.conv-cabeza h1 { margin: 4px 0; font-size: 1.4rem; }
+.conv-cabeza p { margin: 0; }
+.conv-lista { display: flex; flex-direction: column; gap: 10px; padding: 12px 4px; overflow-y: auto; }
+.portal-conv .conv-lista { flex: 1; min-height: 0; }
+.conv-admin .conv-lista { max-height: 60vh; padding: 12px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie-2); }
+.conv-pie { flex: none; padding: 10px 0 calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--borde); background: var(--fondo); }
+.conv-pie .alerta { margin: 0 0 8px; }
+.conv-escribir { display: flex; gap: 8px; align-items: flex-end; }
+.conv-escribir textarea { flex: 1; min-width: 0; resize: vertical; }
+.conv-mensaje { max-width: 85%; padding: 10px 14px; border: 1px solid var(--borde); border-radius: 16px; background: var(--superficie); }
+.conv-mensaje small { color: var(--suave); }
+.conv-mensaje p { margin: 4px 0 0; }
+.conv-asistente { align-self: flex-start; border-bottom-left-radius: 4px; }
+.conv-administracion { align-self: flex-start; border-bottom-left-radius: 4px; background: var(--ambar-fondo); border-color: transparent; }
+.conv-proveedor { align-self: flex-end; border-bottom-right-radius: 4px; background: var(--menu-activo); }
+.conv-esperando { color: var(--suave); font-style: italic; }
+
+/* Avisos de las visitas de mantenimiento (avisos-*: `.aviso` y `.aviso-numero` son de otras pantallas) */
+.avisos-recuadro { flex: none; margin-bottom: 14px; padding: 12px 16px; border-radius: var(--radio); background: var(--ambar-fondo); }
+.avisos-recuadro header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.avisos-recuadro strong { display: flex; align-items: center; gap: 8px; }
+.avisos-recuadro ul { margin: 6px 0 0; padding-left: 20px; font-size: .9rem; }
+.avisos-item { margin-bottom: 12px; padding: 16px 18px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); }
+.avisos-item p { margin: 0 0 8px; }
+.avisos-datos { margin: 0; padding-left: 20px; color: var(--suave); }
+
+/* Los campos que la regla de los de texto no nombraba (los usan los formularios de mantenimiento): mismos valores */
+input[type="tel"], input[type="number"], input[type="date"], input[type="time"], input[type="datetime-local"] {
+  width: 100%; padding: 13px 15px; border: 1.5px solid var(--borde); border-radius: 14px;
+  background: var(--superficie); color: var(--texto); font: inherit;
+}

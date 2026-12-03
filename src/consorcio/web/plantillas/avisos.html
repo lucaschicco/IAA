@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% block titulo %}Avisos{% endblock %}
+{% block contenido %}
+<div class="ancho">
+<header class="encabezado">
+  <div>
+    <h1>Avisos</h1>
+    <p class="nota">Las visitas de mantenimiento del edificio que te tocan.</p>
+  </div>
+</header>
+{% for a in lista %}
+<article class="avisos-item">
+  <p class="pie">{{ a.rotulo }} · {{ a.publicado_en.strftime("%d/%m %H:%M") }}{% if a.nuevo %} <span class="estado">Nuevo</span>{% endif %}</p>
+  <p>{{ a.texto }}</p>
+  <ul class="avisos-datos">{% for linea in a.bloque %}<li>{{ linea }}</li>{% endfor %}</ul>
+</article>
+{% else %}
+<p class="nota">Todavía no tenés avisos.</p>
+{% endfor %}
+</div>
+{% endblock %}
