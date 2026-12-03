@@ -71,3 +71,12 @@ proveedores en el tapado) siguen valiendo.
 - `ruff` y la suite completa en la rama: 15 tests de la capa en `test_mantenimiento_trazas.py`.
 - Una corrida real de dev con Claude Haiku 5.5 (unos 0,02 USD): mismos números que la del 02/12, y en MLflow cada
   mensaje con su sesión, sus herramientas y su costo.
+
+## Cambios del 03/12, después de mirar la VM
+
+- Una corrida de mantenimiento lleva el proveedor y el modelo de mantenimiento, no los del chat
+  (`observabilidad._etiquetas_modelos`).
+- La sesión `tarea-<id>` se fija sola en los cuatro pasos cuando hay tarea; el aviso y el cierre reciben la tarea.
+- El cierre lleva el usuario de la administración, por su número.
+- Cada paso mide `segundos` y `excepcion`, además de lo del contador.
+
