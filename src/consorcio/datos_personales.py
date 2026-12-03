@@ -31,6 +31,7 @@ _TELEFONO = re.compile(
     r"(?:"
     r"(?:\+?54[\s-]?)?(?:9[\s-]?)?(?:\(?0?\d{2,4}\)?[\s-]?)?(?:15[\s-]?)?\d{3,4}[\s-]\d{4}"
     r"|\d{10}"  # celular sin separadores: código de área y número
+    r"|\+549?\d{10}"  # E.164, como guarda el mantenimiento el teléfono del proveedor (02/12)
     r")(?![\d]|[.,]\d)"
 )
 # 7 u 8 dígitos, con o sin puntos. No es un importe si va después de "$" o sigue con decimales
@@ -139,17 +140,28 @@ def tapar_valor(valor: Any, conocidos: Conocidos | None = None) -> Any:
 def cargar_conocidos() -> Conocidos:
     """Los nombres y direcciones de todos los consorcios: personas y domicilios de los documentos,
     direcciones (el texto completo y calle con número), la dirección de cada consorcio, los propietarios
-    de las liquidaciones y los nombres de los usuarios."""
+    de las liquidaciones, los nombres de los usuarios y el nombre y el contacto de los proveedores de
+    mantenimiento (sus llamadas al modelo llevan el texto del proveedor a las trazas)."""
     from sqlalchemy import select
     from sqlalchemy.orm import Session
 
-    from .almacen.postgres import Consorcio, Direccion, LiquidacionUnidad, Persona, Usuario, engine
+    from .almacen.postgres import (
+        Consorcio,
+        Direccion,
+        LiquidacionUnidad,
+        Persona,
+        Proveedor,
+        Usuario,
+        engine,
+    )
 
     with Session(engine()) as s:
         nombres = [
             *s.scalars(select(Persona.nombre).distinct()),
             *s.scalars(select(LiquidacionUnidad.propietario).distinct()),
             *s.scalars(select(Usuario.nombre).distinct()),
+            *s.scalars(select(Proveedor.nombre).distinct()),
+            *s.scalars(select(Proveedor.contacto).distinct()),
         ]
         direcciones = [
             *s.scalars(select(Persona.domicilio).distinct()),

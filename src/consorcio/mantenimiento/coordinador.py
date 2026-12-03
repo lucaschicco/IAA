@@ -31,7 +31,6 @@ from langgraph.graph.message import add_messages
 from ..config import config
 from ..ingesta.skill import cargar_skill
 from ..llm import Contador, _texto_de, invocar_estructurado, invocar_texto, obtener_llm
-from ..observabilidad import trazar_corrida
 from ..texto import normalizar
 from ..tope import tope_excedido
 from . import baseline
@@ -39,6 +38,7 @@ from .agenda import DIAS
 from .herramientas import Almacen, Herramientas, fecha_texto, ofrecer
 from .interpretacion import Contexto, InterpretacionCierre
 from .tareas import ZONA
+from .trazas import trazar_paso
 
 log = logging.getLogger("consorcio.mantenimiento")
 
@@ -89,6 +89,7 @@ class ContextoCoordinador:
     cancelaciones_previas: int = 0
     aprobar_fechas: bool = False  # el interruptor del consorcio
     fuera_de_tema_seguidos: int = 0  # mensajes anteriores del proveedor, seguidos, marcados fuera de tema
+    tarea_id: int | None = None  # solo para MLflow: la conversación de la tarea es la sesión de la traza
 
     @property
     def mensaje_previo(self) -> str:
@@ -130,9 +131,11 @@ def _bloque(nombre: str, texto: str) -> str:
 def interpretar_cierre(texto: str, contador: Contador | None = None) -> InterpretacionCierre:
     """Lo que cuenta la administración después de la visita. Si el modelo falla, la excepción la maneja quien llama."""
     _exigir_tope()
-    return invocar_estructurado(contador or Contador(), "mantenimiento_cierre", cargar_skill("interpretar_cierre", "mantenimiento"),
-                                _bloque("reporte", texto[:MAX_MENSAJE]), InterpretacionCierre, config.modelo_mantenimiento,
-                                config.proveedor_mantenimiento)
+    contador = contador or Contador()
+    with trazar_paso("reporte-visita", contador.consorcio_id, contador=contador):
+        return invocar_estructurado(contador, "mantenimiento_cierre", cargar_skill("interpretar_cierre", "mantenimiento"),
+                                    _bloque("reporte", texto[:MAX_MENSAJE]), InterpretacionCierre, config.modelo_mantenimiento,
+                                    config.proveedor_mantenimiento)
 
 
 def redactar_pedido(contexto: ContextoCoordinador, contador: Contador) -> str | None:
@@ -140,9 +143,10 @@ def redactar_pedido(contexto: ContextoCoordinador, contador: Contador) -> str | 
     datos = _datos(contexto)
     try:
         _exigir_tope()
-        texto = invocar_texto(contador, "mantenimiento_pedido", cargar_skill("redactar_pedido", "mantenimiento"),
-                              _bloque("datos", datos), config.modelo_mantenimiento, MAX_TOKENS_RESPUESTA,
-                              config.proveedor_mantenimiento).strip()
+        with trazar_paso("pedido", contexto.consorcio_id, contexto.tarea_id, contador=contador):
+            texto = invocar_texto(contador, "mantenimiento_pedido", cargar_skill("redactar_pedido", "mantenimiento"),
+                                  _bloque("datos", datos), config.modelo_mantenimiento, MAX_TOKENS_RESPUESTA,
+                                  config.proveedor_mantenimiento).strip()
     except Exception as e:
         log.warning("no se pudo redactar el pedido: %s", type(e).__name__)
         return None
@@ -286,9 +290,10 @@ def atender(mensaje: str, contexto: ContextoCoordinador, almacen: Almacen) -> Re
     contador = Contador(consorcio_id=contexto.consorcio_id)
     h = Herramientas(contexto, almacen)
     error = False
-    etiquetas = {"consorcio": contexto.consorcio_id, "mantenimiento_proveedor": config.proveedor_mantenimiento,
-                 "mantenimiento_modelo": config.modelo_mantenimiento}
-    with trazar_corrida("mantenimiento", etiquetas) as traza:
+    etiquetas = {"mantenimiento_proveedor": config.proveedor_mantenimiento, "mantenimiento_modelo": config.modelo_mantenimiento}
+    sesion = f"tarea-{contexto.tarea_id}" if contexto.tarea_id is not None else None
+    with trazar_paso("respuesta-proveedor", contexto.consorcio_id, contexto.tarea_id, contador=contador, sesion=sesion,
+                     etiquetas=etiquetas) as (traza, _):
         if config.proveedor_mantenimiento == "fake":
             respuesta = _demo(mensaje, contexto, h)
         else:
@@ -307,7 +312,9 @@ def atender(mensaje: str, contexto: ContextoCoordinador, almacen: Almacen) -> Re
         if h.guardado:
             inicio, propuesta = h.guardado
             respuesta += "\n\n" + (LINEA_PROPUESTA if propuesta else LINEA_CONFIRMADA).format(fecha=fecha_texto(inicio))
+        # Lo del contador (llamadas, tokens, costo, segundos) lo registra `trazar_paso` al salir
         traza.registrar_metricas({"herramientas": ",".join(u["herramienta"] for u in h.usadas)},
-                                 {"costo_usd": contador.costo_total()})
+                                 {"herramientas": len(h.usadas), "guardo": int(bool(h.guardado)), "cancelo": int(h.cancelada),
+                                  "escalo": int(bool(h.motivo)), "error": int(error)})
     return Resultado(respuesta=respuesta, guardado=h.guardado, cancelada=h.cancelada, motivo=h.motivo, resumen=h.resumen,
                      fuera_de_tema=h.fuera_de_tema, usadas=h.usadas, error=error, costo=contador.resumen())

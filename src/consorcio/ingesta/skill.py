@@ -39,7 +39,12 @@ def cargar_skill(seccion: str, nombre_skill: str = "ingesta") -> str:
 
 
 def version_skill(nombre_skill: str = "ingesta") -> str:
-    m = re.search(r"^version:\s*(\S+)", (DIR_SKILLS / nombre_skill / "SKILL.md").read_text(encoding="utf-8"), re.MULTILINE)
+    """`sin-skill` si el skill todavía no existe (mantenimiento, 01/12): una excepción acá, dentro de
+    `trazar_corrida`, se tomaba como MLflow caído y apagaba las trazas de todo el proceso."""
+    ruta = DIR_SKILLS / nombre_skill / "SKILL.md"
+    if not ruta.exists():
+        return "sin-skill"
+    m = re.search(r"^version:\s*(\S+)", ruta.read_text(encoding="utf-8"), re.MULTILINE)
     return m.group(1) if m else "sin-version"
 
 
