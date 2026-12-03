@@ -1,16 +1,64 @@
-{# Estado de las cargas. Mientras quede alguna pendiente se vuelve a pedir sola: la administración puede irse de la pantalla y volver. #}
-{% set ETIQUETA = {"en_cola": "En cola", "procesando": "Procesando", "listo": "Terminado", "error": "Error"} %}
-<div id="estado-cargas"{% if pendientes %} hx-get="/documentos/cargas" hx-trigger="every 4s" hx-swap="outerHTML"{% endif %}>
+{# Estado de las cargas, como tickets. Mientras quede alguna pendiente se vuelve a pedir sola: la administración puede irse de la pantalla y volver.
+   `hx-target="this"`: sin él heredaba el destino del formulario de carga y, después del primer reemplazo, el pedido no tenía dónde caer. #}
+{% import "_iconos.html" as i %}
+{% set TIPO = {"reglamento_copropiedad": "Reglamento de copropiedad", "reglamento_interno": "Reglamento interno", "acta_asamblea": "Acta de asamblea", "convocatoria": "Convocatoria", "liquidacion_expensas": "Liquidación de expensas", "factura": "Factura", "presupuesto": "Presupuesto", "contrato": "Contrato", "ley_o_normativa": "Ley o normativa", "comunicado": "Comunicado", "otro": "Otro"} %}
+<div id="estado-cargas"{% if pendientes %} hx-get="/documentos/cargas" hx-trigger="every 4s" hx-target="this" hx-swap="outerHTML"{% endif %}>
   {% if recien_subidas and pendientes %}
-  <p class="resultado tarjeta">Recibimos {{ cargas|length }} {{ "documento" if cargas|length == 1 else "documentos" }}. Se procesan de a uno en segundo plano: podés seguir usando la web, y el estado queda acá, en Documentos.</p>
+  <p class="resultado tarjeta" role="status">Recibimos {{ cargas|length }} {{ "documento" if cargas|length == 1 else "documentos" }}. Se procesan de a uno en segundo plano: podés seguir usando la web, y el estado queda acá, en Documentos.</p>
   {% endif %}
   {% if cargas %}
-  <ul class="cargas-lista">
+  <ul class="cargas-lista" aria-live="polite">
     {% for c in cargas %}
-    <li class="carga carga-{{ c.estado }}">
-      <strong>{{ c.nombre }}</strong> <span class="chip">{% if c.estado in ("en_cola", "procesando") %}<span class="girando"></span>{% endif %}{{ ETIQUETA.get(c.estado, c.estado) }}</span>
-      {% if c.mensaje %}<p class="resultado">{{ c.mensaje }}</p>{% endif %}
+    {% set r = c.resultado or {} %}
+    {% if c.estado in ("en_cola", "procesando") %}
+    <li class="ticket ticket-proc">
+      <div class="ticket-cab">
+        <span class="ticket-icono"><span class="girando"></span></span>
+        <div class="ticket-texto"><strong>{{ c.nombre }}</strong><small>{{ "En cola: espera a que terminen los anteriores" if c.estado == "en_cola" else "Leyendo y ordenando el documento" }}</small></div>
+        <span class="chip chip-ambar">{{ "En cola" if c.estado == "en_cola" else "Procesando" }}</span>
+      </div>
+      <div class="ticket-barra" aria-hidden="true"><i></i></div>
     </li>
+    {% elif c.estado == "error" %}
+    <li class="ticket ticket-error">
+      <div class="ticket-cab">
+        <span class="ticket-icono">{{ i.icono("alerta") }}</span>
+        <div class="ticket-texto"><strong>{{ c.nombre }}</strong><small>{{ c.mensaje }}</small></div>
+        <a class="boton secundario" href="#subir">Volver a subir</a>
+      </div>
+    </li>
+    {% elif r.listo %}
+    <li class="ticket ticket-listo">
+      <div class="ticket-cab">
+        <span class="ticket-icono">{{ i.icono("listo") }}</span>
+        <div class="ticket-texto"><strong>{{ r.titulo or c.nombre }}</strong>{% if r.titulo %}<small>{{ c.nombre }}</small>{% endif %}</div>
+        <a class="boton secundario" href="/consultar">{{ i.icono("chat") }}Preguntar</a>
+      </div>
+      <div class="ticket-hechos">
+        <span class="chip chip-verde">Listo para consultar</span>
+        {% if r.tipo %}<span class="chip">{{ TIPO.get(r.tipo, r.tipo|replace("_", " ")|capitalize) }}</span>{% endif %}
+        {% if r.fecha %}<span class="chip">{{ r.fecha }}</span>{% endif %}
+        <span class="chip">{{ r.secciones }} {{ "sección" if r.secciones == 1 else "secciones" }}{% if r.paginas %} · {{ r.paginas }} {{ "pág." if r.paginas == 1 else "págs." }}{% endif %}</span>
+      </div>
+      <details class="ticket-detalles">
+        <summary>Detalles</summary>
+        <dl>
+          {% if r.metodo %}<dt>Lectura</dt><dd>{{ r.metodo|capitalize }}{% if r.motivo %} ({{ r.motivo }}){% endif %}</dd>{% endif %}
+          <dt>Encontrado</dt><dd>{{ r.encontrado }}</dd>
+          <dt>Modelo</dt><dd>{{ r.modelo }}</dd>
+          <dt>Duración</dt><dd>{{ r.duracion }}</dd>
+        </dl>
+      </details>
+    </li>
+    {% else %}
+    <li class="ticket {{ 'ticket-duplicado' if r.duplicado else 'ticket-aviso' }}">
+      <div class="ticket-cab">
+        <span class="ticket-icono">{{ i.icono("documento" if r.duplicado else "alerta") }}</span>
+        <div class="ticket-texto"><strong>{{ c.nombre }}</strong><small>{{ r.texto }}</small></div>
+        <span class="chip">{{ "Ya estaba cargado" if r.duplicado else "Para revisar" }}</span>
+      </div>
+    </li>
+    {% endif %}
     {% endfor %}
   </ul>
   {% endif %}

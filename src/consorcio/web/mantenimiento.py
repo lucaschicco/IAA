@@ -586,4 +586,5 @@ def calendario(request: Request, sesion: SesionActual, identidad: Administrador,
     anterior = lunes - timedelta(weeks=1) if lunes > primera else None
     siguiente = lunes + timedelta(weeks=1) if lunes < ultima else None
     return pagina(request, "mantenimiento_calendario.html", sesion, identidad, anterior=anterior, siguiente=siguiente,
-                  nombres=agenda.DIAS, rotulos=agenda.ROTULOS_CASILLA, **agenda.calendario(identidad, lunes, ahora))
+                  nombres=agenda.DIAS, rotulos=agenda.ROTULOS_CASILLA, hoy=ahora.date(),
+                  **agenda.calendario(identidad, lunes, ahora))

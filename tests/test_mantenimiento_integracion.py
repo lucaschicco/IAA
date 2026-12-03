@@ -65,7 +65,7 @@ def _selector(html: str) -> str:
 
 def _bloque(html: str, titulo: str) -> str:
     """El bloque del panel con ese título."""
-    return re.search(rf"<h2>{titulo}</h2>.*?</section>", html, re.S).group(0)
+    return re.search(rf"<h2>{titulo}(?:<span[^>]*>\d+</span>)?</h2>.*?</section>", html, re.S).group(0)
 
 
 def test_lo_que_espera_a_la_administracion_suma_al_menu_y_al_selector():
@@ -123,7 +123,7 @@ def test_el_panel_muestra_las_tareas_las_visitas_y_las_novedades():
     _tarea(PALMERAS, "Tanque de agua", "confirmada", hace_horas=24 * 10, visita=_hace(-24 * 8))  # dentro de 8 días
     admin = cliente_como(DOS)
     html = admin.get("/panel").text
-    assert "<strong>3</strong><small>reclamos, derivaciones y mantenimiento; el más viejo espera hace 5 h</small>" in html
+    assert "<strong>3</strong><span>para atender · el más viejo, 5 h</span>" in html
 
     def destinos(bloque):
         return re.findall(r'name="consorcio_id" value="([^"]+)">\s*<input type="hidden" name="destino" '

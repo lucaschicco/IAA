@@ -45,7 +45,7 @@
       <div class="etiquetas">
         <span class="chip">{{ rotulo_resultado.get(r.resultado, r.resultado) }}{% if r.intencion %} · {{ r.intencion }}{% endif %}</span>
         {% if r.nivel %}<span class="certeza certeza-{{ r.nivel }}" title="Certeza calculada: {{ '%.2f'|format(r.certeza) }}">Certeza {{ r.nivel }}</span>{% endif %}
-        {% if ver == "pendientes" and rotulo_prioridad[r.prioridad] %}<span class="estado estado-rechazada">{{ rotulo_prioridad[r.prioridad] }}</span>{% endif %}
+        {# "certeza_baja" ya se ve en el chip de certeza #}{% if ver == "pendientes" and rotulo_prioridad[r.prioridad] and not (r.prioridad == "certeza_baja" and r.nivel) %}<span class="estado estado-rechazada">{{ rotulo_prioridad[r.prioridad] }}</span>{% endif %}
       </div>
       <span class="pie">{{ r.creado_en.strftime("%d/%m/%Y %H:%M") }} · rol de quien preguntó: {{ rotulo_rol.get(r.rol, r.rol) }}</span>
     </div>

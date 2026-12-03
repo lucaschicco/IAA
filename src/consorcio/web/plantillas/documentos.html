@@ -34,6 +34,26 @@
     {% endif %}
   </section>
 
+  {% if identidad.es_administracion %}
+  {# La carga arriba de la biblioteca: es la acción principal. El estado va fuera del formulario para que el polling no herede su destino. #}
+  <section class="docs-tarjeta docs-subir" id="subir">
+    <form hx-post="/documentos" hx-encoding="multipart/form-data" hx-target="#resultado-carga" hx-indicator="#cargando" hx-disabled-elt="find button" class="docs-carga">
+      {% include "_csrf.html" %}
+      <header>
+        <h2>Subir PDFs</h2>
+        <span class="chip">• Administración</span>
+      </header>
+      <p class="nota">Van a <strong>{{ consorcio }}</strong>. Hasta {{ max_archivos }} archivos de {{ max_mb }} MB cada uno; si alguno ya estaba cargado, no se duplica. Para otro consorcio, cambiá desde la barra de arriba.</p>
+      <div class="docs-carga-fila">
+        <label class="archivo"><span class="solo-lector">Archivos PDF</span><input type="file" name="archivo" accept="application/pdf,.pdf" multiple required></label>
+        <button type="submit">{{ i.icono("subir") }}Cargar</button>
+        <span id="cargando" class="htmx-indicator"><span class="girando"></span>Subiendo…</span>
+      </div>
+    </form>
+    <div id="resultado-carga">{% if cargas %}{% with en_pagina = true %}{% include "_carga.html" %}{% endwith %}{% endif %}</div>
+  </section>
+  {% endif %}
+
   <div class="docs-cuerpo">
     <section class="docs-panel">
       <header class="docs-panel-cabeza">
@@ -54,21 +74,7 @@
       {% with documentos = grupos[0].documentos if grupos else [] %}{% include "_documentos.html" %}{% endwith %}
     </section>
 
-    <aside class="docs-costado" id="subir">
-      {% if identidad.es_administracion %}
-      <form hx-post="/documentos" hx-encoding="multipart/form-data" hx-target="#resultado-carga" hx-indicator="#cargando" hx-disabled-elt="find button" class="docs-tarjeta docs-carga">
-        {% include "_csrf.html" %}
-        <header>
-          <h2>Subir PDFs</h2>
-          <span class="chip">• Administración</span>
-        </header>
-        <p class="nota">Van a <strong>{{ consorcio }}</strong>. Hasta {{ max_archivos }} archivos de {{ max_mb }} MB cada uno; si alguno ya estaba cargado, no se duplica. Para otro consorcio, cambiá desde la barra de arriba.</p>
-        <label class="archivo"><span class="solo-lector">Archivos PDF</span><input type="file" name="archivo" accept="application/pdf,.pdf" multiple required></label>
-        <button type="submit">{{ i.icono("subir") }}Cargar</button>
-        <span id="cargando" class="htmx-indicator"><span class="girando"></span>Subiendo…</span>
-        <div id="resultado-carga">{% if cargas %}{% with en_pagina = true %}{% include "_carga.html" %}{% endwith %}{% endif %}</div>
-      </form>
-      {% endif %}
+    <aside class="docs-costado">
       <section class="docs-tarjeta">
         <header><h2>Cómo se usan</h2></header>
         <ol class="docs-pasos">
