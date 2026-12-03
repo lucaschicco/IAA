@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% import "_tarea_partes.html" as partes with context %}
+{% block titulo %}Tarea de mantenimiento{% endblock %}
+{% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
+{% block cabeza %}<script src="/estaticos/conversacion.js" defer></script>{% endblock %}
+{% block contenido %}
+<a href="/mantenimiento/tareas" class="volver">{{ i.icono("flecha") }}Tareas</a>
+<header class="encabezado">
+  <div>
+    <h1>{{ tarea.equipo }}</h1>
+    <p class="nota">{{ tarea.tipo }}</p>
+  </div>
+</header>
+
+{{ partes.estado() }}
+{% if error %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error }}</span></p>{% endif %}
+
+{% if tarea.se_puede_cerrar %}
+<section class="tarjeta" id="cierre">
+  <h2>Cómo salió la visita</h2>
+  {% if paso_cierre %}
+  <p>Entendimos: {% if paso_cierre.propuesto %}<strong>{{ resultados[paso_cierre.propuesto.resultado] }}</strong>{% if paso_cierre.propuesto.observacion %} · {{ paso_cierre.propuesto.observacion }}{% endif %}{% else %}no pudimos interpretarlo. Elegí vos cómo salió.{% endif %}</p>
+  {% if paso_cierre.comprobante %}<p class="nota">El comprobante quedó adjuntado.</p>{% endif %}
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/cierre/confirmar" class="pila acceso">
+    {% include "_csrf.html" %}
+    <input type="hidden" name="texto" value="{{ paso_cierre.texto }}">
+    <input type="hidden" name="comprobante" value="{{ paso_cierre.comprobante }}">
+    <input type="hidden" name="propuesto_resultado" value="{{ paso_cierre.propuesto.resultado if paso_cierre.propuesto else '' }}">
+    <input type="hidden" name="propuesto_observacion" value="{{ paso_cierre.propuesto.observacion if paso_cierre.propuesto else '' }}">
+    <label>Resultado
+      <select name="resultado" required>
+        <option value="">Elegí cómo salió</option>
+        {% for clave, rotulo in resultados.items() %}<option value="{{ clave }}"{% if paso_cierre.propuesto and paso_cierre.propuesto.resultado == clave %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Observación <input type="text" name="observacion" value="{{ paso_cierre.observacion }}" maxlength="{{ maximo_observacion }}"></label>
+    <p class="nota">La verá el consejo.</p>
+    <button type="submit">{{ i.icono("listo") }}Confirmar</button>
+  </form>
+  {% else %}
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/cierre" enctype="multipart/form-data" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Qué pasó en la visita <textarea name="texto" rows="3" maxlength="{{ maximo }}" required>{{ valores.texto_cierre or "" }}</textarea></label>
+    {% if con_bucket %}
+    <label>Comprobante (opcional: PDF, JPG o PNG, hasta 10 MB) <input type="file" name="comprobante" accept=".pdf,.jpg,.jpeg,.png"></label>
+    {% else %}
+    <p class="nota">No hay dónde guardar comprobantes: se puede cerrar igual, sin adjuntarlo.</p>
+    {% endif %}
+    <button type="submit">Seguir</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if tarea.estado == "realizada" and not tarea.comprobante %}
+<section class="tarjeta">
+  <h2>Adjuntar el comprobante</h2>
+  {% if con_bucket %}
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/comprobante" enctype="multipart/form-data" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Comprobante (PDF, JPG o PNG, hasta 10 MB) <input type="file" name="comprobante" accept=".pdf,.jpg,.jpeg,.png" required></label>
+    <button type="submit" class="secundario">Adjuntar</button>
+  </form>
+  {% else %}
+  <p class="nota">No hay dónde guardar comprobantes.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{{ partes.fecha_propuesta() }}
+
+{% if tarea.avisos %}
+<h2 id="avisos">Avisos a los vecinos</h2>
+{% for a in tarea.avisos %}
+<section class="tarjeta">
+  <p><span class="estado">{{ a.rotulo_estado }}</span> {{ a.tipo }}</p>
+  <p class="nota">{% if a.estado in ("publicado", "retirado") %}Llegó a {{ a.destinatarios }} persona{{ "s" if a.destinatarios != 1 }}{% if a.publicado_en %} el {{ a.publicado_en.strftime("%d/%m %H:%M") }}{% endif %}; lo leyeron {{ a.leidos }}.{% else %}Va a llegar a {{ a.destinatarios }} persona{{ "s" if a.destinatarios != 1 }}.{% endif %}</p>
+  {% if a.estado in ("borrador", "aprobado") %}
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/avisos/{{ a.id }}/aprobar" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Texto del aviso <textarea name="texto" rows="3" maxlength="{{ maximo_aviso }}" required>{{ a.texto }}</textarea></label>
+    <button type="submit">{{ i.icono("listo") }}{{ "Aprobar el aviso" if a.estado == "borrador" else "Guardar el texto" }}</button>
+  </form>
+  {% else %}
+  <p>{{ a.texto }}</p>
+  {% endif %}
+  <ul class="avisos-datos">{% for linea in a.bloque %}<li>{{ linea }}</li>{% endfor %}</ul>
+  {% if a.estado == "publicado" %}
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/avisos/{{ a.id }}/retirar">{% include "_csrf.html" %}<button type="submit" class="secundario">Retirar el aviso</button></form>
+  {% endif %}
+</section>
+{% endfor %}
+{% endif %}
+
+<h2>Conversación con el proveedor</h2>
+{{ partes.pregunta() }}
+<section class="conv-admin" aria-label="Conversación">
+  {{ partes.conversacion() }}
+</section>
+
+{{ partes.llamar() }}
+
+{% if tarea.abierta %}
+<section class="tarjeta">
+  <h2>Responder en el chat</h2>
+  <div class="conv-aviso" aria-live="polite"></div>
+  {# Escalada: sin JavaScript, porque devolverla cambia el estado y la página se tiene que recargar #}
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/responder" class="pila acceso"
+        {% if tarea.estado != "escalada" %}data-conversacion="conversacion" data-clase="administracion" data-espera="enviando…"{% endif %}>
+    {% include "_csrf.html" %}
+    <label>Mensaje para el proveedor <textarea name="mensaje" rows="3" maxlength="{{ maximo }}" required>{{ valores.mensaje or "" }}</textarea></label>
+    {% if tarea.estado == "escalada" %}
+    <label><span><input type="checkbox" name="devolver" value="si" checked> Devolverle la conversación al asistente</span></label>
+    {% endif %}
+    <button type="submit">{{ i.icono("enviar") }}Enviar</button>
+  </form>
+</section>
+
+<section class="tarjeta">
+  <h2>Cargar una fecha acordada por fuera</h2>
+  <p class="nota">Se valida contra el horario de visitas y queda confirmada. El proveedor recibe un mensaje con la fecha.</p>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/fecha" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Fecha <input type="date" name="fecha" value="{{ valores.fecha or '' }}" required></label>
+    <label>Hora <input type="time" name="hora" value="{{ valores.hora or '' }}" required></label>
+    <button type="submit" class="secundario">Confirmar esa fecha</button>
+  </form>
+</section>
+
+{% if tarea.estado == "escalada" %}
+<section class="tarjeta">
+  <h2>Retomar la coordinación</h2>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/retomar" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Mensaje para el proveedor (opcional) <textarea name="mensaje" rows="2" maxlength="{{ maximo }}">{{ valores.retomar or "" }}</textarea></label>
+    <button type="submit" class="secundario">Retomar</button>
+  </form>
+</section>
+
+<section class="tarjeta">
+  <h2>Cerrar como realizada</h2>
+  <p class="nota">Si el trabajo está hecho: la tarea pasa a realizada y el próximo vencimiento avanza.</p>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/cerrar">{% include "_csrf.html" %}<button type="submit" class="secundario">{{ i.icono("listo") }}Cerrar como realizada</button></form>
+</section>
+{% endif %}
+
+<section class="tarjeta">
+  <h2>Cancelar la tarea</h2>
+  <p class="nota">Pasa a cancelada y el próximo vencimiento avanza.</p>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/cancelar">{% include "_csrf.html" %}<button type="submit" class="peligro">{{ i.icono("cruz") }}Cancelar la tarea</button></form>
+</section>
+{% endif %}
+
+<h2>Historial</h2>
+<section class="tabla-marco">
+  {% if tarea.historial %}
+  <table>
+    <thead><tr><th>Fecha</th><th>Qué pasó</th><th>Estado</th><th>Quién</th><th>Motivo</th><th>Detalle</th></tr></thead>
+    <tbody>
+      {% for e in tarea.historial %}
+      <tr>
+        <td>{{ e.fecha.strftime("%d/%m/%Y %H:%M") }}</td>
+        <td>{{ eventos.get(e.tipo, e.tipo) }}</td>
+        <td>{% if e.estado_origen %}{{ estados.get(e.estado_origen, e.estado_origen) }} → {% endif %}{% if e.estado_destino %}{{ estados.get(e.estado_destino, e.estado_destino) }}{% endif %}</td>
+        <td>{{ actores.get(e.actor, e.actor) }}{% if e.usuario %} ({{ e.usuario }}){% endif %}</td>
+        <td>{% if e.motivo %}{{ motivos.get(e.motivo, e.motivo) }}{% endif %}</td>
+        <td>
+          {% if e.texto %}<p>{{ e.texto }}</p>{% endif %}
+          {% if e.propuesto %}<p>Propuesto: {{ e.propuesto }}</p>{% endif %}
+          {% if e.final %}<p>Final: {{ e.final }}</p>{% endif %}
+          {% if e.nota %}<p class="nota">{{ e.nota }}</p>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">Esta tarea todavía no tiene historial.</p>
+  {% endif %}
+</section>
+{{ partes.consulta() }}
+{% endblock %}

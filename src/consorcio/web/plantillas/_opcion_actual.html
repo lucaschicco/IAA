@@ -1,0 +1,3 @@
+{# La primera opción de un select con lista cerrada. Si el valor guardado (`actual`) ya no está en `opciones`, se muestra,
+   pero deshabilitada: para guardar hay que elegir uno de la lista. #}
+{% if actual and actual not in opciones %}<option value="" selected disabled>{{ actual }} (ya no está en la lista: elegí otro)</option>{% else %}<option value="">Elegí uno</option>{% endif %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% block titulo %}{{ "Editar mantenimiento programado" if plan_id else "Nuevo mantenimiento programado" }}{% endblock %}
+{% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
+{% block cabeza %}<script src="/estaticos/programado.js" defer></script>{% endblock %}
+{% block contenido %}
+<div class="consorcio-nuevo">
+  <a href="/mantenimiento/planes" class="volver">{{ i.icono("flecha") }}Mantenimientos programados</a>
+  <div>
+    <h1>{{ "Editar mantenimiento programado" if plan_id else "Nuevo mantenimiento programado" }}</h1>
+    <p class="nota">Los plazos ya traen los valores iniciales: 7 días de coordinación, aviso 48 horas antes y escalado 3 días antes del vencimiento.</p>
+  </div>
+  {% if not proveedores %}
+  <p class="alerta" role="alert">{{ i.icono("alerta") }}<span>Para armar un mantenimiento programado hace falta al menos un proveedor activo. <a href="/mantenimiento/proveedores">Cargar proveedores</a>.</span></p>
+  {% endif %}
+  <form method="post" action="/mantenimiento/planes{% if plan_id %}/{{ plan_id }}{% endif %}" class="pila acceso">
+    {% include "_csrf.html" %}
+    <label>Equipo o sector
+      <select name="equipo" required>
+        {% with actual = valores.equipo, opciones = equipos %}{% include "_opcion_actual.html" %}{% endwith %}
+        {% for e in equipos %}<option value="{{ e }}" data-rubro="{{ rubro_del_equipo[e] }}"{% if valores.equipo == e %} selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Tipo de mantenimiento
+      <select name="tipo" required>
+        {% with actual = valores.tipo, opciones = tipos %}{% include "_opcion_actual.html" %}{% endwith %}
+        {% for t in tipos %}<option value="{{ t }}"{% if valores.tipo == t %} selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Frecuencia, en meses <input type="number" name="frecuencia_meses" value="{{ valores.frecuencia_meses or '' }}" required min="1"></label>
+    <label>Próximo vencimiento <input type="date" name="proximo_vencimiento" value="{{ valores.proximo_vencimiento or '' }}" required></label>
+    <label>Proveedor
+      <select name="proveedor_id" required>
+        <option value="">Elegí uno</option>
+        {% for p in proveedores %}<option value="{{ p.id }}" data-rubro="{{ p.rubro }}"{% if valores.proveedor_id == p.id|string %} selected{% endif %}>{{ p.nombre }} ({{ p.rubro }})</option>{% endfor %}
+      </select>
+    </label>
+    <label>Duración estimada, en minutos <input type="number" name="duracion_minutos" value="{{ valores.duracion_minutos or '' }}" required min="1"></label>
+
+    <fieldset>
+      <legend>Acceso</legend>
+      <label><span><input type="checkbox" name="requiere_acceso" value="si"{% if valores.requiere_acceso %} checked{% endif %}> Requiere que alguien dé acceso</span></label>
+      <label>Quién da el acceso
+        <select name="acceso_lo_da">
+          <option value="">Nadie</option>
+          {% for clave, rotulo in quien_da_acceso.items() %}<option value="{{ clave }}"{% if valores.acceso_lo_da == clave %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Si lo da una unidad, cuál
+        <select name="acceso_unidad_id">
+          <option value="">Ninguna</option>
+          {% for u in unidades %}<option value="{{ u.id }}"{% if valores.acceso_unidad_id == u.id|string %} selected{% endif %}>{{ u.nombre }}</option>{% endfor %}
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Plazos</legend>
+      <label>Coordinación: días antes del vencimiento <input type="number" name="plazo_coordinacion_dias" value="{{ valores.plazo_coordinacion_dias or '' }}" required min="1"></label>
+      <label>Aviso: horas antes de la visita <input type="number" name="plazo_aviso_horas" value="{{ valores.plazo_aviso_horas or '' }}" required min="1"></label>
+      <label>Escalado: días antes del vencimiento sin fecha confirmada <input type="number" name="plazo_escalado_dias" value="{{ valores.plazo_escalado_dias or '' }}" required min="1"></label>
+      <label>Tolerancia: días después del vencimiento en que todavía se puede hacer <input type="number" name="dias_tolerancia" value="{{ valores.dias_tolerancia or '' }}" required min="0" max="30"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>A quién se avisa</legend>
+      <label><span><input type="checkbox" name="avisar_vecinos" value="si"{% if valores.avisar_vecinos %} checked{% endif %}> Todos los vecinos</span></label>
+      <label><span><input type="checkbox" name="avisar_consejo" value="si"{% if valores.avisar_consejo %} checked{% endif %}> Consejo</span></label>
+      {% if unidades %}
+      <p class="nota">Unidades afectadas</p>
+      {% for u in unidades %}
+      <label><span><input type="checkbox" name="unidades" value="{{ u.id }}"{% if u.id|string in (valores.unidades or []) %} checked{% endif %}> {{ u.nombre }}</span></label>
+      {% endfor %}
+      {% endif %}
+    </fieldset>
+
+    {% if error %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ error }}</span></p>{% endif %}
+    <button type="submit">{{ i.icono("listo") }}{{ "Guardar cambios" if plan_id else "Crear mantenimiento programado" }}</button>
+  </form>
+</div>
+{% endblock %}

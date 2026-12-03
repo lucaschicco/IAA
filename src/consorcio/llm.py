@@ -187,7 +187,7 @@ def _tiene_imagen(contenido: Any) -> bool:
 
 
 def obtener_llm(modelo: str | None = None, max_tokens: int | None = None, proveedor: str | None = None) -> BaseChatModel:
-    """Devuelve el chat model configurado. `modelo` permite pedir otro (p. ej. visión);
+    """Devuelve el chat model configurado. `modelo` y `proveedor` permiten pedir otro (p. ej. visión);
     `max_tokens` acota la salida (por defecto `max_tokens_salida` de la config): es el freno
     a los bucles de repetición, que sin tope cuestan cientos de miles de tokens."""
     return _cliente(proveedor or config.llm_provider, modelo or config.modelo, max_tokens or config.max_tokens_salida)
@@ -241,11 +241,13 @@ def invocar_texto(
     modelo: str | None = None,
     max_tokens: int | None = None,
     formato: dict | None = None,
+    proveedor: str | None = None,
 ) -> str:
     """Una llamada de texto (o multimodal si `usuario` es una lista de bloques). `formato` (JSON Schema) fuerza
     la salida en Ollama con OLLAMA_SALIDA_FORZADA."""
     contador.verificar_presupuesto()
-    proveedor, modelo_nodo = config.para_nodo(nodo)
+    proveedor_nodo, modelo_nodo = config.para_nodo(nodo)
+    proveedor = proveedor or proveedor_nodo  # el mantenimiento pasa el suyo; el resto, el del nodo
     modelo = modelo or modelo_nodo
     if formato and proveedor == "ollama" and config.ollama_salida_forzada:
         return _ollama_forzado(contador, nodo, sistema, usuario, modelo, max_tokens, formato)
@@ -263,6 +265,7 @@ def invocar_estructurado[T: BaseModel](
     usuario: str,
     esquema: type[T],
     modelo: str | None = None,
+    proveedor: str | None = None,
 ) -> T:
     """Una llamada con salida estructurada (pydantic), independiente del proveedor.
 
@@ -272,10 +275,11 @@ def invocar_estructurado[T: BaseModel](
     (decisión 26/10/2026, al agotarse las cuotas gratuitas de Gemini).
     """
     contador.verificar_presupuesto()
-    proveedor, modelo_nodo = config.para_nodo(nodo)
+    proveedor_nodo, modelo_nodo = config.para_nodo(nodo)
+    proveedor = proveedor or proveedor_nodo
     modelo = modelo or modelo_nodo
     if proveedor in ESTRUCTURADO_POR_PROMPT:
-        return _estructurado_por_prompt(contador, nodo, sistema, usuario, esquema, modelo)
+        return _estructurado_por_prompt(contador, nodo, sistema, usuario, esquema, modelo, proveedor)
     llm = obtener_llm(modelo, proveedor=proveedor).with_structured_output(esquema, include_raw=True)
     t0 = time.perf_counter()
     resp = llm.invoke([SystemMessage(content=sistema), HumanMessage(content=usuario)])
@@ -297,7 +301,8 @@ ESTRUCTURADO_POR_PROMPT = {"ollama", "openrouter"}
 
 
 def _estructurado_por_prompt[T: BaseModel](
-    contador: Contador, nodo: str, sistema: str, usuario: str, esquema: type[T], modelo: str
+    contador: Contador, nodo: str, sistema: str, usuario: str, esquema: type[T], modelo: str,
+    proveedor: str | None = None,
 ) -> T:
     import json
 
@@ -307,7 +312,8 @@ def _estructurado_por_prompt[T: BaseModel](
         "Los campos opcionales que no figuren van en null; las listas vacías, como [].\n"
         + json.dumps(esquema.model_json_schema(), ensure_ascii=False)
     )
-    crudo = invocar_texto(contador, nodo, sistema + instrucciones, usuario, modelo, formato=esquema.model_json_schema())
+    crudo = invocar_texto(contador, nodo, sistema + instrucciones, usuario, modelo,
+                          formato=esquema.model_json_schema(), proveedor=proveedor)
     try:
         # strict=False tolera saltos de línea y tabs crudos dentro de las cadenas (gpt-oss los manda)
         return esquema.model_validate(json.loads(_extraer_json(crudo), strict=False))

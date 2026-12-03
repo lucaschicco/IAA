@@ -1,0 +1,313 @@
+"""Agente coordinador: un mensaje del proveedor, respondido por un agente con herramientas.
+
+    START → modelo ─┬→ herramientas → modelo …   (hasta MAX_HERRAMIENTAS llamadas por mensaje)
+                    └→ END                         (responde, falla o se pasa del límite)
+
+- El modelo ve el skill, los datos del trabajo y la conversación, y decide qué herramienta usar (`herramientas.py`): ver
+  horarios libres, verificar uno, confirmar la visita, registrar una cancelación, pasar a la administración, escalar o
+  marcar el mensaje fuera de tema.
+- Las fechas las valida el código y los estados los cambian las herramientas, con el almacén que les pasan.
+- El código pone la última palabra sobre lo guardado: si `confirmar_visita` guardó una fecha, agrega una línea fija con la
+  fecha exacta; si la respuesta afirma que algo quedó confirmado, no se guardó nada y no hay una visita confirmada
+  vigente, la reemplaza por una que pide día y hora.
+
+También están acá `interpretar_cierre` (para la parte 8) y el pedido inicial. El contexto, el contador y las herramientas
+no van en el estado del grafo sino por afuera: lo que está en el estado aparece en las trazas, y ahí los datos personales
+se tapan solo en los textos.
+"""
+from __future__ import annotations
+
+import logging
+import re
+import time
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from typing import Annotated, Literal, TypedDict
+
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+
+from ..config import config
+from ..ingesta.skill import cargar_skill
+from ..llm import Contador, _texto_de, invocar_estructurado, invocar_texto, obtener_llm
+from ..observabilidad import trazar_corrida
+from ..texto import normalizar
+from ..tope import tope_excedido
+from . import baseline
+from .agenda import DIAS
+from .herramientas import Almacen, Herramientas, fecha_texto, ofrecer
+from .interpretacion import Contexto, InterpretacionCierre
+from .tareas import ZONA
+
+log = logging.getLogger("consorcio.mantenimiento")
+
+MAX_MENSAJE = 1000  # caracteres de un mensaje que llegan al modelo
+MAX_HERRAMIENTAS = 5  # llamadas por mensaje
+MAX_TOKENS_RESPUESTA = 800
+MAX_REDACTADO = 600  # caracteres del pedido
+DIAS_CALENDARIO = 28  # los que ve el modelo para ubicar un día de la semana
+
+PEDIDO = ("Hola, te escribimos de {edificio} por {trabajo} ({equipo}). Se puede hacer hasta el {limite}. ¿Qué día y a qué hora "
+          "podés venir?")
+ESCALADA = "Gracias, la administración te responde por acá."
+PEDIR_DIA_Y_HORA = "¿Qué día y a qué hora podés venir?"
+HORARIOS = "Estos horarios están libres: {horarios}."
+LINEA_CONFIRMADA = "Visita confirmada: {fecha}."
+LINEA_PROPUESTA = "Fecha propuesta, la administración la confirma: {fecha}."
+# Afirmar que algo quedó confirmado o agendado (sin tildes ni mayúsculas: se compara con `normalizar`). No una pregunta
+# ("¿te confirmo el jueves?") ni una intención ("lo verifico para dejarlo confirmado")
+AFIRMA_CONFIRMADO = re.compile(r"\b(?:queda|quedo|quedan|quedaron|esta|estan|ya esta)\b(?:\s+\w+){0,4}\s+(?:confirmad|agendad|reservad)"
+                               r"|\bte esperamos el\b|\b(?:visita|turno) (?:confirmad|agendad)|\bconfirmad[oa]s? (?:para|el)\b")
+
+ACCESO = {"encargado": "el encargado", "administracion": "la administración", "unidad": "una unidad del edificio",
+          None: "no hace falta que nadie dé acceso"}
+
+
+class ModeloNoDisponible(RuntimeError):
+    """El tope de gasto está excedido: no se llama al modelo."""
+
+
+@dataclass(frozen=True)
+class Trabajo:
+    """Lo que el agente puede contarle al proveedor."""
+
+    equipo: str
+    tipo: str
+    edificio: str
+    direccion: str | None = None
+    acceso_lo_da: str | None = None
+
+
+@dataclass(frozen=True)
+class ContextoCoordinador:
+    consorcio_id: str
+    agenda: Contexto  # `ocupados` no incluye la visita de esta tarea
+    trabajo: Trabajo
+    historial: list[tuple[Literal["nosotros", "administracion", "proveedor"], str]] = field(default_factory=list)
+    visita_confirmada: datetime | None = None
+    cancelaciones_previas: int = 0
+    aprobar_fechas: bool = False  # el interruptor del consorcio
+    fuera_de_tema_seguidos: int = 0  # mensajes anteriores del proveedor, seguidos, marcados fuera de tema
+
+    @property
+    def mensaje_previo(self) -> str:
+        return next((texto for quien, texto in reversed(self.historial) if quien != "proveedor"), "")
+
+
+@dataclass(frozen=True)
+class Resultado:
+    respuesta: str
+    guardado: tuple[datetime, bool] | None  # inicio y si quedó propuesta
+    cancelada: bool
+    motivo: str | None  # si escaló
+    resumen: str | None  # si quedó como pregunta para la administración
+    fuera_de_tema: bool
+    usadas: list[dict]  # herramientas, con sus argumentos y resultados
+    error: bool  # el modelo falló, el tope está excedido o se pasó del límite de herramientas
+    costo: dict
+
+
+class EstadoAgente(TypedDict):
+    mensajes: Annotated[list, add_messages]
+    llamadas: int  # herramientas usadas en este mensaje
+    fallo: bool
+
+
+# ------------------------------------------------------------------ modelo
+
+
+def _exigir_tope() -> None:
+    if tope_excedido():
+        raise ModeloNoDisponible("tope de gasto excedido")
+
+
+def _bloque(nombre: str, texto: str) -> str:
+    """Un texto delimitado como dato: no puede cerrar el bloque que lo marca."""
+    return f"<{nombre}>\n{texto.replace('<', '‹')}\n</{nombre}>"
+
+
+def interpretar_cierre(texto: str, contador: Contador | None = None) -> InterpretacionCierre:
+    """Lo que cuenta la administración después de la visita. Si el modelo falla, la excepción la maneja quien llama."""
+    _exigir_tope()
+    return invocar_estructurado(contador or Contador(), "mantenimiento_cierre", cargar_skill("interpretar_cierre", "mantenimiento"),
+                                _bloque("reporte", texto[:MAX_MENSAJE]), InterpretacionCierre, config.modelo_mantenimiento,
+                                config.proveedor_mantenimiento)
+
+
+def redactar_pedido(contexto: ContextoCoordinador, contador: Contador) -> str | None:
+    """El primer mensaje al proveedor. None si el modelo falló o escribió un número que no está en los datos."""
+    datos = _datos(contexto)
+    try:
+        _exigir_tope()
+        texto = invocar_texto(contador, "mantenimiento_pedido", cargar_skill("redactar_pedido", "mantenimiento"),
+                              _bloque("datos", datos), config.modelo_mantenimiento, MAX_TOKENS_RESPUESTA,
+                              config.proveedor_mantenimiento).strip()
+    except Exception as e:
+        log.warning("no se pudo redactar el pedido: %s", type(e).__name__)
+        return None
+    return texto if 0 < len(texto) <= MAX_REDACTADO and _numeros_y_dias(texto) <= _numeros_y_dias(datos) else None
+
+
+def pedido_plantilla(contexto: ContextoCoordinador) -> str:
+    """El pedido si el modelo no está o no lo pudo redactar."""
+    t = contexto.trabajo
+    return PEDIDO.format(edificio=t.edificio, trabajo=t.tipo.lower(), equipo=t.equipo,
+                         limite=contexto.agenda.limite.strftime("%d/%m/%Y"))
+
+
+def _numeros_y_dias(texto: str) -> set:
+    plano = normalizar(texto)
+    return {int(n) for n in re.findall(r"\d+", plano)} | {d for d in map(normalizar, DIAS) if re.search(rf"\b{d}s?\b", plano)}
+
+
+# ------------------------------------------------------------------ lo que ve el agente
+
+
+def _dia(fecha: date) -> str:
+    return DIAS[fecha.weekday()].lower()
+
+
+def _datos(contexto: ContextoCoordinador) -> str:
+    t, a = contexto.trabajo, contexto.agenda
+    minutos = int(a.duracion.total_seconds() // 60)
+    horario = ", ".join(f"{DIAS[dia].lower()} de {desde:%H:%M} a {hasta:%H:%M}" for dia, (desde, hasta) in sorted(a.horario.items()))
+    lineas = [f"Trabajo: {t.equipo}, {t.tipo}", f"Edificio: {t.edificio}",
+              f"Duración estimada: {minutos} minutos ({minutos / 60:g} horas)", f"Quién da el acceso: {ACCESO[t.acceso_lo_da]}",
+              f"Horario de visitas: {horario}", f"Fecha límite: {_dia(a.limite)} {a.limite:%d/%m/%Y}"]
+    if t.direccion:
+        lineas.insert(2, f"Dirección: {t.direccion}")
+    return "\n".join(lineas)
+
+
+def _situacion(contexto: ContextoCoordinador) -> str:
+    """Los datos del trabajo y en qué está la coordinación. El calendario evita que el modelo calcule en qué fecha cae un
+    día de la semana."""
+    ahora = contexto.agenda.ahora.astimezone(ZONA)
+    dias = [ahora.date() + timedelta(days=n) for n in range(1, DIAS_CALENDARIO + 1)]
+    visita = contexto.visita_confirmada
+    return "\n".join((
+        _bloque("datos", _datos(contexto)),
+        _bloque("ahora", f"{_dia(ahora.date())} {ahora:%Y-%m-%d %H:%M}"),
+        _bloque("calendario", "\n".join(f"{_dia(d)} {d.isoformat()}" for d in dias)),
+        _bloque("visita_confirmada", fecha_texto(visita.astimezone(ZONA)) if visita else "ninguna"),
+        _bloque("aprobacion", "La administración aprueba las fechas: confirmar_visita las deja propuestas." if contexto.aprobar_fechas
+                else "confirmar_visita confirma la fecha."),
+    ))
+
+
+def _mensajes(mensaje: str, contexto: ContextoCoordinador) -> list:
+    """El skill como sistema; los datos, como primer mensaje del usuario (la API pide empezar por uno); después la
+    conversación con sus roles, y el mensaje nuevo al final."""
+    mensajes: list = [SystemMessage(cargar_skill("agente", "mantenimiento")), HumanMessage(_situacion(contexto))]
+    for quien, texto in contexto.historial:
+        if quien == "proveedor":
+            mensajes.append(HumanMessage(texto[:MAX_MENSAJE]))
+        else:
+            mensajes.append(AIMessage(f"Administración: {texto}" if quien == "administracion" else texto))
+    mensajes.append(HumanMessage(mensaje[:MAX_MENSAJE]))
+    return mensajes
+
+
+# ------------------------------------------------------------------ grafo
+
+
+def construir_grafo(h: Herramientas, contador: Contador):
+    modelo = config.modelo_mantenimiento
+    llm = obtener_llm(modelo, MAX_TOKENS_RESPUESTA, config.proveedor_mantenimiento).bind_tools(h.como_tools())
+
+    def nodo_modelo(estado: EstadoAgente) -> dict:
+        try:
+            _exigir_tope()
+            contador.verificar_presupuesto()
+            t0 = time.perf_counter()
+            respuesta = llm.invoke(estado["mensajes"])
+            contador.registrar("mantenimiento_agente", modelo, getattr(respuesta, "usage_metadata", None), time.perf_counter() - t0)
+        except Exception as e:
+            log.warning("el agente de mantenimiento no pudo responder: %s", type(e).__name__)
+            return {"fallo": True}
+        return {"mensajes": [respuesta]}
+
+    def nodo_herramientas(estado: EstadoAgente) -> dict:
+        pedidas = estado["mensajes"][-1].tool_calls
+        salidas = [ToolMessage(h.ejecutar(c["name"], c["args"]), tool_call_id=c["id"]) for c in pedidas]
+        return {"mensajes": salidas, "llamadas": estado["llamadas"] + len(pedidas)}
+
+    def sigue(estado: EstadoAgente) -> Literal["herramientas", "__end__"]:
+        """Si pide más herramientas de las que quedan, no se ejecuta ninguna y termina: queda para la administración."""
+        if estado["fallo"]:
+            return END
+        pedidas = estado["mensajes"][-1].tool_calls
+        return "herramientas" if pedidas and estado["llamadas"] + len(pedidas) <= MAX_HERRAMIENTAS else END
+
+    g = StateGraph(EstadoAgente)
+    g.add_node("modelo", nodo_modelo)
+    g.add_node("herramientas", nodo_herramientas)
+    g.add_edge(START, "modelo")
+    g.add_conditional_edges("modelo", sigue, ["herramientas", END])
+    g.add_edge("herramientas", "modelo")
+    return g.compile()
+
+
+def _demo(mensaje: str, contexto: ContextoCoordinador, h: Herramientas) -> str:
+    """Solo con el modelo simulado (la demo sin clave), que no conversa: el baseline interpreta y se llama a las mismas
+    herramientas que usaría el agente. Con un modelo real no pasa nunca."""
+    i = baseline.interpretar_proveedor(mensaje, contexto.mensaje_previo, contexto.agenda.ahora)
+    if i.intencion in ("acepta", "propone") and i.inicio:
+        h.ejecutar("confirmar_visita", {"inicio": f"{i.inicio:%Y-%m-%d %H:%M}"})
+        if h.guardado:
+            return "¡Gracias!"
+    elif i.intencion == "cancela":
+        h.ejecutar("registrar_cancelacion", {})
+        if h.cancelada:
+            return f"Gracias por avisar. {_pedir_dia_y_hora(contexto)}"
+    elif i.intencion == "rechaza":
+        h.ejecutar("escalar", {"motivo": "proveedor_rechaza"})
+    elif i.intencion == "pregunta":
+        h.ejecutar("pasar_a_administracion", {"resumen": mensaje[:300]})
+        return "Le pasamos tu consulta a la administración, que te responde por acá."
+    return ESCALADA if h.motivo else _pedir_dia_y_hora(contexto)
+
+
+def _afirma_confirmado(texto: str) -> bool:
+    """Alguna frase que no es una pregunta afirma que algo quedó confirmado."""
+    return any(AFIRMA_CONFIRMADO.search(normalizar(frase)) for frase in re.findall(r"[^.!?\n]+[.!?\n]?", texto)
+               if "?" not in frase and "¿" not in frase)
+
+
+def _pedir_dia_y_hora(contexto: ContextoCoordinador) -> str:
+    horarios = ofrecer(contexto.agenda)
+    lista = HORARIOS.format(horarios=", ".join(map(fecha_texto, horarios))) if horarios else ""
+    return f"{PEDIR_DIA_Y_HORA} {lista}".strip()
+
+
+def atender(mensaje: str, contexto: ContextoCoordinador, almacen: Almacen) -> Resultado:
+    """Un mensaje del proveedor. Las herramientas guardan en `almacen`; acá se arma la respuesta final."""
+    contador = Contador(consorcio_id=contexto.consorcio_id)
+    h = Herramientas(contexto, almacen)
+    error = False
+    etiquetas = {"consorcio": contexto.consorcio_id, "mantenimiento_proveedor": config.proveedor_mantenimiento,
+                 "mantenimiento_modelo": config.modelo_mantenimiento}
+    with trazar_corrida("mantenimiento", etiquetas) as traza:
+        if config.proveedor_mantenimiento == "fake":
+            respuesta = _demo(mensaje, contexto, h)
+        else:
+            final = construir_grafo(h, contador).invoke({"mensajes": _mensajes(mensaje, contexto), "llamadas": 0, "fallo": False})
+            ultimo = final["mensajes"][-1]
+            error = final["fallo"] or bool(getattr(ultimo, "tool_calls", None))  # falló o se pasó del límite
+            respuesta = "" if error else _texto_de(ultimo.content).strip()
+        vigente = contexto.visita_confirmada is not None and not h.cancelada  # "sigue confirmada" es verdad
+        if error:  # queda para la administración, sin escalar: puede que no haya nada que escalar
+            h.resumen = h.resumen or "El asistente no pudo procesar el mensaje"
+            respuesta = ESCALADA
+        elif not h.guardado and not h.motivo and not vigente and _afirma_confirmado(respuesta):
+            respuesta = _pedir_dia_y_hora(contexto)  # habló de confirmar sin haber guardado nada ni tener visita
+        if not respuesta:
+            respuesta = ESCALADA if h.motivo or h.resumen else _pedir_dia_y_hora(contexto)
+        if h.guardado:
+            inicio, propuesta = h.guardado
+            respuesta += "\n\n" + (LINEA_PROPUESTA if propuesta else LINEA_CONFIRMADA).format(fecha=fecha_texto(inicio))
+        traza.registrar_metricas({"herramientas": ",".join(u["herramienta"] for u in h.usadas)},
+                                 {"costo_usd": contador.costo_total()})
+    return Resultado(respuesta=respuesta, guardado=h.guardado, cancelada=h.cancelada, motivo=h.motivo, resumen=h.resumen,
+                     fuera_de_tema=h.fuera_de_tema, usadas=h.usadas, error=error, costo=contador.resumen())

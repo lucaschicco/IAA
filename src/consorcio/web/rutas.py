@@ -14,6 +14,7 @@ import re
 from dataclasses import replace
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import quote
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -51,7 +52,13 @@ from ..agente.grafo import atender
 from ..agente.memoria import conversacion_valida, conversaciones_de, historial
 from ..agente.panel import panel as datos_panel
 from ..almacen import crudos
-from ..almacen.postgres import MOTIVOS_REVISION, VEREDICTOS, listar_documentos, unidades_de
+from ..almacen.postgres import (
+    MOTIVOS_REVISION,
+    VEREDICTOS,
+    crudo_de_documento,
+    listar_documentos,
+    unidades_de,
+)
 from ..auth.config import DIAS_INVITACION
 from ..canales.formato import formatear_ingesta, formatear_respuesta
 from ..canales.telegram import ruta_entrada
@@ -71,6 +78,8 @@ from ..identidad import (
     resolver_identidad,
 )
 from ..ingesta.grafo import ingestar_pdf
+from ..mantenimiento import avisos
+from ..mantenimiento.integracion import para_atender, para_atender_por_consorcio
 from . import cargas as cola_cargas
 from . import invitaciones as invitaciones_web
 from .autenticacion import LoginFallido, datos_invitacion, proveedor_para, registrar
@@ -172,10 +181,13 @@ def contexto_menu(sesion: Sesion, identidad: Identidad | None = None) -> dict:
     administra = any(m["rol"] == "administracion" for m in membresias)
     # Una sola consulta para todo lo que administra: el número del menú y el de cada fila del selector
     pendientes = pendientes_por_consorcio([m["consorcio_id"] for m in membresias if m["rol"] == "administracion"])
+    for cid, n in para_atender_por_consorcio([m["consorcio_id"] for m in membresias if m["rol"] == "administracion"]).items():
+        pendientes[cid] = pendientes.get(cid, 0) + n
     por_atender = pendientes.get(actual, 0) if identidad and identidad.es_administracion else 0
     return {"sesion": sesion, "identidad": identidad, "consorcio": consorcio, "csrf": token_csrf(sesion),
             "administra": administra, "plataforma": es_plataforma(sesion.sujeto_externo), "por_atender": por_atender,
-            "selector": _selector(membresias, actual, administra, pendientes)}
+            "selector": _selector(membresias, actual, administra, pendientes),
+            "avisos_sin_leer": avisos.sin_leer(identidad) if identidad and not identidad.es_administracion else 0}
 
 
 MAX_SELECTOR = 8
@@ -361,9 +373,9 @@ def inicio_del_rol(es_administracion: bool) -> str:
 # Desde el panel y desde la barra se entra a un consorcio directo a una pantalla: solo rutas propias, nunca
 # una URL externa
 DESTINO_VALIDO = re.compile(
-    r"/(chat|documentos|mis-solicitudes|bandeja|revisar|panel|invitaciones|consultar)(\?(solicitud|turno|ver)=[a-z0-9]{1,20})?")
-SOLO_ADMINISTRACION = {"/bandeja", "/revisar", "/invitaciones", "/consultar"}
-SOLO_VECINOS = {"/chat", "/mis-solicitudes"}
+    r"/(chat|avisos|documentos|mis-solicitudes|bandeja|revisar|panel|invitaciones|consultar|mantenimiento/proveedores|mantenimiento/planes|mantenimiento/tareas|mantenimiento/agenda|mantenimiento/calendario)(\?(solicitud|turno|ver|tarea)=[a-z0-9]{1,20})?")
+SOLO_ADMINISTRACION = {"/bandeja", "/revisar", "/invitaciones", "/consultar", "/mantenimiento/proveedores", "/mantenimiento/planes", "/mantenimiento/tareas", "/mantenimiento/agenda", "/mantenimiento/calendario"}
+SOLO_VECINOS = {"/chat", "/mis-solicitudes", "/avisos"}
 
 
 @router.get("/panel")
@@ -399,6 +411,7 @@ def chat(request: Request, sesion: SesionActual, identidad: Miembro, conversacio
         max_mensaje=config.agente_max_mensaje, max_nota=MAX_NOTA,
         # la columna de la derecha: lo último del vecino y del consorcio, para tenerlo a mano
         solicitudes=mis_solicitudes(identidad, limite=3), documentos=listar_documentos(identidad.consorcio_id)[:3],
+        avisos_proximos=avisos.proximos(identidad),
     )
 
 
@@ -474,6 +487,33 @@ def documentos(request: Request, sesion: SesionActual, identidad: Miembro, tipo:
                   recientes=[d for d in actuales if d["activo"]][:3], cargas=cargas,
                   pendientes=sum(c["estado"] in cola_cargas.PENDIENTES for c in cargas),
                   max_archivos=config.web_max_archivos_carga)
+
+
+SIN_CRUDO = ("Este documento no tiene guardado el PDF original: se cargó cuando la plataforma todavía no "
+             "guardaba los archivos. Para verlo, hay que volver a subirlo.")
+CRUDO_CAIDO = "No pudimos traer el PDF en este momento. Probá de nuevo en un rato."
+
+
+@router.get("/documentos/{documento_id}/pdf")
+def documento_pdf(request: Request, documento_id: str, sesion: SesionActual, identidad: Miembro) -> Response:
+    """El PDF original, para verlo en el navegador. Un documento de otro consorcio da el mismo 404 que uno que
+    no existe: la consulta filtra por el consorcio de la sesión, nunca por algo que mande el cliente."""
+    doc = crudo_de_documento(documento_id, identidad.consorcio_id)
+    if doc is None:
+        raise HTTPException(status_code=404)
+    if not doc["crudo_clave"]:
+        return pagina(request, "error.html", sesion, identidad, status_code=404, mensaje=SIN_CRUDO)
+    try:
+        contenido = crudos.leer_crudo(doc["crudo_clave"])
+    except crudos.CrudoNoDisponible as e:
+        log.warning("no se pudo leer el PDF de %s: %s", documento_id, e)
+        return pagina(request, "error.html", sesion, identidad, status_code=503, mensaje=CRUDO_CAIDO)
+    nombre = doc["archivo"] or "documento.pdf"
+    return Response(contenido, media_type="application/pdf", headers={
+        # `inline`: el navegador lo muestra en vez de descargarlo; `filename*` admite tildes en el nombre
+        "content-disposition": f"inline; filename*=UTF-8''{quote(nombre)}",
+        "cache-control": "private, no-store",
+    })
 
 
 def _guardar_pdf(archivo: UploadFile) -> Path:
@@ -614,8 +654,10 @@ def bandeja(request: Request, sesion: SesionActual, identidad: Administrador,
     pendientes = [s for s in solicitudes if s["estado"] == "pendiente"]
     resueltas = [s for s in solicitudes if s["estado"] != "pendiente"]
     lista = resueltas if ver == "resueltas" else pendientes
+    tareas = para_atender(identidad)
     return pagina(request, "bandeja.html", sesion, identidad, ver=ver, lista=lista,
-                  pendientes=len(pendientes), resueltas=len(resueltas), elegida=_elegida(lista, "id", solicitud))
+                  pendientes=len(pendientes) + len(tareas), resueltas=len(resueltas), elegida=_elegida(lista, "id", solicitud),
+                  mantenimiento=tareas if ver == "pendientes" else [])
 
 
 def _elegida(filas: list[dict], clave: str, valor: str) -> dict | None:

@@ -46,6 +46,15 @@ class Config(BaseSettings):
     llm_provider: str = "fake"
     llm_model: str = ""
     llm_model_vision: str = ""
+    # Modelo del mantenimiento; vacíos, los del sistema
+    mantenimiento_llm_provider: str = ""
+    mantenimiento_llm_model: str = ""
+    # Llamada al proveedor (mantenimiento/llamadas.py). Sin las cuatro primeras, no se ofrece llamar
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_numero: str = ""  # el que llama y manda el SMS, en formato internacional
+    url_publica: str = ""  # donde Twilio alcanza la web (en la demo, el túnel de ngrok)
+    twilio_voz: str = "Polly.Lupe-Neural"
     google_api_key: str = ""
     anthropic_api_key: str = ""
     openai_api_key: str = ""
@@ -157,6 +166,23 @@ class Config(BaseSettings):
     @property
     def modelo_vision(self) -> str:
         return self.llm_model_vision or self.modelo
+
+    @property
+    def twilio_configurado(self) -> bool:
+        return all((self.twilio_account_sid, self.twilio_auth_token, self.twilio_numero, self.url_publica))
+
+    @property
+    def proveedor_mantenimiento(self) -> str:
+        return self.mantenimiento_llm_provider or self.llm_provider
+
+    @property
+    def modelo_mantenimiento(self) -> str:
+        """Con otro proveedor que el del sistema, LLM_MODEL no vale: es un modelo del otro."""
+        if self.mantenimiento_llm_model:
+            return self.mantenimiento_llm_model
+        if self.proveedor_mantenimiento == self.llm_provider:
+            return self.modelo
+        return MODELOS_POR_DEFECTO.get(self.proveedor_mantenimiento, "")
 
     def ruta_procesados(self) -> Path:
         return self._absoluta(self.dir_procesados)

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "_iconos.html" as i %}
+{% block titulo %}Mantenimientos programados{% endblock %}
+{% block tema %}claro{% endblock %}
+{% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <div>
+    <h1>Mantenimientos programados de {{ consorcio }}</h1>
+    <p class="nota">Cada mantenimiento programado se repite con su frecuencia y tiene su proveedor. Si se desactiva, no se borra. <a href="/mantenimiento/proveedores">Ver los proveedores</a>.</p>
+  </div>
+  <a href="/mantenimiento/planes/nuevo" class="volver">{{ i.icono("nuevo") }}Nuevo mantenimiento programado</a>
+</header>
+{% if aviso %}<p class="alerta" role="alert">{{ i.icono("alerta") }}<span>{{ aviso }}</span></p>{% endif %}
+
+<section class="tabla-marco">
+  {% if lista %}
+  <table>
+    <thead><tr><th>Equipo o sector</th><th>Tipo</th><th>Frecuencia</th><th>Próximo vencimiento</th><th>Proveedor</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+      {% for p in lista %}
+      <tr>
+        <td><a href="/mantenimiento/planes/{{ p.id }}">{{ p.equipo }}</a></td>
+        <td>{{ p.tipo }}</td>
+        <td>cada {{ p.frecuencia_meses }} {{ "mes" if p.frecuencia_meses == 1 else "meses" }}</td>
+        <td>{{ p.proximo_vencimiento.strftime("%d/%m/%Y") }}</td>
+        <td>{{ p.proveedor }}</td>
+        <td><span class="estado">{{ "Activo" if p.activo else "Desactivado" }}</span></td>
+        <td>
+          <form method="post" action="/mantenimiento/planes/{{ p.id }}/activo">
+            {% include "_csrf.html" %}
+            <input type="hidden" name="activo" value="{{ 'no' if p.activo else 'si' }}">
+            <button type="submit" class="enlace">{{ "Desactivar" if p.activo else "Activar" }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="nota">Todavía no hay mantenimientos programados en {{ consorcio }}.</p>
+  {% endif %}
+</section>
+{% endblock %}
