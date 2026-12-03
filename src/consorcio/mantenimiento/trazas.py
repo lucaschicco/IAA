@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -61,7 +62,8 @@ def nodo(paso: str) -> str:
 
 
 @contextlib.contextmanager
-def _paso_raiz(traza: _Traza, nombre: str, entrada: dict, sesion: str | None) -> Iterator[None]:
+def _paso_raiz(traza: _Traza, nombre: str, entrada: dict, sesion: str | None,
+               usuario_id: int | None = None) -> Iterator[None]:
     """El span raíz de la traza. Si MLflow no lo deja abrir, sigue sin él: la llamada no depende de esto."""
     if not traza.activo:
         yield
@@ -80,6 +82,8 @@ def _paso_raiz(traza: _Traza, nombre: str, entrada: dict, sesion: str | None) ->
             abierto.set_inputs(entrada)
             if sesion:
                 mlflow.update_current_trace(session_id=sesion)
+            if usuario_id is not None:  # por su número, nunca por nombre ni mail, como en el chat
+                mlflow.update_current_trace(user=str(usuario_id))
             traza._id = mlflow.get_active_trace_id() or traza._id
         yield
     except BaseException as e:
@@ -92,17 +96,29 @@ def _paso_raiz(traza: _Traza, nombre: str, entrada: dict, sesion: str | None) ->
 @contextlib.contextmanager
 def trazar_paso(paso: str, consorcio_id: str | None = None, tarea_id: int | None = None, origen: str = "web",
                 contador: Contador | None = None, sesion: str | None = None,
-                etiquetas: dict[str, Any] | None = None) -> Iterator[tuple[_Traza, Contador]]:
-    """`consorcio_id` puede faltar: la evaluación corre sin consorcio. `contador`, el de quien llama, si ya tiene uno."""
+                etiquetas: dict[str, Any] | None = None,
+                usuario_id: int | None = None) -> Iterator[tuple[_Traza, Contador]]:
+    """`consorcio_id` puede faltar: la evaluación corre sin consorcio. `contador`, el de quien llama, si ya tiene uno.
+    Con una tarea, la sesión es `tarea-<id>` aunque no se la pasen: así los cuatro pasos de una tarea quedan juntos.
+    `usuario_id`, la persona de la administración que hizo el paso, si la hay (el cierre)."""
     if paso not in PASOS:
         raise ValueError(f"paso desconocido: {paso!r}; los pasos son {', '.join(PASOS)}")
     contador = contador if contador is not None else Contador(consorcio_id=consorcio_id or None)
     todas = {**(etiquetas or {}), "consorcio": consorcio_id or "", "tarea_id": "" if tarea_id is None else tarea_id,
              "paso": paso, "origen": origen}
     nombre = f"mantenimiento-{paso}"
-    with trazar_corrida(nombre, todas) as traza, _paso_raiz(traza, nombre, {"paso": paso, "tarea_id": tarea_id}, sesion):
+    if sesion is None and tarea_id is not None:
+        sesion = f"tarea-{tarea_id}"
+    inicio, fallo = time.perf_counter(), 0
+    with trazar_corrida(nombre, todas) as traza, _paso_raiz(traza, nombre, {"paso": paso, "tarea_id": tarea_id}, sesion,
+                                                           usuario_id):
         try:
             yield traza, contador
+        except BaseException:
+            fallo = 1
+            raise
         finally:
-            # También si la llamada falló: lo que se gastó, se gastó
-            traza.registrar_metricas({}, contador.resumen())
+            # También si la llamada falló: lo que se gastó, se gastó. `segundos` es el paso entero; `segundos_modelo`,
+            # solo las llamadas al modelo. El estado del run (FAILED) y de la traza (ERROR) lo pone MLflow
+            traza.registrar_metricas({}, {**contador.resumen(), "segundos": round(time.perf_counter() - inicio, 3),
+                                          "excepcion": fallo})

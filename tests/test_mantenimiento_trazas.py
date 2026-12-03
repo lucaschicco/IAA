@@ -56,7 +56,15 @@ def mlflow_de_mentira() -> SimpleNamespace:
             return False
 
     m.start_span = lambda name=None, **k: Span(name)
-    m.update_current_trace = lambda **k: m.sesiones.append(k.get("session_id"))
+    m.usuarios = []
+
+    def update_current_trace(**k):
+        if "session_id" in k:
+            m.sesiones.append(k["session_id"])
+        if "user" in k:
+            m.usuarios.append(k["user"])
+
+    m.update_current_trace = update_current_trace
     return m
 
 
@@ -279,3 +287,53 @@ def test_las_etiquetas_no_traen_datos_del_proveedor(mlflow, modelo):
     coordinador.atender("¿qué días tienen?", replace(CONTEXTO, tarea_id=2), AlmacenEnMemoria())
     valores = " ".join(str(v) for v in mlflow.tags.values())
     assert CONTEXTO.trabajo.edificio not in valores and "¿qué días" not in valores
+
+
+# ------------------------------------------------------------------ etiquetas y mediciones (03/12)
+# En la VM, el run del aviso salía con los modelos del chat (router, extraer, redactar) y sin el de mantenimiento, y solo
+# la respuesta al proveedor tenía sesión.
+
+def _cuatro_pasos(monkeypatch):
+    """El pedido, el aviso y el cierre con llamadas de mentira, para mirar sus runs."""
+    monkeypatch.setattr(coordinador, "tope_excedido", lambda: False)
+
+    def texto(contador, nodo_, *a, **k):
+        contador.registrar(nodo_, "fake", {"input_tokens": 50, "output_tokens": 10}, 0.1)
+        return "Hola, ¿cuándo podés venir?"
+
+    def estructurado(contador, nodo_, *a, **k):
+        contador.registrar(nodo_, "fake", {"input_tokens": 50, "output_tokens": 10}, 0.1)
+        return InterpretacionCierre(resultado="realizada", observacion="")
+
+    monkeypatch.setattr(coordinador, "invocar_texto", texto)
+    monkeypatch.setattr(avisos, "invocar_texto", texto)
+    monkeypatch.setattr(coordinador, "invocar_estructurado", estructurado)
+
+
+def test_los_runs_del_mantenimiento_llevan_su_modelo_y_no_los_del_chat(mlflow, monkeypatch):
+    monkeypatch.setattr(config, "mantenimiento_llm_provider", "anthropic")
+    monkeypatch.setattr(config, "mantenimiento_llm_model", "claude-haiku-5-5")
+    _cuatro_pasos(monkeypatch)
+    plan = SimpleNamespace(id=3, consorcio_id="demo-palmeras", tipo="Mantenimiento", equipo="Ascensor")
+    avisos.redactar(plan, Contador(consorcio_id="demo-palmeras"), tarea_id=8)
+    assert (mlflow.tags["proveedor"], mlflow.tags["modelo"]) == ("anthropic", "claude-haiku-5-5")
+    assert not [k for k in mlflow.tags if k.startswith("modelo_")]
+
+
+def test_todos_los_pasos_con_tarea_tienen_sesion(mlflow, monkeypatch):
+    _cuatro_pasos(monkeypatch)
+    plan = SimpleNamespace(id=3, consorcio_id="demo-palmeras", tipo="Mantenimiento", equipo="Ascensor")
+    coordinador.redactar_pedido(replace(CONTEXTO, tarea_id=7), Contador(consorcio_id="demo-palmeras"))
+    avisos.redactar(plan, Contador(consorcio_id="demo-palmeras"), tarea_id=7)
+    coordinador.interpretar_cierre("Quedó funcionando", Contador(consorcio_id="demo-palmeras"), tarea_id=7, usuario_id=21)
+    assert mlflow.sesiones == ["tarea-7", "tarea-7", "tarea-7"]
+    assert mlflow.usuarios == ["21"]  # el cierre lo carga una persona de la administración
+
+
+def test_cada_paso_mide_su_demora_y_si_fallo(mlflow):
+    with trazar_paso("pedido", consorcio_id="demo-palmeras", tarea_id=1) as (_, contador):
+        llamada_de_mentira(contador, "pedido")
+    assert mlflow.metricas["excepcion"] == 0 and mlflow.metricas["segundos"] >= 0
+    with pytest.raises(RuntimeError), trazar_paso("aviso", consorcio_id="demo-palmeras", tarea_id=1):
+        raise RuntimeError("el modelo no respondió")
+    assert mlflow.metricas["excepcion"] == 1 and mlflow.estados[-1] == "FAILED"
