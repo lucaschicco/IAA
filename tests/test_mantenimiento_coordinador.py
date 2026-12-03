@@ -223,7 +223,7 @@ def test_evaluar_con_el_agente_corre_dev_con_el_modelo_simulado_y_escribe_el_jso
     (archivo,) = tmp_path.iterdir()
     assert archivo.name.endswith("-mantenimiento-agente-dev-fake.json")
     salida = json.loads(archivo.read_text(encoding="utf-8"))
-    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.4.0")
+    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.4.1")
     assert salida["tipos"]["proveedor"]["etiqueta"]["n"] == 0  # el agente no clasifica: su etiqueta no se mide
     assert salida["tipos"]["proveedor"]["paso"]["n"] == 21 and salida["tipos"]["proveedor"]["errores_del_modelo"] == 0
 
@@ -266,3 +266,22 @@ def test_confirmar_la_misma_fecha_ya_confirmada_no_guarda_ni_agrega_la_linea(mod
                           contexto=con_visita)
     assert almacen.hechos == [] and r.guardado is None and r.respuesta == "Perfecto, nos vemos."
     assert r.usadas[0]["resultado"].startswith("Ya estaba confirmada para el jueves 10/12 a las 10:00")
+
+
+@pytest.mark.parametrize("administracion, guarda", [(["El 23 podrías?"], True), (["¿Podrías otro día?"], False), ([], False)])
+def test_una_fecha_posterior_a_la_fecha_limite_se_confirma_solo_si_la_propuso_la_administracion(modelo, administracion, guarda):
+    """La fecha límite de `CONTEXTO` es el 18/12. El caso de la demo: la administración propuso el día y el proveedor dio
+    la hora. Se confirma directo, sin volver a consultar a la administración."""
+    contexto = replace(CONTEXTO, respuestas_de_la_administracion=administracion)
+    r, almacen = _atender(modelo, _ai("", ("confirmar_visita", {"inicio": "2026-12-23 14:00"})), _ai("¡Gracias!"),
+                          contexto=contexto, mensaje="Sí, a las 14")
+    inicio = datetime(2026, 12, 23, 14, tzinfo=ZONA)
+    assert almacen.hechos == ([("guardar_fecha", inicio, False)] if guarda else [])
+    assert r.resumen is None and r.respuesta.endswith("Visita confirmada: miércoles 23/12 a las 14:00.") == guarda
+
+
+def test_una_respuesta_cortada_por_el_tope_de_tokens_no_se_publica(modelo):
+    cortada = _ai("¿Tenés algún otro momento entre el jueves 03 y el sábado 05 en el que puedas venir? Si")
+    cortada.response_metadata = {"stop_reason": "max_tokens", "normalized_finish_reason": "length"}
+    r, _ = _atender(modelo, cortada)
+    assert (r.respuesta, r.error) == (coordinador.ESCALADA, True) and r.resumen

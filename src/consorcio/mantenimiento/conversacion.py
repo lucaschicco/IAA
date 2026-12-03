@@ -39,6 +39,7 @@ from .tareas import (
     aprueba_fechas,
     avanzar_vencimiento,
     cambiar_estado,
+    sumar_meses,
 )
 
 log = logging.getLogger("consorcio.mantenimiento")
@@ -102,12 +103,15 @@ def contexto_de_tarea(s: Session, tarea: Tarea, ahora: datetime) -> ContextoCoor
             if not (isinstance(final, dict) and final.get("fuera_de_tema")):
                 break
             fuera_de_tema += 1
+    tipos = [tipo for tipo, _, _ in mensajes]  # del más nuevo al más viejo
+    ultima_derivada = tipos.index("pregunta_derivada") if "pregunta_derivada" in tipos else 0
     return ContextoCoordinador(
         consorcio_id=tarea.consorcio_id,
         agenda=Contexto(ahora=ahora, limite=agenda.fecha_limite(tarea.vencimiento, plan.dias_tolerancia, hoy),
                         duracion=timedelta(minutes=tarea.duracion_minutos or plan.duracion_minutos),
                         horario=agenda._semana(s, tarea.consorcio_id),
-                        ocupados=[(v["inicio"], v["fin"]) for v in visitas]),
+                        ocupados=[(v["inicio"], v["fin"]) for v in visitas],
+                        siguiente=sumar_meses(tarea.vencimiento, plan.frecuencia_meses)),
         trabajo=Trabajo(plan.equipo, plan.tipo, consorcio.nombre, consorcio.direccion, plan.acceso_lo_da),
         historial=[(QUIEN[tipo], texto or "") for tipo, texto, _ in reversed(mensajes)],
         visita_confirmada=tarea.fecha_confirmada if tarea.estado in ("confirmada", "fecha_propuesta") else None,
@@ -115,6 +119,8 @@ def contexto_de_tarea(s: Session, tarea: Tarea, ahora: datetime) -> ContextoCoor
         aprobar_fechas=aprueba_fechas(s, tarea.consorcio_id),
         fuera_de_tema_seguidos=fuera_de_tema,
         tarea_id=tarea.id,
+        respuestas_de_la_administracion=[texto or "" for tipo, texto, _ in mensajes[:ultima_derivada]
+                                         if tipo == "mensaje_administracion"],
     )
 
 
@@ -279,7 +285,8 @@ def _texto(texto: str) -> str:
 
 
 def _validar(s: Session, tarea: Tarea, inicio: datetime, ahora: datetime) -> None:
-    motivo = agenda.validar_horario(s, tarea.consorcio_id, tarea.id, inicio, ahora)
+    """La fecha límite frena al asistente, no a la administración: acá vale también una fecha posterior."""
+    motivo = agenda.validar_horario(s, tarea.consorcio_id, tarea.id, inicio, ahora, con_limite=False)
     if motivo:
         raise DatosInvalidos(f"Esa fecha no sirve: {motivo[1]}")
 

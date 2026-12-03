@@ -44,7 +44,7 @@ log = logging.getLogger("consorcio.mantenimiento")
 
 MAX_MENSAJE = 1000  # caracteres de un mensaje que llegan al modelo
 MAX_HERRAMIENTAS = 5  # llamadas por mensaje
-MAX_TOKENS_RESPUESTA = 800
+MAX_TOKENS_RESPUESTA = 2000  # incluye lo que piensa el modelo antes de responder (Haiku 5.5 piensa por defecto)
 MAX_REDACTADO = 600  # caracteres del pedido
 DIAS_CALENDARIO = 28  # los que ve el modelo para ubicar un día de la semana
 
@@ -90,10 +90,18 @@ class ContextoCoordinador:
     aprobar_fechas: bool = False  # el interruptor del consorcio
     fuera_de_tema_seguidos: int = 0  # mensajes anteriores del proveedor, seguidos, marcados fuera de tema
     tarea_id: int | None = None  # solo para MLflow: la conversación de la tarea es la sesión de la traza
+    # Lo que escribió la administración después de la última pregunta derivada (vacío si no hubo ninguna)
+    respuestas_de_la_administracion: list[str] = field(default_factory=list)
 
     @property
     def mensaje_previo(self) -> str:
         return next((texto for quien, texto in reversed(self.historial) if quien != "proveedor"), "")
+
+    def lo_propuso_la_administracion(self, dia: date) -> bool:
+        """La administración nombró ese día (su número o su día de la semana) al responder la última pregunta derivada:
+        el agente puede confirmarlo aunque sea posterior a la fecha límite."""
+        return any({dia.day, normalizar(DIAS[dia.weekday()])} & _numeros_y_dias(texto)
+                   for texto in self.respuestas_de_la_administracion)
 
 
 @dataclass(frozen=True)
@@ -279,6 +287,12 @@ def _afirma_confirmado(texto: str) -> bool:
                if "?" not in frase and "¿" not in frase)
 
 
+def _cortada(respuesta) -> bool:
+    """El modelo llegó al tope de tokens: el texto quedó a medio escribir. LangChain lo normaliza igual en todos los
+    proveedores."""
+    return (getattr(respuesta, "response_metadata", None) or {}).get("normalized_finish_reason") == "length"
+
+
 def _pedir_dia_y_hora(contexto: ContextoCoordinador) -> str:
     horarios = ofrecer(contexto.agenda)
     lista = HORARIOS.format(horarios=", ".join(map(fecha_texto, horarios))) if horarios else ""
@@ -299,7 +313,8 @@ def atender(mensaje: str, contexto: ContextoCoordinador, almacen: Almacen) -> Re
         else:
             final = construir_grafo(h, contador).invoke({"mensajes": _mensajes(mensaje, contexto), "llamadas": 0, "fallo": False})
             ultimo = final["mensajes"][-1]
-            error = final["fallo"] or bool(getattr(ultimo, "tool_calls", None))  # falló o se pasó del límite
+            # Falló, se pasó del límite de herramientas o la respuesta se cortó por `MAX_TOKENS_RESPUESTA`
+            error = final["fallo"] or bool(getattr(ultimo, "tool_calls", None)) or _cortada(ultimo)
             respuesta = "" if error else _texto_de(ultimo.content).strip()
         vigente = contexto.visita_confirmada is not None and not h.cancelada  # "sigue confirmada" es verdad
         if error:  # queda para la administración, sin escalar: puede que no haya nada que escalar
