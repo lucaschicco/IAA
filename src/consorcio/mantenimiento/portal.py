@@ -1,4 +1,5 @@
-"""El link permanente de cada proveedor y lo que ve en su portal, sin login.
+"""El link permanente de cada proveedor, el link de una sola tarea (el que va por SMS) y lo que ve en su portal, sin
+login.
 
 Como en `invitaciones`: el token se muestra una sola vez y a la base va solo su hash, así que el link no se puede volver
 a ver; si se pierde, se genera otro y el anterior queda anulado. El token es la autorización: un token inválido,
@@ -18,6 +19,7 @@ from ..almacen.postgres import (
     ESTADOS_TAREA_ABIERTA,
     Consorcio,
     LinkProveedor,
+    LinkTarea,
     PlanMantenimiento,
     Proveedor,
     Tarea,
@@ -70,6 +72,14 @@ def generar_link(identidad: Identidad, proveedor_id: int) -> str | None:
     return token
 
 
+def link_de_tarea(s: Session, tarea: Tarea) -> str:
+    """Un link nuevo al chat de esta tarea, en la transacción de quien llama. Devuelve el token."""
+    token = secrets.token_urlsafe(32)
+    s.add(LinkTarea(consorcio_id=tarea.consorcio_id, tarea_id=tarea.id, proveedor_id=tarea.proveedor_id,
+                    token_hash=hash_token(token)))
+    return token
+
+
 def con_link_activo(identidad: Identidad) -> set[int]:
     crear_tablas()
     with Session(engine()) as s:
@@ -89,6 +99,20 @@ def proveedor_del_link(token: str) -> ProveedorDelLink | None:
             .where(LinkProveedor.token_hash == hash_token(token), LinkProveedor.anulado_en.is_(None), Proveedor.activo)
         ).first()
     return ProveedorDelLink(*fila) if fila else None
+
+
+def pedido_del_link(token: str) -> tuple[ProveedorDelLink, int] | None:
+    """El proveedor y la tarea de un link por tarea, mientras la tarea siga abierta y sea de ese proveedor. Da acceso solo
+    a esa tarea; el CSRF se ata a este link, no al permanente."""
+    crear_tablas()
+    with Session(engine()) as s:
+        fila = s.execute(
+            select(Proveedor.id, Proveedor.consorcio_id, Proveedor.nombre, LinkTarea.token_hash, Tarea.id)
+            .join(LinkTarea, LinkTarea.proveedor_id == Proveedor.id).join(Tarea, Tarea.id == LinkTarea.tarea_id)
+            .where(LinkTarea.token_hash == hash_token(token), Proveedor.activo, Tarea.proveedor_id == Proveedor.id,
+                   Tarea.estado.in_(ESTADOS_TAREA_ABIERTA))
+        ).first()
+    return (ProveedorDelLink(*fila[:4]), fila[4]) if fila else None
 
 
 def _sus_tareas(proveedor: ProveedorDelLink):

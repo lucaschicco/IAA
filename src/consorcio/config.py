@@ -49,6 +49,12 @@ class Config(BaseSettings):
     # Modelo del mantenimiento; vacíos, los del sistema
     mantenimiento_llm_provider: str = ""
     mantenimiento_llm_model: str = ""
+    # Llamada al proveedor (mantenimiento/llamadas.py). Sin las cuatro primeras, no se ofrece llamar
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_numero: str = ""  # el que llama y manda el SMS, en formato internacional
+    url_publica: str = ""  # donde Twilio alcanza la web (en la demo, el túnel de ngrok)
+    twilio_voz: str = "Polly.Lupe-Neural"
     google_api_key: str = ""
     anthropic_api_key: str = ""
     openai_api_key: str = ""
@@ -127,6 +133,10 @@ class Config(BaseSettings):
     @property
     def modelo_vision(self) -> str:
         return self.llm_model_vision or self.modelo
+
+    @property
+    def twilio_configurado(self) -> bool:
+        return all((self.twilio_account_sid, self.twilio_auth_token, self.twilio_numero, self.url_publica))
 
     @property
     def proveedor_mantenimiento(self) -> str:

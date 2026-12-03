@@ -338,8 +338,9 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
   aparece para atender.
 - **Reiniciar demo:** solo con `WEB_SELECTOR_USUARIOS=true`, `consorcio reiniciar-demo-mantenimiento` (los dos consorcios
   de la demo) y un botón en Tareas (el consorcio elegido, si es de la demo, con una casilla para confirmar) borran las
-  tareas, sus eventos y sus avisos, y vuelven los mantenimientos programados de la siembra a sus vencimientos contados
-  desde hoy, activos y con su proveedor. No tocan proveedores, links, horario de visitas, usuarios ni gastos.
+  tareas, sus eventos, sus avisos, sus llamadas y sus links por tarea, y vuelven los mantenimientos programados de la
+  siembra a sus vencimientos contados desde hoy, activos y con su proveedor. No tocan proveedores, links permanentes,
+  horario de visitas, usuarios ni gastos.
 - **Demo sin clave:** con el modelo simulado, el pedido sale con la plantilla, el baseline interpreta y se llama a las
   mismas herramientas que usaría el agente. No pasa con un modelo real.
 - **Chat:** la conversación tiene su propio scroll, con burbujas (el proveedor de un lado; el asistente y la
@@ -351,6 +352,78 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
   segundos se ignora.
 - Todo POST lleva CSRF, la CSP sigue siendo `default-src 'self'`, los tonos van en `web.css` y los íconos en
   `_iconos.html`.
+
+### Llamada al proveedor (Twilio, para la demo)
+
+En el detalle de una tarea `esperando_proveedor`, si el proveedor tiene teléfono y Twilio está configurado, el botón "Llamar
+al proveedor" lo llama por teléfono (`mantenimiento/llamadas.py`). En producción la llamada sería automática, a una hora configurable por
+consorcio, para las tareas que siguen esperando al proveedor; en la demo se dispara con el botón de la tarea para poder
+mostrarla.
+
+- **Qué ofrece:** el código elige el primer horario libre (`agenda.horarios_libres`, con la duración de la tarea y antes
+  de la fecha límite) desde el segundo día hábil después de hoy, sin contar sábados, domingos ni feriados, y desde las
+  10. Si no hay ninguno así, el primero libre. Son `DIAS_HABILES_DE_ANTICIPACION` y `DESDE_LAS` en `llamadas.py`. La
+  conversación de la tarea registra "Llamada: se ofreció el …".
+- **La llamada:**
+  - Dice, con la voz `TWILIO_VOZ`: "Hola, te llamamos de la administración del <edificio> por <el trabajo>. ¿Podés venir el
+    viernes 4 de diciembre a las 2 de la tarde? Si podés, decí sí o presioná 1. Si no, decí no o presioná 2." El edificio
+    va sin lo que esté entre paréntesis: "Edificio Las Palmeras (demo)" se dice "Edificio Las Palmeras". Lo mismo en los
+    SMS.
+  - Espera una tecla o la voz (es-US, unos 8 segundos). Sin respuesta, repite una vez.
+- **Con 1 o "sí":** confirma con la misma herramienta del agente (`confirmar_visita`): vuelve a validar, respeta el
+  interruptor y dispara los avisos. Si el horario ya no sirve, dice "Ese horario ya no está disponible." y sigue como
+  con 2.
+- **Con 2, "no" o sin respuesta:** no promete un SMS. Dice "No hay problema. Entrá al link que te compartió la
+  administración: ahí podés elegir otro horario o escribirnos. ¡Gracias!", y la conversación registra "No aceptó por
+  teléfono: se le pidió que coordine por el portal" (o "No respondió: …").
+- **SMS, como intento extra:** con 2, "no", sin respuesta, o si no atendió, estuvo ocupado o falló (el `statusCallback`),
+  se intenta un SMS con el link al chat de esa tarea (ver abajo). Si sale, la conversación lo registra. Si Twilio lo
+  rechaza, quedan una línea en el log y "No se pudo mandar el SMS" en la conversación, sin frenar nada.
+- **El pedido, por SMS:** al publicarse un pedido, si el proveedor tiene teléfono y Twilio está configurado, le llega un SMS
+  con el edificio, el trabajo, la fecha límite y el link de esa tarea, y la conversación registra "Pedido enviado por
+  SMS". Va después de la transacción de la publicación; si falla, queda igual que el de la llamada ("No se pudo mandar
+  el SMS") y no frena nada.
+- **SMS y cuenta de prueba:** con la cuenta de prueba de Twilio los SMS no salen: solo permite plantillas predefinidas
+  (el código 572006). Con una cuenta paga salen solos, sin cambiar nada.
+- **Link por tarea** (`links_tarea`, migración 0023): cada SMS lleva uno nuevo, `/proveedor/pedido/<token>`, que abre
+  directo el chat de esa tarea, sin los demás pedidos ni el link a "Mis pedidos". A la base va solo el hash. Sirve
+  mientras la tarea siga abierta y sea de ese proveedor; al cerrarse o cancelarse da el mismo 404 que un link inválido.
+  Los SMS anteriores siguen andando, y el link permanente del proveedor no cambia. El CSRF se ata a este link.
+- **Dónde queda:** cada paso es un evento `llamada` en la conversación, que ven la administración, el proveedor y el
+  agente. "No aceptó por teléfono" y "Llamada sin respuesta" van a las novedades.
+- **Tabla:** `llamadas_proveedor` (migración 0022), con el horario ofrecido, el SID, el estado y el hash del token propio de
+  la llamada. Mientras una está en curso (5 minutos) no se puede llamar de nuevo.
+- **En el detalle:** con JavaScript, el botón se desactiva y dice "Llamando…" mientras se crea la llamada. Después, al
+  final de la conversación, "Llamando al proveedor…" con el estado: llamando, en curso (Twilio pidió la TwiML:
+  `atendida_en`, migración 0024) o terminada. Mientras la llamada está en curso, el botón no está.
+- **Detalle que se actualiza solo** (htmx, como las cargas de Documentos): consulta `/mantenimiento/tareas/<id>/vivo`
+  cada 3 segundos con una llamada en curso y cada 10 con la tarea abierta; cerrada o cancelada, deja de consultar. Manda la
+  versión de lo que muestra y recibe 204 si nada cambió. Si cambió, reemplaza el estado, la fecha propuesta, la pregunta
+  pendiente, la conversación y el botón de llamar (`_tarea_partes.html`), nunca el cuadro para responder ni otros
+  formularios. La conversación queda donde se estaba leyendo, y no se reemplaza mientras se manda un mensaje.
+- **Seguridad:**
+  - Las rutas `/twilio/llamadas/<token>/…` (`web/twilio.py`) son públicas, sin login ni CSRF, y solo aceptan POST.
+  - Validan la firma `X-Twilio-Signature` con el Auth Token y `URL_PUBLICA` más la ruta exacta (con su query). Si la
+    cabecera viene, la firma tiene que ser válida.
+  - En una cuenta de prueba, Twilio pide la TwiML (`/voz`) sin firmar. Sin la cabecera, `/voz` y `/respuesta` se aceptan
+    solo si el token del camino es de una llamada (secreto, en la base va su hash) y el AccountSid y el CallSid son los de
+    esa llamada. `/estado` llega firmado y exige la firma siempre.
+  - Todo rechazo queda en el log ("firma de Twilio rechazada", con la URL validada sin el token) y contesta una TwiML que
+    corta, nunca la página de la web: 403, o 404 sin Twilio configurado o con un token desconocido.
+  - Una llamada ya respondida no se procesa de nuevo.
+- **Configuración:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_NUMERO` y `URL_PUBLICA` (sin las cuatro no aparece el
+  botón), y `TWILIO_VOZ` (por defecto `Polly.Lupe-Neural`).
+- **Túnel para la demo**, con Docker y sin instalar nada:
+
+  ```bash
+  docker run --rm -it -p 4040:4040 --env-file .env ngrok/ngrok:latest http host.docker.internal:8000
+  ```
+
+  - Lleva `NGROK_AUTHTOKEN` en el `.env`.
+  - La dirección `https://….ngrok-free.app` que muestra va en `URL_PUBLICA`. Después hay que recrear la web, para que tome
+    el `.env` nuevo.
+  - En el plan gratuito, ngrok muestra una página de aviso la primera vez que se abre el link del SMS desde un navegador;
+    a Twilio no le afecta.
 
 ## 9. Comprobante
 
@@ -379,7 +452,7 @@ que deja de verse en el calendario y en las próximas visitas.
 
 | Qué | Por qué |
 |---|---|
-| Mandar los avisos y el link de verdad por mail o WhatsApp | No hay SMTP ni un número verificado, y Telegram está congelado. Los avisos funcionan dentro de la web, y la administración le manda al proveedor su link por su cuenta, una sola vez |
+| Mandar los avisos y el link de verdad por mail o WhatsApp | No hay SMTP ni un número verificado, y Telegram está congelado. Los avisos funcionan dentro de la web, y la administración le manda al proveedor su link por su cuenta, una sola vez. La excepción es Twilio en la demo: la llamada, y el pedido y el resultado de la llamada por SMS con el link de esa tarea (con una cuenta paga) |
 | Calendarios externos | Las visitas viven en la base. Sincronizarla suma credenciales y un proveedor externo |
 | Presupuestos y pagos | Son otro proceso, que pasa por las facturas, y las facturas están fuera de esta etapa |
 | Buscar proveedores nuevos en internet | La administración carga a los proveedores con los que ya trabaja |

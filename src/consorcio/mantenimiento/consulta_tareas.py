@@ -107,6 +107,7 @@ def tarea(identidad: Identidad, tarea_id: int) -> dict | None:
                 "fecha_propuesta": fila[0].fecha_propuesta and fila[0].fecha_propuesta.astimezone(ZONA),
                 "duracion_minutos": fila[0].duracion_minutos, "avisos": avisos.de_tarea(s, tarea_id),
                 "se_puede_cerrar": cierre.se_puede_cerrar(fila[0].estado, fila[0].motivo_escalado),
+                "telefono_proveedor": s.get(Proveedor, fila[0].proveedor_id).telefono,
                 "comprobante": fila[0].comprobante_clave is not None, "observacion": _observaciones(s, [tarea_id]).get(tarea_id, "")}
 
 
