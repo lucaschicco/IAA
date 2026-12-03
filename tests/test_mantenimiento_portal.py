@@ -151,7 +151,7 @@ def test_la_segunda_cancelacion_escala(monkeypatch):
 def test_con_el_interruptor_la_fecha_queda_propuesta_y_la_administracion_la_aprueba_o_no(monkeypatch):
     admin = cliente_como(ADMIN, PALMERAS)
     admin.post("/mantenimiento/tareas/aprobacion", data={"activo": "si", "csrf": admin.csrf})
-    assert "Quiero aprobar las fechas y los avisos antes de que salgan:</strong> prendido" in admin.get("/mantenimiento/tareas").text
+    assert 'role="switch" aria-checked="true"' in admin.get("/mantenimiento/tareas").text
     tarea = _tarea()
     token = _link(admin, tarea)
     for aprobar in (False, True):
