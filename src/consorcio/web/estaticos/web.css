@@ -1010,3 +1010,8 @@ button.interruptor, .tema-claro button.interruptor {
   .tabla-tarjetas td { padding: 3px 14px; border: 0; }
   .tabla-tarjetas td[data-rotulo]::before { content: attr(data-rotulo) ": "; color: var(--suave); font-size: var(--t-xs); font-weight: 600; }
 }
+/* Detalle de la tarea: "Cancelar la tarea" pide confirmación con un <details>; el summary se ve como el botón de peligro */
+.cancelar-tarea > summary.boton, .tema-claro .cancelar-tarea > summary.boton { list-style: none; background: transparent; color: var(--rojo); box-shadow: inset 0 0 0 1.5px var(--rojo); }
+.cancelar-tarea > summary::-webkit-details-marker { display: none; }
+.cancelar-tarea[open] > summary.boton, .tema-claro .cancelar-tarea > summary.boton:hover { background: var(--rojo-fondo); }
+.cancelar-tarea > form { margin-top: 10px; max-width: 280px; }

@@ -47,17 +47,9 @@ def reiniciar(consorcios: list[str] | None = None) -> dict:
     if not set(consorcios) <= set(CONSORCIOS):
         raise DemoNoDisponible("Solo se reinician los consorcios de la demo.")
     hoy = datetime.now(ZONA).date()
-    resumen = {"tareas": 0, "eventos": 0, "avisos": 0}
     crear_tablas()
     with Session(engine()) as s, s.begin():
-        tareas = select(Tarea.id).where(Tarea.consorcio_id.in_(consorcios))
-        avisos = select(Aviso.id).where(Aviso.tarea_id.in_(tareas))
-        s.execute(delete(AvisoLectura).where(AvisoLectura.aviso_id.in_(avisos)))
-        resumen["avisos"] = s.execute(delete(Aviso).where(Aviso.tarea_id.in_(tareas))).rowcount
-        resumen["eventos"] = s.execute(delete(TareaEvento).where(TareaEvento.tarea_id.in_(tareas))).rowcount
-        s.execute(delete(LlamadaProveedor).where(LlamadaProveedor.tarea_id.in_(tareas)))
-        s.execute(delete(LinkTarea).where(LinkTarea.tarea_id.in_(tareas)))
-        resumen["tareas"] = s.execute(delete(Tarea).where(Tarea.consorcio_id.in_(consorcios))).rowcount
+        resumen = borrar_tareas(s, consorcios)
         for cid in consorcios:
             for equipo, tipo, _meses, dias, proveedor, _minutos, vecinos in PLANES:
                 proveedor_id = select(Proveedor.id).where(Proveedor.consorcio_id == cid, Proveedor.nombre == proveedor)
@@ -66,3 +58,16 @@ def reiniciar(consorcios: list[str] | None = None) -> dict:
                 ).values(proximo_vencimiento=hoy + timedelta(days=dias), activo=True, avisar_vecinos=vecinos,
                          proveedor_id=proveedor_id.scalar_subquery()))
     return resumen
+
+
+def borrar_tareas(s: Session, consorcios: list[str]) -> dict:
+    """Las tareas de esos consorcios, con sus eventos, avisos, llamadas y links por tarea, en la transacción de quien llama.
+    También la usan los guiones (`guiones.py`), sobre la base de tests."""
+    tareas = select(Tarea.id).where(Tarea.consorcio_id.in_(consorcios))
+    avisos = select(Aviso.id).where(Aviso.tarea_id.in_(tareas))
+    s.execute(delete(AvisoLectura).where(AvisoLectura.aviso_id.in_(avisos)))
+    resumen = {"avisos": s.execute(delete(Aviso).where(Aviso.tarea_id.in_(tareas))).rowcount,
+               "eventos": s.execute(delete(TareaEvento).where(TareaEvento.tarea_id.in_(tareas))).rowcount}
+    s.execute(delete(LlamadaProveedor).where(LlamadaProveedor.tarea_id.in_(tareas)))
+    s.execute(delete(LinkTarea).where(LinkTarea.tarea_id.in_(tareas)))
+    return {"tareas": s.execute(delete(Tarea).where(Tarea.consorcio_id.in_(consorcios))).rowcount, **resumen}

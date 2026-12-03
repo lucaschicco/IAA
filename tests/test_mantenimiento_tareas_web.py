@@ -76,7 +76,7 @@ def test_la_lista_muestra_abiertas_y_cerradas_del_consorcio_en_castellano():
     abiertas, cerradas = html.split("<h2>Cerradas</h2>")
     for tarea, lista, otra in ((escalada, abiertas, cerradas), (esperando, abiertas, cerradas),
                                (cerrada, cerradas, abiertas)):
-        assert f'href="/mantenimiento/tareas/{tarea}#ultimo"' in lista and f'href="/mantenimiento/tareas/{tarea}#ultimo"' not in otra
+        assert f'href="/mantenimiento/tareas/{tarea}"' in lista and f'href="/mantenimiento/tareas/{tarea}"' not in otra
     assert "Escalada" in abiertas and "Sin fecha confirmada a tiempo" in abiertas
     assert "Esperando al proveedor" in abiertas and "Realizada" in cerradas
     assert "13/01/2026 23:30" in abiertas  # 14/1 02:30 UTC, en hora de Buenos Aires
@@ -91,40 +91,46 @@ def test_el_detalle_muestra_el_historial_y_solo_el_propio():
         tarea = con.execute(text("SELECT id FROM tareas WHERE consorcio_id = :c"), {"c": PALMERAS}).scalar()
         con.execute(text(
             "INSERT INTO tareas_eventos (consorcio_id, tarea_id, tipo, actor, usuario_id, texto, propuesto, final) "
-            "SELECT :c, :t, 'reporte_visita', 'administracion', id, 'Texto del reporte', '\"Lo propuesto\"', "
-            "'{\"reporte\": \"Lo final\"}' FROM usuarios WHERE sujeto_externo = :s"),
+            "SELECT :c, :t, 'pedido', 'administracion', id, 'Texto del pedido', '\"Lo propuesto\"', "
+            "'{\"pedido\": \"Lo final\"}' FROM usuarios WHERE sujeto_externo = :s"),
             {"c": PALMERAS, "t": tarea, "s": ADMIN})
     pagina = admin.get(f"/mantenimiento/tareas/{tarea}").text
-    historial = _visible(pagina).split("Historial", 1)[1]
-    for esperado in ("Cambio de estado", "Pendiente", "Sistema", "Se acerca el vencimiento", "Reporte de la visita",
-                     "Administración (Ana Administradora (demo))", "Texto del reporte", "Propuesto: Lo propuesto",
-                     "Final: reporte: Lo final"):
-        assert esperado in historial
-    assert historial.index("Se acerca el vencimiento") < historial.index("Texto del reporte")
-    # plegado y cerrado por defecto
-    assert re.search(r"<details>\s*<summary>Ver historial</summary>", pagina) and "<details open" not in pagina
+    visible = _visible(pagina)
+    for esperado in ("Ascensor", "Cambio de estado", "Pendiente", "Sistema", "Se acerca el vencimiento",
+                     "Pedido al proveedor", "Administración (Ana Administradora (demo))", "Texto del pedido",
+                     "Propuesto: Lo propuesto", "Final: pedido: Lo final"):
+        assert esperado in visible
+    historial = visible.split("Historial", 1)[1]
+    assert historial.index("Se acerca el vencimiento") < historial.index("Texto del pedido")
+    assert "<details" not in pagina.split("<h2>Historial</h2>", 1)[1]  # completo y a la vista, también con los mensajes
+    # Arriba, en el encabezado: el link al chat y "Cancelar la tarea", que pide confirmación sin JavaScript
+    encabezado = pagina.split('<header class="encabezado">', 1)[1].split("</header>", 1)[0]
+    assert f'<a href="/mantenimiento/tareas?tarea={tarea}">Chat con el proveedor</a>' in encabezado
+    confirmar = encabezado.split('<details class="cancelar-tarea">', 1)[1]
+    assert re.search(r"<summary[^>]*>.*Cancelar la tarea</summary>", confirmar, re.S)
+    assert "Pasa a cancelada y el próximo vencimiento avanza." in confirmar and "Sí, cancelar" in confirmar
+    assert f'action="/mantenimiento/tareas/{tarea}/cancelar"' in confirmar and 'name="csrf"' in confirmar
+    assert pagina.count("/cancelar") == 1
+    # cerrada: sin chat ni cancelar
+    with postgres.engine().begin() as con:
+        con.execute(text("UPDATE tareas SET estado = 'cancelada' WHERE id = :t"), {"t": tarea})
+    cerrada = admin.get(f"/mantenimiento/tareas/{tarea}").text
+    assert "Chat con el proveedor" not in cerrada and "/cancelar" not in cerrada
 
     ajena = _insertar_tarea(ROBLES, "Ascensor", "confirmada")
     for ruta in (ajena, 999999, "abc"):
         assert admin.get(f"/mantenimiento/tareas/{ruta}").status_code == 404
 
 
-def test_el_historial_no_repite_los_mensajes_del_chat_y_muestra_una_vez_el_texto_si_propuesto_y_final_son_iguales():
-    revisar_consorcio(PALMERAS, datetime.now(ZONA))  # publica el pedido: un mensaje del chat
+def test_el_historial_muestra_una_vez_el_texto_si_propuesto_y_final_son_iguales():
+    revisar_consorcio(PALMERAS, datetime.now(ZONA))  # el pedido sale con propuesto y final iguales al texto
     with postgres.engine().begin() as con:
         tarea = con.execute(text("SELECT id FROM tareas WHERE consorcio_id = :c"), {"c": PALMERAS}).scalar()
         pedido = con.execute(text("SELECT texto FROM tareas_eventos WHERE tarea_id = :t AND tipo = 'pedido'"),
                              {"t": tarea}).scalar()
-        for tipo, actor, texto in (("respuesta_proveedor", "proveedor", "Puedo el jueves"),
-                                   ("mensaje_agente", "sistema", "Perfecto, queda el jueves"),
-                                   ("reporte_visita", "administracion", "Vino y lo hizo")):
-            con.execute(text("INSERT INTO tareas_eventos (consorcio_id, tarea_id, tipo, actor, texto, propuesto, final) "
-                             "VALUES (:c, :t, :tipo, :a, :x, to_json(CAST(:x AS text)), to_json(CAST(:x AS text)))"),
-                        {"c": PALMERAS, "t": tarea, "tipo": tipo, "a": actor, "x": texto})
-    conversacion, historial = _visible(cliente_como(ADMIN, PALMERAS).get(f"/mantenimiento/tareas/{tarea}").text).split("Historial", 1)
-    for mensaje in (pedido, "Puedo el jueves", "Perfecto, queda el jueves"):
-        assert mensaje in conversacion and mensaje not in historial
-    assert historial.count("Vino y lo hizo") == 1
+        con.execute(text("UPDATE tareas_eventos SET propuesto = final WHERE tarea_id = :t AND tipo = 'pedido'"), {"t": tarea})
+    historial = _visible(cliente_como(ADMIN, PALMERAS).get(f"/mantenimiento/tareas/{tarea}").text).split("Historial", 1)[1]
+    assert historial.count(pedido) == 1
     assert "Propuesto:" not in historial and "Final:" not in historial
 
 

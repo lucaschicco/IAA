@@ -1,6 +1,6 @@
-{# Las partes del detalle de la tarea que se actualizan solas: la página las muestra y `_tarea_vivo.html` las manda de nuevo
-   con `oob`, para que htmx reemplace las de la página. El cuadro para responder y los demás formularios no están acá:
-   lo que la administración está escribiendo no se pisa. Se importa "with context". #}
+{# Las partes del panel lateral de la tarea que se actualizan solas: el panel las muestra y `_tarea_vivo.html` las manda
+   de nuevo con `oob`, para que htmx reemplace las del panel. El cuadro para responder no está acá: lo que la
+   administración está escribiendo no se pisa. El detalle usa solo `estado`, sin actualizarse. Se importa "with context". #}
 {% import "_iconos.html" as i %}
 {% macro _oob(activo) %}{% if activo %} hx-swap-oob="true"{% endif %}{% endmacro %}
 
@@ -57,7 +57,7 @@
 </div>
 {% endmacro %}
 
-{# Lo que consulta la página para actualizarse: cada `cada` segundos, con la versión de lo que muestra; sin `cada`
+{# Lo que consulta el panel para actualizarse: cada `cada` segundos, con la versión de lo que muestra; sin `cada`
    (la tarea está cerrada), deja de consultar. #}
 {% macro consulta() %}
 <div id="tarea-vivo" hidden{% if cada %} hx-get="/mantenimiento/tareas/{{ tarea.id }}/vivo?v={{ version }}" hx-trigger="every {{ cada }}s" hx-swap="outerHTML"{% endif %}></div>

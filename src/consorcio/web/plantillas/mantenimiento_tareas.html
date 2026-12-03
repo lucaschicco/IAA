@@ -72,7 +72,7 @@
     <tbody>
       {% for t in lista %}
       <tr>
-        <td><a href="/mantenimiento/tareas/{{ t.id }}#ultimo">{{ t.equipo }}</a><br>{{ t.tipo }}</td>
+        <td><a href="/mantenimiento/tareas/{{ t.id }}">{{ t.equipo }}</a><br>{{ t.tipo }}</td>
         <td data-rotulo="Proveedor">{{ t.proveedor }}</td>
         <td data-rotulo="Vencimiento">{{ t.vencimiento.strftime("%d/%m/%Y") }}</td>
         <td data-rotulo="Estado"><span class="estado">{{ estados.get(t.estado, t.estado) }}</span>
@@ -81,7 +81,7 @@
           {% if t.sin_comprobante %}<br>Sin comprobante{% endif %}</td>
         <td data-rotulo="Fecha confirmada">{% if t.fecha_confirmada %}{{ t.fecha_confirmada.strftime("%d/%m/%Y %H:%M") }}{% endif %}</td>
         {% if lista is sameas abiertas %}
-        <td><a class="boton secundario" href="/mantenimiento/tareas/{{ t.id }}#ultimo" hx-get="/mantenimiento/tareas/{{ t.id }}/panel"
+        <td><a class="boton secundario" href="/mantenimiento/tareas?tarea={{ t.id }}" hx-get="/mantenimiento/tareas/{{ t.id }}/panel"
                hx-target="#panel-tarea-cuerpo">{{ i.icono("chat") }}{{ "Chat y llamada" if t.estado == "esperando_proveedor" else "Chat con el proveedor" }}</a></td>
         {% endif %}
       </tr>
@@ -93,5 +93,10 @@
   {% endif %}
 </section>
 {% endfor %}
-<dialog id="panel-tarea" class="panel-tarea" aria-label="Chat con el proveedor"><div id="panel-tarea-cuerpo"></div></dialog>
+<dialog id="panel-tarea" class="panel-tarea" aria-label="Chat con el proveedor">
+  {% if error_panel %}<p class="alerta" role="alert" id="panel-tarea-aviso">{{ i.icono("alerta") }}<span>{{ error_panel }}</span></p>{% endif %}
+  <div id="panel-tarea-cuerpo"></div>
+</dialog>
+{# `?tarea=<id>`: el panel de esa tarea se abre al cargar (htmx lo trae y `panel_tarea.js` abre el diálogo) #}
+{% if panel %}<div hidden hx-get="/mantenimiento/tareas/{{ panel }}/panel" hx-target="#panel-tarea-cuerpo" hx-trigger="load"></div>{% endif %}
 {% endblock %}

@@ -4,6 +4,9 @@
 nombres ni direcciones reales. El plan, con la hipótesis y las reglas, es
 `docs/evaluaciones/2026-12-01-plan-mantenimiento.md`. `revisar.md` es la planilla para revisar las etiquetas a mano.
 
+`conversaciones.json`: guiones de conversaciones completas para `consorcio evaluar-mantenimiento --conversaciones`.
+Es un set de regresión, no de test (ver `docs/mantenimiento.md`, §11). También inventados.
+
 ## Columnas
 
 - `id`: `p` es proveedor y `c` es cierre.
@@ -50,3 +53,18 @@ En los cierres, `limite`, `horario`, `ocupados`, `duracion_minutos` y `mensaje_p
   propuestas que no sirven, dos están en dev (feriado y fuera de horario) y dos en test (después del límite y choque).
 - El orden fue: casos de dev, baseline, corrida en dev y, con el baseline congelado, los casos de test.
 - **Test se corre una sola vez por método, con la versión final.**
+
+## Guiones (`conversaciones.json`)
+
+- `id`, `descripcion` y `canal`: `chat` o `telefono`.
+- `contexto`: lo que fija la tarea para que la corrida sea reproducible. `ahora`, `limite`, `horario`, `ocupados` y
+  `duracion_minutos`, con el formato de las columnas de `casos.csv` (cada visita ocupada dura como mucho 8 horas; hay
+  lugar para tres), y `aprobar_fechas`, el interruptor de la administración. La tarea es la del ascensor de Palmeras
+  (demo), con la fecha límite como vencimiento.
+- `pasos`: en orden, `{"quien": "proveedor" | "administracion", "texto": ...}`. Cada mensaje pasa un minuto después
+  del anterior. Por teléfono, el primer mensaje nuestro es el horario que ofrece la llamada, como en la llamada real.
+  Un paso del proveedor puede llevar `"negativa": true` (dice que no puede): desde ese paso, el agente no tiene que
+  volver a ofrecer días dentro del plazo (control `insiste_tras_negativa`).
+- `esperado`: lo que tiene que quedar al final. Solo se controla lo que está: `estado` de la tarea, `fecha` (la
+  confirmada o la propuesta, `AAAA-MM-DD HH:MM`, o `null`), `escalada` (el motivo, o `null`), `pregunta` (si quedó una
+  pregunta para la administración) y, por teléfono, `cortada` (si se cortó la llamada).

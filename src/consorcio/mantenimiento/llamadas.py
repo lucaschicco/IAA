@@ -4,9 +4,12 @@ mensaje del portal (`conversacion.procesar_mensaje`, con el canal teléfono): el
 validaciones, los mismos estados, escalados, avisos, interruptor y tope de gasto. La respuesta del agente se dice por voz
 y se escucha otra vez, hasta que:
 - se guardó una fecha: se dice la respuesta, con la fecha hablada, y corta;
-- escaló o quedó una pregunta para la administración: "la administración te responde por el link que te compartió";
+- escaló o quedó una pregunta para la administración: se dice la respuesta del agente (la que queda en el chat; si vino
+  vacía, la fija `coordinador.ESCALADA_POR_TELEFONO`) y corta;
+- el agente dio por terminada la conversación (`cortar_llamada`: el proveedor se despidió y no queda nada pendiente): se
+  dice su respuesta y corta;
 - calló dos veces seguidas, se llegó a `MAX_TURNOS` o el agente falló o no respondió a tiempo: se le pide que siga por el
-  link.
+  link (`AL_PORTAL`).
 Lo que dijo el proveedor (marcado "por teléfono") y lo que le contestó el agente quedan en la conversación de la tarea. Si
 no se acordó una fecha, además se intenta un SMS con el link al chat de esa tarea (`portal.link_de_tarea`; el permanente
 no cambia), que puede no salir (`_sms`). Al publicarse un pedido, también se intenta por SMS (`mandar_pedido`).
@@ -18,6 +21,8 @@ Twilio llama a las URLs de `web/twilio.py` (públicas, con la firma validada), q
   no terminó, contesta con un `Redirect` a la misma URL para que Twilio vuelva a preguntar. Si el turno pasa de
   `ESPERA_TURNO`, la llamada termina con el link y el `estado` cierra lo que falte.
 - `estado`: el statusCallback; si no atendió, estuvo ocupado, falló o cortó sin acordar, también se intenta el SMS.
+La respuesta de un turno no espera ni el SMS ni el texto del aviso a los vecinos de una visita confirmada: van en segundo
+plano (`_en_segundo_plano`, `avisos.redactar_despues`).
 Una llamada que ya no está `iniciada` no se procesa de nuevo. Cada paso, y cada SMS, queda en la conversación de la tarea
 (evento `llamada`), que ven la administración, el proveedor y el agente. Las llamadas a Twilio van fuera de la transacción.
 """
@@ -46,7 +51,7 @@ from ..almacen.postgres import (
 from ..auth.seguridad import hash_token
 from ..config import config
 from ..identidad import Identidad
-from . import agenda, conversacion, portal
+from . import agenda, avisos, conversacion, portal
 from .agenda import FERIADOS
 from .configuracion import DatosInvalidos
 from .conversacion import _evento, _tarea_de
@@ -85,7 +90,6 @@ EQUIPO_HABLADO = {"Ascensor": "del ascensor", "Tanque de agua": "del tanque de a
 PREGUNTA = ("Hola, te llamamos de la administración del {edificio} por {trabajo}. Tenemos lugar {fecha}. ¿Te sirve, o qué "
             "día y hora te queda bien?")
 NO_TE_ESCUCHE = "No te escuché. ¿Qué día y hora te queda bien?"
-A_LA_ADMINISTRACION = "Gracias. La administración te responde por el link que te compartió."
 UN_SEGUNDO = "Dame un segundo."  # mientras el agente piensa, antes del primer Redirect del turno
 AL_PORTAL = "Entrá al link que te compartió la administración: ahí podés elegir otro horario o escribirnos. ¡Gracias!"
 SMS = "Hola, te escribimos de la administración del {edificio} por {trabajo}. Coordiná el día y la hora por acá: {link}"
@@ -96,10 +100,14 @@ OFRECIDO = "Llamada: se ofreció el {fecha}"
 PEDIDO_ENVIADO = "Pedido enviado por SMS"
 SMS_ENVIADO = "Se le mandó un SMS con el link al chat de este pedido"
 POR_EL_PORTAL = "se le pidió que coordine por el portal"
-# Lo que queda en la conversación cuando no se acuerda una fecha: los tres primeros, por cómo terminó la conversación por
-# voz; el resto, por el statusCallback (no hubo con quién hablar, o cortó)
-SIN_CONFIRMAR = {"derivada": f"La llamada quedó para la administración: {POR_EL_PORTAL}",
+# Lo que queda en la conversación cuando no se acuerda una fecha: los cinco primeros, por cómo terminó la conversación por
+# voz ("administracion": se dijo la respuesta del agente; "derivada": falló y se le dijo `AL_PORTAL`; "despedida": el
+# agente cortó con `cortar_llamada`, y en las novedades cuenta como sin acuerdo); el resto, por el statusCallback (no hubo
+# con quién hablar, o cortó)
+SIN_CONFIRMAR = {"administracion": "La llamada quedó para la administración",
+                 "derivada": f"La llamada quedó para la administración: {POR_EL_PORTAL}",
                  "sin_acuerdo": f"Sin acuerdo después de {MAX_TURNOS} respuestas por teléfono: {POR_EL_PORTAL}",
+                 "despedida": "Se despidió sin acordar una fecha",
                  "sin_respuesta": f"No respondió: {POR_EL_PORTAL}", "no-answer": "No atendió", "busy": "Estuvo ocupado",
                  "completed": "Cortó sin acordar una fecha", "failed": "La llamada no se pudo hacer",
                  "canceled": "La llamada no se pudo hacer"}
@@ -323,7 +331,9 @@ def _sin_confirmar(s: Session, llamada: LlamadaProveedor, motivo: str, ahora: da
     llamada.estado = "fallida" if motivo in ("failed", "canceled") else "sin_respuesta"
     link = _link(s, tarea)
     _evento(s, tarea, "llamada", "sistema", SIN_CONFIRMAR[motivo], ahora,
-            final={"llamada_id": llamada.id, "resultado": motivo if motivo in ("derivada", "sin_acuerdo") else llamada.estado})
+            final={"llamada_id": llamada.id,
+                   "resultado": "sin_acuerdo" if motivo == "despedida"
+                   else motivo if motivo in ("administracion", "derivada", "sin_acuerdo") else llamada.estado})
     return tarea.id, proveedor.telefono, SMS.format(edificio=edificio, trabajo=_trabajo(plan), link=link)
 
 
@@ -368,9 +378,14 @@ def mandar_pedido(tarea_id: int, ahora: datetime) -> None:
         log.exception("no se pudo mandar por SMS el pedido de la tarea %s", tarea_id)
 
 
+def _en_segundo_plano(funcion, *argumentos) -> None:
+    """Lo que la respuesta de la llamada no espera: el SMS y el texto del aviso a los vecinos."""
+    _turnos.submit(funcion, *argumentos)
+
+
 def _cerrar(token: str, motivo: str, ahora: datetime) -> None:
-    """`aceptada` si se guardó una fecha; si no, `_sin_confirmar` y el SMS. Si mientras tanto la cerró el statusCallback,
-    no hace nada."""
+    """`aceptada` si se guardó una fecha; si no, `_sin_confirmar` y el SMS, en segundo plano. Si mientras tanto la cerró
+    el statusCallback, no hace nada."""
     sms = None
     with Session(engine()) as s, s.begin():
         llamada = _llamada(s, token)
@@ -381,7 +396,7 @@ def _cerrar(token: str, motivo: str, ahora: datetime) -> None:
         else:
             sms = _sin_confirmar(s, llamada, motivo, ahora)
     if sms:
-        _sms(*sms, ahora, SMS_ENVIADO)
+        _en_segundo_plano(_sms, *sms, ahora, SMS_ENVIADO)
 
 
 def _procesar(tarea_id: int, texto: str, ahora: datetime):
@@ -399,6 +414,20 @@ def _procesar(tarea_id: int, texto: str, ahora: datetime):
         return None
 
 
+def fin_del_turno(r) -> str | None:
+    """Si la llamada termina después de lo que hizo el agente, cómo (para `_cerrar`); None si sigue. También la usan los
+    guiones (`guiones.py`)."""
+    if r and r.guardado:  # se dice la respuesta, que termina con la línea fija de la fecha, hablada
+        return "aceptada"
+    if r is None or r.error:  # falló: queda como pregunta para la administración y se le pide que siga por el link
+        return "derivada"
+    if r.motivo or r.resumen:  # escaló o le pasó algo a la administración: se dice lo que contestó el agente
+        return "administracion"
+    if r.cortar:  # el agente dio por terminada la conversación: se dice su despedida y corta
+        return "despedida"
+    return None
+
+
 def _turno(token: str, habla: str, turno: int, silencios: int, ahora: datetime) -> str:
     crear_tablas()
     with Session(engine()) as s, s.begin():
@@ -413,12 +442,12 @@ def _turno(token: str, habla: str, turno: int, silencios: int, ahora: datetime) 
         _cerrar(token, "sin_respuesta", ahora)
         return _twiml_decir(AL_PORTAL)
     r = _procesar(tarea_id, habla, ahora)
-    if r and r.guardado:
-        _cerrar(token, "aceptada", ahora)
-        return _twiml_decir(r.respuesta)  # termina con la línea fija de la fecha, hablada
-    if r is None or r.error or r.motivo or r.resumen:
-        _cerrar(token, "derivada", ahora)
-        return _twiml_decir(A_LA_ADMINISTRACION if r and not r.error else AL_PORTAL)
+    fin = fin_del_turno(r)
+    if fin:
+        _cerrar(token, fin, ahora)
+        if fin == "aceptada":
+            _en_segundo_plano(avisos.redactar_despues, tarea_id, ahora)  # el aviso nació con la plantilla, sin publicar
+        return _twiml_decir(AL_PORTAL if fin == "derivada" else r.respuesta)
     if turno >= MAX_TURNOS:
         _cerrar(token, "sin_acuerdo", ahora)
         return _twiml_decir(AL_PORTAL)

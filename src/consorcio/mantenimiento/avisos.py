@@ -170,10 +170,11 @@ def _otro(s: Session, previo: Aviso, plan: PlanMantenimiento, tipo: str, inicio:
     publicar(s, aviso, ahora)
 
 
-def al_confirmar(s: Session, tarea_id: int, inicio: datetime, ahora: datetime) -> None:
+def al_confirmar(s: Session, tarea_id: int, inicio: datetime, ahora: datetime, con_el_modelo: bool = True) -> None:
     """La visita de la tarea quedó confirmada para `inicio`. Sin aviso vigente, nace uno; si ya había uno, con otra fecha,
     se actualiza el que no salió o se publica una reprogramación del que ya salió. El texto lo redacta el modelo acá
-    mismo, en la transacción de quien confirma."""
+    mismo, en la transacción de quien confirma. Sin `con_el_modelo` (por teléfono, donde el proveedor espera la
+    respuesta), el aviso nuevo nace con la plantilla y sin publicar: lo termina `redactar_despues`."""
     tarea = s.get(Tarea, tarea_id)
     plan = s.get(PlanMantenimiento, tarea.plan_id)
     if not (plan.avisar_vecinos or plan.avisar_consejo):
@@ -181,7 +182,8 @@ def al_confirmar(s: Session, tarea_id: int, inicio: datetime, ahora: datetime) -
     actual, datos = vigente(s, tarea_id), bloque(s, plan, tarea, inicio)
     if actual is None:
         # Con el modelo simulado (la demo sin clave) va la plantilla, como en el pedido
-        propuesto = None if config.proveedor_mantenimiento == "fake" else redactar(plan, Contador(consorcio_id=tarea.consorcio_id))
+        propuesto = None if config.proveedor_mantenimiento == "fake" or not con_el_modelo else redactar(
+            plan, Contador(consorcio_id=tarea.consorcio_id))
         aviso = Aviso(consorcio_id=tarea.consorcio_id, tarea_id=tarea_id, tipo="visita",
                       estado="borrador" if aprueba_fechas(s, tarea.consorcio_id) else "aprobado",
                       texto=propuesto or plantilla(plan), inicio=inicio, bloque=datos, creado_en=ahora)
@@ -190,13 +192,36 @@ def al_confirmar(s: Session, tarea_id: int, inicio: datetime, ahora: datetime) -
         s.add_all(AvisoLectura(aviso_id=aviso.id, usuario_id=u, consorcio_id=tarea.consorcio_id)
                   for u in destinatarios(s, plan))
         s.flush()
-        _publicar_si_toca(s, aviso, plan, ahora)
+        if con_el_modelo:
+            _publicar_si_toca(s, aviso, plan, ahora)
     elif actual.estado != "publicado":
         actual.inicio, actual.bloque = inicio, datos
         s.flush()
         _publicar_si_toca(s, actual, plan, ahora)
     elif actual.inicio != inicio:
         _otro(s, actual, plan, "reprogramacion", inicio, datos, ahora)
+
+
+def redactar_despues(tarea_id: int, ahora: datetime) -> None:
+    """Lo que `al_confirmar` dejó para después de contestarle al proveedor por teléfono: el texto del modelo para el aviso
+    que nació con la plantilla (si falla, queda la plantilla, como siempre) y la publicación, si ya le toca. Corre aparte:
+    si mientras tanto la administración editó el texto, se retiró o salió, no lo toca."""
+    try:
+        with Session(engine()) as s:
+            aviso, tarea = vigente(s, tarea_id), s.get(Tarea, tarea_id)
+            plan = s.get(PlanMantenimiento, tarea.plan_id)
+            if aviso is None or aviso.estado == "publicado" or aviso.texto != plantilla(plan):
+                return
+        propuesto = None if config.proveedor_mantenimiento == "fake" else redactar(plan, Contador(consorcio_id=tarea.consorcio_id))
+        with Session(engine()) as s, s.begin():
+            aviso, plan = vigente(s, tarea_id), s.get(PlanMantenimiento, plan.id)
+            if aviso is None or aviso.estado == "publicado":
+                return
+            if propuesto and aviso.texto == plantilla(plan):
+                aviso.texto = propuesto
+            _publicar_si_toca(s, aviso, plan, ahora)
+    except Exception:
+        log.exception("no se pudo terminar el aviso de la tarea %s", tarea_id)
 
 
 def al_cancelar(s: Session, tarea_id: int, ahora: datetime) -> None:

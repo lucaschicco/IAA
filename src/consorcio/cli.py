@@ -13,6 +13,8 @@
                            (sobre los datos de sembrar-demo; test pide --test-final; con modelo real guarda el JSON)
   consorcio evaluar-mantenimiento [--metodo baseline|agente] [--particion dev|test] [--confirmar-test]
                            (el set de datos/mantenimiento/casos.csv; guarda el JSON en docs/evaluaciones)
+  consorcio evaluar-mantenimiento --conversaciones [--repeticiones N]
+                           (los guiones de datos/mantenimiento/conversaciones.json, sobre la base de tests)
   consorcio documentos [--desactivar X | --activar X]   # lista lo que hay en Postgres; X: id o parte del nombre
   consorcio consorcios [--asignar-chat ID --a CONSORCIO] [--crear ID --nombre "..."]   # bases y chats
   consorcio administraciones [--crear "NOMBRE"] [--asignar CONSORCIO --a ID] [--quitar CONSORCIO]   # empresas y sus consorcios
@@ -111,6 +113,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--metodo", default="baseline")
     p.add_argument("--particion", choices=["dev", "test"], default="dev")
     p.add_argument("--confirmar-test", action="store_true", help="necesario para correr test: se corre una vez y a propósito")
+    p.add_argument("--conversaciones", action="store_true",
+                   help="los guiones de conversaciones completas, con el agente real y sobre la base de tests")
+    p.add_argument("--repeticiones", type=int, default=1, metavar="N", help="con --conversaciones: cada guion N veces")
 
     p = sub.add_parser("diagnosticar-agente", help="la causa de cada falla de una corrida de evaluar-agente en dev, sin modelo")
     p.add_argument("archivo", nargs="?", help="JSON de la corrida; por defecto la última de dev en docs/evaluaciones")
@@ -267,9 +272,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "evaluar-mantenimiento":
-        from .mantenimiento import evaluar
+        from .mantenimiento import evaluar, guiones
 
         try:
+            if args.conversaciones:
+                res = guiones.evaluar_conversaciones(repeticiones=args.repeticiones)
+                print(guiones.texto_resumen(res))
+                print(f"guardada: {guiones.guardar(res)}")
+                return 0
             res = evaluar.evaluar_mantenimiento(args.metodo, args.particion, args.confirmar_test)
         except evaluar.EvaluacionNoPermitida as e:
             print(str(e), file=sys.stderr)

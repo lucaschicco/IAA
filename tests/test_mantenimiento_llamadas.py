@@ -24,6 +24,7 @@ from consorcio.config import config
 from consorcio.identidad import resolver_identidad
 from consorcio.mantenimiento import (
     agenda,
+    avisos,
     conversacion,
     coordinador,
     demo,
@@ -33,6 +34,8 @@ from consorcio.mantenimiento import (
 )
 from consorcio.mantenimiento.tareas import ZONA
 from consorcio.web.app import crear_app
+
+EN_SEGUNDO_PLANO = llamadas._en_segundo_plano  # el de verdad: el fixture lo cambia por uno que corre en el momento
 
 ADMIN, TOKEN_TWILIO, PUBLICA = "demo-admin-palmeras", "secreto-de-prueba", "https://demo.example"
 TELEFONO = "+5491112345678"
@@ -52,7 +55,8 @@ class Modelo:
     def __init__(self):
         self.respuestas, self.recibidos, self.falla = [], [], None
 
-    def bind_tools(self, herramientas):
+    def bind_tools(self, herramientas, **opciones):
+        self.opciones = opciones  # por teléfono, sin pensamiento
         return self
 
     def invoke(self, mensajes):
@@ -84,6 +88,7 @@ def twilio(monkeypatch) -> TwilioFalso:
         monkeypatch.setattr(config, clave, valor)
     falso = TwilioFalso()
     monkeypatch.setattr(llamadas, "_cliente", lambda: falso)
+    monkeypatch.setattr(llamadas, "_en_segundo_plano", lambda funcion, *argumentos: funcion(*argumentos))
     return falso
 
 
@@ -182,15 +187,16 @@ def _eventos_llamada(tarea: int) -> list[str]:
 def test_el_boton_aparece_solo_con_telefono_twilio_configurado_y_esperando_al_proveedor(twilio, monkeypatch):
     admin = cliente_como(ADMIN, PALMERAS)
     tarea = _tarea()
-    assert "/llamar" in admin.get(f"/mantenimiento/tareas/{tarea}").text
+    panel = f"/mantenimiento/tareas/{tarea}/panel"  # el botón está en el panel lateral de la lista
+    assert "/llamar" in admin.get(panel).text
     monkeypatch.setattr(config, "url_publica", "")
-    assert "/llamar" not in admin.get(f"/mantenimiento/tareas/{tarea}").text
+    assert "/llamar" not in admin.get(panel).text
     monkeypatch.setattr(config, "url_publica", PUBLICA)
     _sql("UPDATE proveedores SET telefono = NULL")
-    assert "/llamar" not in admin.get(f"/mantenimiento/tareas/{tarea}").text
+    assert "/llamar" not in admin.get(panel).text
     _sql("UPDATE proveedores SET telefono = :t", t=TELEFONO)
     _sql("UPDATE tareas SET estado = 'escalada', motivo_escalado = 'agresivo' WHERE id = :t", t=tarea)
-    assert "/llamar" not in admin.get(f"/mantenimiento/tareas/{tarea}").text
+    assert "/llamar" not in admin.get(panel).text
 
 
 def test_la_llamada_ofrece_el_primer_horario_libre_y_lo_dice_en_castellano(twilio):
@@ -308,11 +314,15 @@ def test_si_acepta_por_voz_el_agente_guarda_la_fecha_y_la_dice_hablada(twilio, m
     assert _estado(tarea)[0] == estado and _uno("SELECT estado FROM llamadas_proveedor") == "aceptada" and twilio.sms == []
     # el agente supo que era por teléfono y vio el horario que se ofreció
     assert "<canal>" in modelo.recibidos[0][1].content and "se ofreció" in modelo.recibidos[0][2].content
+    # por teléfono, sin pensamiento y con los horarios libres en los datos, por día y en franjas, como se dicen
+    assert modelo.opciones == coordinador.PENSAMIENTO_POR_TELEFONO
+    assert re.search(r"<horarios_libres>\nLas horas en que se puede empezar[^\n]+\n\w+ \d{1,2} de \w+ \(\d{4}-\d\d-\d\d\): "
+                     r"(?:de|a) las? \d", modelo.recibidos[0][1].content)
     # cada turno queda en la conversación, marcado por teléfono, y la administración lo ve en el detalle
     dicho, contestado = _chat(tarea)[-2:]
     assert (dicho["clase"], dicho["texto"], dicho["telefono"]) == ("proveedor", "Sí, me sirve", True)
     assert contestado["clase"] == "asistente" and contestado["telefono"] and linea in contestado["texto"]
-    assert "· por teléfono" in cliente_como(ADMIN, PALMERAS).get(f"/mantenimiento/tareas/{tarea}").text
+    assert "· por teléfono" in cliente_como(ADMIN, PALMERAS).get(f"/mantenimiento/tareas/{tarea}/panel").text
 
 
 def test_si_no_le_sirve_el_agente_repregunta_por_voz_y_despues_confirma(twilio, modelo):
@@ -362,6 +372,63 @@ def test_al_llegar_al_maximo_de_turnos_lo_manda_al_link(twilio, modelo):
     assert llamadas.AL_PORTAL in twiml and "<Hangup" in twiml
     assert _eventos_llamada(tarea)[-2:] == [llamadas.SIN_CONFIRMAR["sin_acuerdo"], llamadas.SMS_ENVIADO]
     assert "Llamada sin acuerdo" in [n["que"] for n in integracion.novedades([_admin()], datetime.now(ZONA))]
+
+
+@pytest.mark.parametrize(("herramienta", "respuesta"), [
+    (("pasar_a_administracion", {"resumen": "Pregunta cuánto se paga"}), "Eso te lo responde la administración por el link."),
+    (("escalar", {"motivo": "proveedor_rechaza"}), "Entendido, la administración te responde por el link que te compartió."),
+    (("pasar_a_administracion", {"resumen": "Pregunta cuánto se paga"}), ""),  # vacía: la frase fija
+])
+def test_si_queda_para_la_administracion_se_dice_la_respuesta_del_agente(twilio, modelo, herramienta, respuesta):
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    modelo.respuestas = [_ai("", herramienta), _ai(respuesta)]
+    twiml = _decir(token, "¿Cuánto me pagan?").text
+    dicho = respuesta or coordinador.ESCALADA_POR_TELEFONO
+    assert dicho in twiml and "<Hangup" in twiml and llamadas.AL_PORTAL not in twiml
+    # lo mismo que queda en el chat
+    assert _uno("SELECT texto FROM tareas_eventos WHERE tarea_id = :t AND tipo = 'mensaje_agente' ORDER BY id DESC LIMIT 1",
+                t=tarea) == dicho
+    # no dice que se le pidió coordinar por el portal: no se le dijo
+    assert _eventos_llamada(tarea)[-2:] == ["La llamada quedó para la administración", llamadas.SMS_ENVIADO]
+
+
+
+def test_si_pide_que_no_lo_llamen_mas_escala_y_la_llamada_corta_con_la_respuesta_del_agente(twilio, modelo):
+    """El modelo está guionado: lo que se prueba es que el skill le llega por teléfono con la instrucción, y que al
+    escalar la tarea queda escalada y la llamada corta diciendo la despedida del agente."""
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    despedida = "Entendido, la administración te responde por el link que te compartió. ¡Gracias!"
+    modelo.respuestas = [_ai("", ("escalar", {"motivo": "proveedor_rechaza"})), _ai(despedida)]
+    twiml = _decir(token, "No me llame más a este teléfono, por favor").text
+    assert "no lo llamen o no lo contacten más" in modelo.recibidos[0][0].content
+    assert despedida in twiml and "<Hangup" in twiml and llamadas.AL_PORTAL not in twiml
+    assert _uno("SELECT estado || ':' || motivo_escalado FROM tareas WHERE id = :t", t=tarea) == "escalada:proveedor_rechaza"
+
+
+
+def test_si_promete_a_la_administracion_sin_la_herramienta_queda_la_pregunta_y_la_llamada_corta(twilio, modelo):
+    """El caso de la demo: el agente dijo que la administración le respondía sin usar `pasar_a_administracion`."""
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    dicho = "Esa fecha la tiene que aprobar la administración, que te responde por el link."
+    modelo.respuestas = [_ai(dicho)]
+    twiml = _decir(token, "Recién me desocupo a partir del 11").text
+    assert dicho in twiml and "<Hangup" in twiml
+    assert _uno("SELECT tipo FROM tareas_eventos WHERE tarea_id = :t AND tipo IN ('respuesta_proveedor', 'pregunta_derivada') "
+                "ORDER BY id DESC LIMIT 1", t=tarea) == "pregunta_derivada"
+    assert _eventos_llamada(tarea)[-2:] == ["La llamada quedó para la administración", llamadas.SMS_ENVIADO]
+
+
+def test_si_el_proveedor_se_despide_el_agente_corta_la_llamada(twilio, modelo):
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    modelo.respuestas = [_ai("", ("cortar_llamada", {})), _ai("Dale, gracias. ¡Que andes bien!")]
+    twiml = _decir(token, "Bueno, listo, chau").text
+    assert "Dale, gracias. ¡Que andes bien!" in twiml and "<Hangup" in twiml and llamadas.AL_PORTAL not in twiml
+    assert _eventos_llamada(tarea)[-2:] == [llamadas.SIN_CONFIRMAR["despedida"], llamadas.SMS_ENVIADO]
+    assert _estado(tarea)[0] == "esperando_proveedor"
 
 
 @pytest.mark.parametrize("falla", ["modelo", "proceso"])
@@ -428,6 +495,49 @@ def test_un_turno_mas_largo_que_un_pedido_de_twilio_se_contesta_en_la_vuelta_sig
     assert len(dichos) >= 3 and llamadas.UN_SEGUNDO in dichos[0]
     assert not any(llamadas.UN_SEGUNDO in d or "<Say" in d for d in dichos[1:-1])
     assert _estado(tarea)[:2] == ("confirmada", inicio) and twilio.sms == []
+
+
+def _esperar(condicion, segundos: float = 10) -> bool:
+    for _ in range(int(segundos * 10)):
+        if condicion():
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def test_la_respuesta_no_espera_el_texto_del_aviso_a_los_vecinos(twilio, modelo, monkeypatch):
+    """El aviso nace con la plantilla y sin publicar; el texto del modelo y la publicación van después."""
+    monkeypatch.setattr(llamadas, "_en_segundo_plano", EN_SEGUNDO_PLANO)
+    liberar = threading.Event()
+
+    def redactar_lento(plan, contador):
+        liberar.wait(10)
+        return "Texto del modelo para los vecinos."
+
+    monkeypatch.setattr(avisos, "redactar", redactar_lento)
+    tarea = _tarea()
+    token, inicio = _llamar(twilio, tarea)
+    modelo.respuestas = [_ai("", ("confirmar_visita", {"inicio": f"{inicio:%Y-%m-%d %H:%M}"})), _ai("¡Gracias!")]
+    antes = time.perf_counter()
+    twiml = _decir(token, "Sí, me sirve").text
+    assert time.perf_counter() - antes < 5 and f"Visita confirmada: {llamadas.fecha_hablada(inicio)}." in twiml
+    texto, estado = _sql("SELECT texto, estado FROM avisos WHERE tarea_id = :t", t=tarea).one()
+    assert texto.startswith("Va a venir un proveedor") and estado != "publicado"  # la plantilla, mientras tanto
+    liberar.set()
+    assert _esperar(lambda: _uno("SELECT texto FROM avisos WHERE tarea_id = :t", t=tarea) == "Texto del modelo para los vecinos.")
+
+
+def test_la_respuesta_no_espera_el_sms(twilio, monkeypatch):
+    monkeypatch.setattr(llamadas, "_en_segundo_plano", EN_SEGUNDO_PLANO)
+    liberar, mandar = threading.Event(), llamadas._mandar_sms
+    monkeypatch.setattr(llamadas, "_mandar_sms", lambda telefono, texto: liberar.wait(10) and mandar(telefono, texto))
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    antes = time.perf_counter()
+    twiml = _callar(token).text
+    assert time.perf_counter() - antes < 5 and llamadas.AL_PORTAL in twiml and twilio.sms == []
+    liberar.set()
+    assert _esperar(lambda: llamadas.SMS_ENVIADO in _eventos_llamada(tarea)) and len(twilio.sms) == 1
 
 
 @pytest.mark.parametrize("estado", ["confirmada", "fecha_propuesta"])

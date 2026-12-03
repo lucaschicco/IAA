@@ -22,6 +22,7 @@ ENTORNO_FIJO = {
     "TWILIO_VOZ": "Polly.Lupe-Neural",
     "NGROK_AUTHTOKEN": "",  # solo lo usa el túnel de la demo
     "MANTENIMIENTO_LLM_MODEL": "",
+    "MANTENIMIENTO_DEMO": "false",
     "FAKE_GUIONADO": "false",
     "TOPE_USD_MENSUAL": "20",
     "MEMORIA_MENSAJES": "6",

@@ -5,7 +5,7 @@
     <tbody>
       {% for t in mantenimiento %}
       <tr>
-        <td><a href="/mantenimiento/tareas/{{ t.tarea_id }}">{{ t.equipo }}</a><br>{{ t.tipo }}</td>
+        <td><a href="/mantenimiento/tareas?tarea={{ t.tarea_id }}">{{ t.equipo }}</a><br>{{ t.tipo }}</td>
         <td>{{ t.espera }}</td>
         <td>{{ t.proveedor }}</td>
         <td>{{ t.vencimiento.strftime("%d/%m/%Y") }}</td>

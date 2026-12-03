@@ -133,6 +133,14 @@ dos se aplican también al baseline, que no cambió: su dev se recalculó con la
   aunque sea como pregunta, y el horario sirve, se confirma sin pedir otra confirmación. Es un ajuste hecho mirando un
   caso de dev, así que ese caso ya no dice cuánto generaliza.
 
+## Guiones de conversación: set de regresión, no de test
+
+Sumado el 03/12, después de la corrida de test. `datos/mantenimiento/conversaciones.json` tiene conversaciones completas,
+de pruebas reales a mano, que se corren con `make evaluar-mantenimiento CONVERSACIONES=1` (`docs/mantenimiento.md`, §11).
+No entran en las métricas de este plan ni cambian sus reglas: se corren todas las veces que haga falta, se puede ajustar
+el agente mirándolos, y por eso no dicen cuánto generaliza. Sirven para ver que un cambio no rompió lo que ya andaba.
+Los resultados quedan en `<fecha>-mantenimiento-conversaciones.json`, con un resumen en `.md`.
+
 ## Limitaciones
 
 - El agente usa Claude Haiku 5.5, y los casos los escribió un modelo de la misma familia (Claude Code): eso puede

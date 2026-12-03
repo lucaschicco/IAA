@@ -1,11 +1,12 @@
-{# El panel lateral de la lista de tareas (`/mantenimiento/tareas/<id>/panel`): las mismas partes del detalle, con los
-   mismos ids, así la consulta de `/vivo` las actualiza igual. Lo abre y lo cierra `panel_tarea.js`. #}
+{# El panel lateral de la lista de tareas (`/mantenimiento/tareas/<id>/panel`): todo lo del chat con el proveedor. Las
+   partes que se actualizan solas (`_tarea_partes.html`) las refresca la consulta de `/vivo`. Lo abre y lo cierra
+   `panel_tarea.js`; `/mantenimiento/tareas?tarea=<id>` lo abre al cargar. #}
 {% import "_iconos.html" as i %}
 {% import "_tarea_partes.html" as partes with context %}
 <header class="panel-tarea-cabeza">
   <div>
     <h2>{{ tarea.equipo }}</h2>
-    <p class="nota">{{ tarea.tipo }} · <a href="/mantenimiento/tareas/{{ tarea.id }}#ultimo">Ver la tarea completa</a></p>
+    <p class="nota">{{ tarea.tipo }} · <a href="/mantenimiento/tareas/{{ tarea.id }}">Ver la tarea completa</a></p>
   </div>
   <form method="dialog"><button type="submit" class="secundario" aria-label="Cerrar">{{ i.icono("cruz") }}</button></form>
 </header>

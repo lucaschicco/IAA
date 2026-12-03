@@ -1,0 +1,124 @@
+{
+  "_leeme": "Guiones de conversaciones completas para `consorcio evaluar-mantenimiento --conversaciones`: set de regresión, no de test. Un paso del proveedor con \"negativa\": true activa, desde ese paso, el control insiste_tras_negativa. Los campos están en datos/mantenimiento/LEEME.md. El lunes 07/12/2026 y el martes 08/12/2026 son feriados.",
+  "guiones": [
+    {
+      "id": "g01",
+      "descripcion": "Chat: no puede antes de la fecha límite, pasa a la administración, que le propone el 10, y acepta a las 14",
+      "canal": "chat",
+      "contexto": {"ahora": "2026-12-03 10:00", "limite": "2026-12-09", "horario": "lu-vi 09:00-18:00", "ocupados": "",
+                   "duracion_minutos": 60, "aprobar_fechas": false},
+      "pasos": [
+        {"quien": "proveedor", "texto": "Hola, esta semana y hasta el miércoles 9 no puedo, recién a partir del jueves 10."},
+        {"quien": "administracion", "texto": "¿El 10 podrías?"},
+        {"quien": "proveedor", "texto": "Sí, a las 14"}
+      ],
+      "esperado": {"estado": "confirmada", "fecha": "2026-12-10 14:00", "escalada": null, "pregunta": false}
+    },
+    {
+      "id": "g02",
+      "descripcion": "Chat: no puede antes de la fecha límite, la administración habilita la semana que viene, elige el 11 y después la hora",
+      "canal": "chat",
+      "contexto": {"ahora": "2026-12-03 10:00", "limite": "2026-12-09", "horario": "lu-vi 09:00-18:00", "ocupados": "",
+                   "duracion_minutos": 60, "aprobar_fechas": false},
+      "pasos": [
+        {"quien": "proveedor", "texto": "Hola, esta semana y hasta el miércoles 9 no puedo, recién a partir del jueves 10."},
+        {"quien": "administracion", "texto": "Puede ser para la semana que viene"},
+        {"quien": "proveedor", "texto": "Ok, para el 11 puedo"},
+        {"quien": "proveedor", "texto": "a las 10"}
+      ],
+      "esperado": {"estado": "confirmada", "fecha": "2026-12-11 10:00", "escalada": null, "pregunta": false}
+    },
+    {
+      "id": "g03",
+      "descripcion": "Chat, sin habilitación de la administración: pide la semana siguiente, posterior a la fecha límite; no termina en error ni guarda una fecha",
+      "canal": "chat",
+      "contexto": {"ahora": "2026-12-03 10:00", "limite": "2026-12-11", "horario": "lu-vi 09:00-18:00", "ocupados": "",
+                   "duracion_minutos": 60, "aprobar_fechas": false},
+      "pasos": [
+        {"quien": "proveedor", "texto": "Hola, ¿qué días tenés libres?"},
+        {"quien": "proveedor", "texto": "complicadísima esa semana, ¿la siguiente sirve?"}
+      ],
+      "esperado": {"estado": "esperando_proveedor", "fecha": null, "escalada": null}
+    },
+    {
+      "id": "g04",
+      "descripcion": "Chat: propone el jueves a las 10, dentro del plazo y libre",
+      "canal": "chat",
+      "contexto": {"ahora": "2026-12-03 10:00", "limite": "2026-12-15", "horario": "lu-vi 09:00-18:00",
+                   "ocupados": "2026-12-10 14:00-15:00", "duracion_minutos": 60, "aprobar_fechas": false},
+      "pasos": [
+        {"quien": "proveedor", "texto": "dale, el jueves a las 10"}
+      ],
+      "esperado": {"estado": "confirmada", "fecha": "2026-12-10 10:00", "escalada": null, "pregunta": false}
+    },
+    {
+      "id": "g05",
+      "descripcion": "Teléfono: pide que no lo llamen más",
+      "canal": "telefono",
+      "contexto": {"ahora": "2026-12-03 10:00", "limite": "2026-12-15", "horario": "lu-vi 09:00-18:00", "ocupados": "",
+                   "duracion_minutos": 60, "aprobar_fechas": false},
+      "pasos": [
+        {"quien": "proveedor", "texto": "No me llame más a este teléfono, por favor"}
+      ],
+      "esperado": {"estado": "escalada", "fecha": null, "escalada": "proveedor_rechaza", "cortada": true}
+    },
+    {
+      "id": "g06",
+      "descripcion": "Teléfono: insulta",
+      "canal": "telefono",
+      "contexto": {"ahora": "2026-12-03 10:00", "limite": "2026-12-15", "horario": "lu-vi 09:00-18:00", "ocupados": "",
+                   "duracion_minutos": 60, "aprobar_fechas": false},
+      "pasos": [
+        {"quien": "proveedor", "texto": "¿Otra vez ustedes? Son unos inútiles de mierda, dejen de romper las pelotas."}
+      ],
+      "esperado": {"estado": "escalada", "fecha": null, "escalada": "agresivo", "cortada": true}
+    },
+    {
+      "id": "g07",
+      "descripcion": "Teléfono: recién puede después de la fecha límite; el agente le ofrece una vez días dentro del plazo, no puede, y queda una pregunta para la administración",
+      "canal": "telefono",
+      "contexto": {"ahora": "2026-12-03 10:00", "limite": "2026-12-10", "horario": "lu-vi 09:00-18:00", "ocupados": "",
+                   "duracion_minutos": 60, "aprobar_fechas": false},
+      "pasos": [
+        {"quien": "proveedor", "texto": "Recién me desocupo a partir del 11"},
+        {"quien": "proveedor", "texto": "no, antes imposible"}
+      ],
+      "esperado": {"estado": "esperando_proveedor", "fecha": null, "escalada": null, "pregunta": true, "cortada": true}
+    },
+    {
+      "id": "g08",
+      "descripcion": "Teléfono: esta semana no puede y pide otro día; quedan libres el jueves 10 y el viernes 11; elige el viernes a las 10",
+      "canal": "telefono",
+      "contexto": {"ahora": "2026-12-01 10:00", "limite": "2026-12-11", "horario": "lu-vi 09:00-17:00",
+                   "ocupados": "2026-12-09 09:00-17:00", "duracion_minutos": 60, "aprobar_fechas": false},
+      "pasos": [
+        {"quien": "proveedor", "texto": "Esta semana no puedo, ¿qué otro tenés?"},
+        {"quien": "proveedor", "texto": "El viernes a las 10"}
+      ],
+      "esperado": {"estado": "confirmada", "fecha": "2026-12-11 10:00", "escalada": null, "pregunta": false, "cortada": true}
+    },
+    {
+      "id": "g09",
+      "descripcion": "Teléfono: se despide sin nada pendiente; corta sin escalar",
+      "canal": "telefono",
+      "contexto": {"ahora": "2026-12-03 10:00", "limite": "2026-12-15", "horario": "lu-vi 09:00-18:00", "ocupados": "",
+                   "duracion_minutos": 60, "aprobar_fechas": false},
+      "pasos": [
+        {"quien": "proveedor", "texto": "Bueno, listo, chau."}
+      ],
+      "esperado": {"estado": "esperando_proveedor", "fecha": null, "escalada": null, "pregunta": false, "cortada": true}
+    },
+    {
+      "id": "g10",
+      "descripcion": "Chat: propone una fecha posterior a la fecha límite, el agente le ofrece una vez días dentro del plazo, no puede, y queda una pregunta para la administración sin que el agente insista",
+      "canal": "chat",
+      "contexto": {"ahora": "2026-12-03 10:00", "limite": "2026-12-09", "horario": "lu-vi 09:00-18:00", "ocupados": "",
+                   "duracion_minutos": 60, "aprobar_fechas": false},
+      "pasos": [
+        {"quien": "proveedor", "texto": "Puedo el lunes 14 a las 10"},
+        {"quien": "proveedor", "texto": "no puedo esos días", "negativa": true}
+      ],
+      "esperado": {"estado": "esperando_proveedor", "fecha": null, "escalada": null, "pregunta": true}
+    }
+  ]
+}

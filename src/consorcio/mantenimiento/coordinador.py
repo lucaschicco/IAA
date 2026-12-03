@@ -35,7 +35,15 @@ from ..texto import normalizar
 from ..tope import tope_excedido
 from . import baseline
 from .agenda import DIAS
-from .herramientas import Almacen, Herramientas, fecha_hablada, fecha_texto, ofrecer
+from .herramientas import (
+    Almacen,
+    Herramientas,
+    fecha_hablada,
+    fecha_texto,
+    franjas,
+    libres_filtrados,
+    ofrecer,
+)
 from .interpretacion import Contexto, InterpretacionCierre
 from .tareas import ZONA
 from .trazas import trazar_paso
@@ -43,7 +51,7 @@ from .trazas import trazar_paso
 log = logging.getLogger("consorcio.mantenimiento")
 
 MAX_MENSAJE = 1000  # caracteres de un mensaje que llegan al modelo
-MAX_HERRAMIENTAS = 5  # llamadas por mensaje
+MAX_HERRAMIENTAS = 10  # llamadas por mensaje: un freno contra bucles
 MAX_TOKENS_RESPUESTA = 2000  # incluye lo que piensa el modelo antes de responder (Haiku 5.5 piensa por defecto)
 MAX_REDACTADO = 600  # caracteres del pedido
 DIAS_CALENDARIO = 28  # los que ve el modelo para ubicar un día de la semana
@@ -51,16 +59,34 @@ DIAS_CALENDARIO = 28  # los que ve el modelo para ubicar un día de la semana
 PEDIDO = ("Hola, te escribimos de {edificio} por {trabajo} ({equipo}). Se puede hacer hasta el {limite}. ¿Qué día y a qué hora "
           "podés venir?")
 ESCALADA = "Gracias, la administración te responde por acá."
+ESCALADA_POR_TELEFONO = "Gracias. La administración te responde por el link que te compartió."
 PEDIR_DIA_Y_HORA = "¿Qué día y a qué hora podés venir?"
 HORARIOS = "Estos horarios están libres: {horarios}."
+OPCIONES_EN_EL_CHAT = 3  # los horarios de la respuesta fija que pide día y hora
 LINEA_CONFIRMADA = "Visita confirmada: {fecha}."
 LINEA_PROPUESTA = "Fecha propuesta, la administración la confirma: {fecha}."
 CANAL_TELEFONO = "Teléfono: lo que respondas se le dice por voz al proveedor, en una llamada."
-HORARIOS_POR_TELEFONO = 3  # los que se dicen en la respuesta fija que pide día y hora
+# Por teléfono cada segundo se escucha: menos pensamiento (solo con Anthropic; el chat, que es lo evaluado, no cambia)
+PENSAMIENTO_POR_TELEFONO = {"thinking": {"type": "disabled"}}  # en Haiku 5.5, "effort": "low" casi no lo bajaba
+# La respuesta fija que pide día y hora, por teléfono: primero el día, sin listas de horarios
+PEDIR_DIA = "¿Qué día podés venir?"
+TENGO = "Tengo {dias}."
+DIAS_POR_TELEFONO = 2
 # Afirmar que algo quedó confirmado o agendado (sin tildes ni mayúsculas: se compara con `normalizar`). No una pregunta
 # ("¿te confirmo el jueves?") ni una intención ("lo verifico para dejarlo confirmado")
 AFIRMA_CONFIRMADO = re.compile(r"\b(?:queda|quedo|quedan|quedaron|esta|estan|ya esta)\b(?:\s+\w+){0,4}\s+(?:confirmad|agendad|reservad)"
                                r"|\bte esperamos el\b|\b(?:visita|turno) (?:confirmad|agendad)|\bconfirmad[oa]s? (?:para|el)\b")
+
+# Decirle al proveedor que algo le pasó o le queda a la administración, o que la administración le responde (sin tildes ni
+# mayúsculas: se compara con `normalizar`). No una pregunta ("¿querés que se lo pase a la administración?")
+PROMETE_ADMINISTRACION = re.compile(
+    r"\b(?:pase|paso|pasamos|deje|dejo|dejamos|derive|derivo|derivamos|anote|avise|consulto|consulte)\b(?:\s+\w+){0,3}"
+    r"\s+(?:a|con) la administracion|\badministracion (?:que )?(?:te |le |se )?(?:va a |lo va a |lo )?"
+    r"(?:respond|contest|escrib|comunic|llam)")
+RESULTADO_POR_EL_CODIGO = "La respuesta le decía al proveedor que la administración le responde: lo pasó el código"
+
+# "La semana que viene", "la próxima semana", "la semana siguiente"… (se compara con `normalizar`)
+PROXIMA_SEMANA = re.compile(r"\b(?:semana (?:que viene|proxima|siguiente)|(?:proxima|siguiente) semana)\b")
 
 ACCESO = {"encargado": "el encargado", "administracion": "la administración", "unidad": "una unidad del edificio",
           None: "no hace falta que nadie dé acceso"}
@@ -93,18 +119,24 @@ class ContextoCoordinador:
     fuera_de_tema_seguidos: int = 0  # mensajes anteriores del proveedor, seguidos, marcados fuera de tema
     tarea_id: int | None = None  # solo para MLflow: la conversación de la tarea es la sesión de la traza
     canal: Literal["chat", "telefono"] = "chat"  # por teléfono, la respuesta se dice por voz (`llamadas.py`)
-    # Lo que escribió la administración después de la última pregunta derivada (vacío si no hubo ninguna)
-    respuestas_de_la_administracion: list[str] = field(default_factory=list)
+    # Todo lo que escribió la administración en la conversación de la tarea, con la fecha de cada mensaje
+    respuestas_de_la_administracion: list[tuple[date, str]] = field(default_factory=list)
 
     @property
     def mensaje_previo(self) -> str:
         return next((texto for quien, texto in reversed(self.historial) if quien != "proveedor"), "")
 
     def lo_propuso_la_administracion(self, dia: date) -> bool:
-        """La administración nombró ese día (su número o su día de la semana) al responder la última pregunta derivada:
-        el agente puede confirmarlo aunque sea posterior a la fecha límite."""
-        return any({dia.day, normalizar(DIAS[dia.weekday()])} & _numeros_y_dias(texto)
-                   for texto in self.respuestas_de_la_administracion)
+        """La administración nombró ese día (su número o su día de la semana), o dijo "la semana que viene" y el día cae
+        de lunes a domingo de la semana siguiente a su mensaje, en cualquier mensaje de la conversación de la tarea
+        (un paso posterior a la administración no lo anula): el agente puede confirmarlo aunque sea posterior a la fecha
+        límite."""
+        for escrito, texto in self.respuestas_de_la_administracion:
+            lunes = escrito + timedelta(days=7 - escrito.weekday())
+            if ({dia.day, normalizar(DIAS[dia.weekday()])} & _numeros_y_dias(texto)
+                    or (PROXIMA_SEMANA.search(normalizar(texto)) and lunes <= dia < lunes + timedelta(days=7))):
+                return True
+        return False
 
 
 @dataclass(frozen=True)
@@ -118,6 +150,7 @@ class Resultado:
     usadas: list[dict]  # herramientas, con sus argumentos y resultados
     error: bool  # el modelo falló, el tope está excedido o se pasó del límite de herramientas
     costo: dict
+    cortar: bool = False  # por teléfono: el agente dio por terminada la conversación (`cortar_llamada`)
 
 
 class EstadoAgente(TypedDict):
@@ -209,6 +242,7 @@ def _situacion(contexto: ContextoCoordinador) -> str:
         _bloque("aprobacion", "La administración aprueba las fechas: confirmar_visita las deja propuestas." if contexto.aprobar_fechas
                 else "confirmar_visita confirma la fecha."),
         *([_bloque("canal", CANAL_TELEFONO)] if contexto.canal == "telefono" else []),
+        _bloque("horarios_libres", _horarios_libres(contexto)),
     ))
 
 
@@ -233,9 +267,18 @@ def _mensajes(mensaje: str, contexto: ContextoCoordinador) -> list:
 # ------------------------------------------------------------------ grafo
 
 
+def _horarios_libres(contexto: ContextoCoordinador) -> str:
+    """Todos hasta la fecha límite, agrupados por día en franjas, como se dicen (`franjas`): así casi nunca hace falta
+    `ver_horarios_libres`, y habla de días y franjas en vez de leer listas de horarios. Las herramientas validan igual."""
+    horarios = libres_filtrados(contexto.agenda)
+    return franjas(horarios) if horarios else "ninguno hasta la fecha límite"
+
+
 def construir_grafo(h: Herramientas, contador: Contador):
     modelo = config.modelo_mantenimiento
-    llm = obtener_llm(modelo, MAX_TOKENS_RESPUESTA, config.proveedor_mantenimiento).bind_tools(h.como_tools())
+    por_telefono = h.c.canal == "telefono" and config.proveedor_mantenimiento == "anthropic"
+    llm = obtener_llm(modelo, MAX_TOKENS_RESPUESTA, config.proveedor_mantenimiento).bind_tools(
+        h.como_tools(), **(PENSAMIENTO_POR_TELEFONO if por_telefono else {}))
 
     def nodo_modelo(estado: EstadoAgente) -> dict:
         try:
@@ -287,12 +330,16 @@ def _demo(mensaje: str, contexto: ContextoCoordinador, h: Herramientas) -> str:
     elif i.intencion == "pregunta":
         h.ejecutar("pasar_a_administracion", {"resumen": mensaje[:300]})
         return "Le pasamos tu consulta a la administración, que te responde por acá."
-    return ESCALADA if h.motivo else _pedir_dia_y_hora(contexto)
+    return _escalada(contexto) if h.motivo else _pedir_dia_y_hora(contexto)
 
 
 def _afirma_confirmado(texto: str) -> bool:
-    """Alguna frase que no es una pregunta afirma que algo quedó confirmado."""
-    return any(AFIRMA_CONFIRMADO.search(normalizar(frase)) for frase in re.findall(r"[^.!?\n]+[.!?\n]?", texto)
+    return _afirma(AFIRMA_CONFIRMADO, texto)
+
+
+def _afirma(patron: re.Pattern, texto: str) -> bool:
+    """Alguna frase que no es una pregunta dice lo que busca `patron`."""
+    return any(patron.search(normalizar(frase)) for frase in re.findall(r"[^.!?\n]+[.!?\n]?", texto)
                if "?" not in frase and "¿" not in frase)
 
 
@@ -302,8 +349,19 @@ def _cortada(respuesta) -> bool:
     return (getattr(respuesta, "response_metadata", None) or {}).get("normalized_finish_reason") == "length"
 
 
+def _escalada(contexto: ContextoCoordinador) -> str:
+    """La respuesta fija cuando queda para la administración. Por teléfono no hay un "acá": le responde por el link."""
+    return ESCALADA_POR_TELEFONO if contexto.canal == "telefono" else ESCALADA
+
+
 def _pedir_dia_y_hora(contexto: ContextoCoordinador) -> str:
-    horarios = ofrecer(contexto.agenda)[:HORARIOS_POR_TELEFONO if contexto.canal == "telefono" else None]
+    """En el chat, hasta `OPCIONES_EN_EL_CHAT` horarios libres. Por teléfono, sin listas: los dos primeros días con
+    horarios libres."""
+    if contexto.canal == "telefono":
+        dias = list(dict.fromkeys(h.date() for h in libres_filtrados(contexto.agenda)))[:DIAS_POR_TELEFONO]
+        tengo = TENGO.format(dias=" o ".join(f"el {_dia(d)} {d.day}" for d in dias)) if dias else ""
+        return f"{PEDIR_DIA} {tengo}".strip()
+    horarios = ofrecer(contexto.agenda, OPCIONES_EN_EL_CHAT)
     lista = HORARIOS.format(horarios=", ".join(_fecha(contexto, h) for h in horarios)) if horarios else ""
     return f"{PEDIR_DIA_Y_HORA} {lista}".strip()
 
@@ -328,11 +386,16 @@ def atender(mensaje: str, contexto: ContextoCoordinador, almacen: Almacen) -> Re
         vigente = contexto.visita_confirmada is not None and not h.cancelada  # "sigue confirmada" es verdad
         if error:  # queda para la administración, sin escalar: puede que no haya nada que escalar
             h.resumen = h.resumen or "El asistente no pudo procesar el mensaje"
-            respuesta = ESCALADA
+            respuesta = _escalada(contexto)
         elif not h.guardado and not h.motivo and not vigente and _afirma_confirmado(respuesta):
             respuesta = _pedir_dia_y_hora(contexto)  # habló de confirmar sin haber guardado nada ni tener visita
+        if not error and not h.motivo and not h.resumen and _afirma(PROMETE_ADMINISTRACION, respuesta):
+            # Le dijo que la administración le responde sin pasárselo: si no, la administración no se entera
+            h.pasar_a_administracion(mensaje)
+            h.usadas.append({"herramienta": "pasar_a_administracion", "argumentos": {"resumen": h.resumen},
+                             "resultado": RESULTADO_POR_EL_CODIGO})
         if not respuesta:
-            respuesta = ESCALADA if h.motivo or h.resumen else _pedir_dia_y_hora(contexto)
+            respuesta = _escalada(contexto) if h.motivo or h.resumen else _pedir_dia_y_hora(contexto)
         if h.guardado:
             inicio, propuesta = h.guardado
             respuesta += "\n\n" + (LINEA_PROPUESTA if propuesta else LINEA_CONFIRMADA).format(fecha=_fecha(contexto, inicio))
@@ -341,4 +404,5 @@ def atender(mensaje: str, contexto: ContextoCoordinador, almacen: Almacen) -> Re
                                  {"herramientas": len(h.usadas), "guardo": int(bool(h.guardado)), "cancelo": int(h.cancelada),
                                   "escalo": int(bool(h.motivo)), "error": int(error)})
     return Resultado(respuesta=respuesta, guardado=h.guardado, cancelada=h.cancelada, motivo=h.motivo, resumen=h.resumen,
-                     fuera_de_tema=h.fuera_de_tema, usadas=h.usadas, error=error, costo=contador.resumen())
+                     fuera_de_tema=h.fuera_de_tema, usadas=h.usadas, error=error, costo=contador.resumen(),
+                     cortar=h.cortar)
