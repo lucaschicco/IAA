@@ -1,0 +1,15 @@
+# HTTPS automático (Let's Encrypt) para los nombres sslip.io de la VM. PUBLIC_HOST, MLFLOW_HOST y
+# MLFLOW_USUARIO/MLFLOW_HASH (caddy hash-password) vienen del .env de la VM.
+{$PUBLIC_HOST} {
+	encode gzip
+	reverse_proxy web:8000
+}
+
+{$MLFLOW_HOST} {
+	basic_auth {
+		{$MLFLOW_USUARIO} {$MLFLOW_HASH}
+	}
+	reverse_proxy mlflow:5000 {
+		header_up Host mlflow:5000
+	}
+}

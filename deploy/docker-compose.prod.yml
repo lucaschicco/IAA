@@ -1,0 +1,53 @@
+# Despliegue en la VM de la demo: `docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d`.
+# Solo Caddy se publica a internet. Lo demás escucha en 127.0.0.1 y en la IP de Tailscale (TS_IP en .env);
+# sin TS_IP queda en 127.0.0.2, que también es local. Docker se saltea ufw: por eso nada va en 0.0.0.0.
+services:
+  app:
+    restart: unless-stopped
+    ports: !override []
+  web:
+    profiles: !reset []
+    restart: unless-stopped
+    ports: !override []
+    command: uvicorn --factory consorcio.web.app:crear_app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*
+    depends_on:
+      ollama:
+        condition: service_started
+  postgres:
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:5432:5432"
+      - "${TS_IP:-127.0.0.2}:5432:5432"
+  mlflow:
+    restart: unless-stopped
+    environment:
+      MLFLOW_SERVER_ALLOWED_HOSTS: "mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000,${MLFLOW_HOST:-mlflow.localhost}"
+      MLFLOW_SERVER_CORS_ALLOWED_ORIGINS: "https://${MLFLOW_HOST:-mlflow.localhost}"
+    ports: !override
+      - "127.0.0.1:5000:5000"
+      - "${TS_IP:-127.0.0.2}:5000:5000"
+  seaweedfs:
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:8333:8333"
+  ollama:
+    profiles: !reset []
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:11434:11434"
+      - "${TS_IP:-127.0.0.2}:11434:11434"
+  caddy:
+    image: caddy:2.10.2
+    container_name: consorcio-caddy
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [web, mlflow]
+
+volumes:
+  caddy:
