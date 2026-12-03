@@ -28,6 +28,7 @@ from .coordinador import ContextoCoordinador, Trabajo
 from .herramientas import AlmacenEnMemoria
 from .interpretacion import Contexto, InterpretacionCierre, InterpretacionProveedor, paso_siguiente
 from .tareas import ZONA
+from .trazas import metricas_de_resumen, ultima_traza
 
 log = logging.getLogger("consorcio.mantenimiento")
 
@@ -210,8 +211,15 @@ def evaluar_mantenimiento(metodo: str = "baseline", particion: str = "dev", conf
     proveedor = config.proveedor_mantenimiento if con_modelo else None
     modelo = config.modelo_mantenimiento if con_modelo else None
     etiquetas = {"metodo": metodo, "particion": particion, "mantenimiento_proveedor": proveedor, "mantenimiento_modelo": modelo}
-    with trazar_corrida("evaluacion-mantenimiento", etiquetas):
-        detalle = [_comparar(caso, METODOS[metodo](caso)) for caso in leer_casos(particion)]
+    with trazar_corrida("evaluacion-mantenimiento", etiquetas) as traza:
+        detalle = []
+        for caso in leer_casos(particion):
+            antes = ultima_traza() if traza.activo else None
+            fila = _comparar(caso, METODOS[metodo](caso))
+            despues = ultima_traza() if traza.activo else None
+            # Solo si el caso dejó una traza nueva: el baseline no llama al modelo y no deja ninguna
+            detalle.append({**fila, "mlflow_traza_id": despues if despues != antes else None})
+        traza.registrar_metricas({}, metricas_de_resumen(resumir(detalle)))
     return {
         "archivo": RUTA_CASOS.name, "particion": particion, "n": len(detalle), "metodo": metodo, "proveedor": proveedor,
         "modelo": modelo, "skill_version": version_skill("mantenimiento") if con_modelo else None,
