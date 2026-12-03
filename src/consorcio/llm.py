@@ -274,10 +274,27 @@ def invocar_estructurado[T: BaseModel](
     una herramienta: para ellos se pide el JSON en el prompt y se valida acá
     (decisión 26/10/2026, al agotarse las cuotas gratuitas de Gemini).
     """
+    from .observabilidad import span_paso
+
     contador.verificar_presupuesto()
     proveedor_nodo, modelo_nodo = config.para_nodo(nodo)
     proveedor = proveedor or proveedor_nodo
     modelo = modelo or modelo_nodo
+    atributos = {"model": modelo, "provider": proveedor}
+    if proveedor == "ollama" and config.ollama_num_thread:
+        atributos["num_thread"] = config.ollama_num_thread
+    previas = len(contador.llamadas)
+    with span_paso(nodo, "LLM", atributos) as sumar:
+        resultado = _invocar_estructurado(contador, nodo, sistema, usuario, esquema, modelo, proveedor)
+        if len(contador.llamadas) > previas:
+            ll = contador.llamadas[-1]
+            sumar(tokens_entrada=ll.tokens_entrada, tokens_salida=ll.tokens_salida, segundos=ll.segundos)
+        return resultado
+
+
+def _invocar_estructurado[T: BaseModel](
+    contador: Contador, nodo: str, sistema: str, usuario: str, esquema: type[T], modelo: str, proveedor: str,
+) -> T:
     if proveedor in ESTRUCTURADO_POR_PROMPT:
         return _estructurado_por_prompt(contador, nodo, sistema, usuario, esquema, modelo, proveedor)
     llm = obtener_llm(modelo, proveedor=proveedor).with_structured_output(esquema, include_raw=True)

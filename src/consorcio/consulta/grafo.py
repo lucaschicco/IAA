@@ -82,9 +82,12 @@ def hay_resultados(estado: EstadoConsulta) -> Literal["extraer", "derivar"]:
 def nodo_extraer(estado: EstadoConsulta) -> dict:
     usuario = f"Pregunta del vecino: {estado['pregunta']}\n\nFuentes:\n\n{estado['contexto']}"
     if config.consulta_extraer == "reranker":
+        from ..observabilidad import span_paso
         from .reranker import extraer
 
-        return {"extraidas": extraer(usuario).model_dump()}
+        with span_paso("extraer", "RERANKER", {"model": config.reranker_dir.name, "provider": "onnx",
+                                               "umbral": config.reranker_umbral}):
+            return {"extraidas": extraer(usuario).model_dump()}
     resp = invocar_estructurado(
         estado["_contador"], "extraer", cargar_skill("extraer", "consulta"), usuario, CitasExtraidas
     )

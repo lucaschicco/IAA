@@ -788,7 +788,7 @@ def test_la_traza_del_turno_lleva_la_conversacion_y_el_numero_de_usuario(monkeyp
 
     assert primero["conversacion_id"] and segundo["conversacion_id"] == primero["conversacion_id"]
     esperado = {"session_id": primero["conversacion_id"], "user": str(yo().usuario_id)}
-    assert mlflow.actualizaciones == [esperado, esperado]
+    assert [a for a in mlflow.actualizaciones if "tags" not in a] == [esperado, esperado]  # `camino` va aparte
 
 
 @pytest.mark.parametrize("metodo", ["end_run", "log_metrics", "set_tags"])

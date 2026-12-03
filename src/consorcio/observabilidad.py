@@ -203,7 +203,9 @@ def _sin_identidad(valor: Any) -> Any:
     aparece en la entrada y la salida de cada nodo. Consorcio y rol ya están en las etiquetas de la traza
     y el usuario, por su número, en la metadata."""
     if isinstance(valor, dict):
-        return {k: "[identidad]" if k == "identidad" else _sin_identidad(v) for k, v in valor.items()}
+        # `_traza` y `_t0` son internos: su repr (una dirección de memoria) ni siquiera se tapaba bien (02/12)
+        return {k: "[identidad]" if k == "identidad" else _sin_identidad(v) for k, v in valor.items()
+                if k not in ("_traza", "_t0")}
     if isinstance(valor, list):
         return [_sin_identidad(v) for v in valor]
     return valor
@@ -264,10 +266,7 @@ def trazar_corrida(nombre: str, etiquetas: dict[str, Any]):
                 {
                     **{k: str(v) for k, v in etiquetas.items()},
                     "skill_version": version_skill(_skill_de(nombre)),
-                    "proveedor": config.llm_provider,
-                    "modelo": config.modelo,
-                    "modelos": config.modelos,  # router+extraer+redactar: con la POC, `modelo` no es lo que corre
-                    "consulta_extraer": config.consulta_extraer,
+                    **_etiquetas_modelos(nombre),
                 }
             )
     except Exception as e:  # MLflow caído no debe frenar la ingesta
@@ -278,8 +277,7 @@ def trazar_corrida(nombre: str, etiquetas: dict[str, Any]):
 
     etiquetas_traza = {
         **{k: str(v) for k, v in etiquetas.items()},
-        "proveedor": config.llm_provider, "modelo": config.modelo, "modelos": config.modelos,
-        "consulta_extraer": config.consulta_extraer, "endpoint": _endpoint_proveedor(), "skill_version": version_skill(_skill_de(nombre)),
+        **_etiquetas_modelos(nombre), "skill_version": version_skill(_skill_de(nombre)),
     }
     traza = _Traza(True)
     try:
@@ -295,6 +293,57 @@ def trazar_corrida(nombre: str, etiquetas: dict[str, Any]):
             mlflow.end_run()
 
 
+@contextlib.contextmanager
+def span_paso(nombre: str, tipo: str, atributos: dict[str, Any]):
+    """Span de un paso que llama a un modelo (router, extraer, redactar), con qué modelo corrió: en la UI
+    se ve qué corrió dónde. Solo dentro de una traza abierta: sin ella no abre una traza suelta. Devuelve
+    una función para sumar atributos al final (tokens, segundos); un fallo de MLflow no frena el paso."""
+    with contextlib.ExitStack() as pila:
+        span = None
+        if config.mlflow_tracking_uri:
+            try:
+                import mlflow
+
+                if mlflow.get_current_active_span() is not None:
+                    span = pila.enter_context(mlflow.start_span(name=nombre, span_type=tipo, attributes=atributos))
+            except Exception as e:
+                log.debug("no se pudo abrir el span %s: %s", nombre, e)
+
+        def sumar(**mas: Any) -> None:
+            if span is not None:
+                with contextlib.suppress(Exception):
+                    span.set_attributes(mas)
+
+        yield sumar
+
+
+def etiquetar_traza_actual(etiquetas: dict[str, str]) -> None:
+    """Etiquetas que se saben adentro de la traza (el camino que tomó el turno)."""
+    if not config.mlflow_tracking_uri:
+        return
+    try:
+        import mlflow
+
+        if mlflow.get_active_trace_id():
+            mlflow.update_current_trace(tags=etiquetas)
+    except Exception as e:
+        log.debug("no se pudo etiquetar la traza: %s", e)
+
+
+def _etiquetas_modelos(nombre_corrida: str) -> dict[str, str]:
+    """Qué modelo corre en cada paso, como `proveedor:modelo`. Un único `modelo`/`proveedor` confundía con
+    la POC: decía Haiku/anthropic y Haiku solo era el router (02/12). `modelos` queda: lo leen los turnos.
+    La ingesta no pasa por esos nodos: sigue con `modelo` y `proveedor`."""
+    if _skill_de(nombre_corrida) == "ingesta":
+        return {"proveedor": config.llm_provider, "modelo": config.modelo,
+                "endpoint": _endpoint_proveedor(config.llm_provider)}
+    etiquetas = {f"modelo_{n}": f"{p}:{m}" for n, (p, m) in config.modelos_por_nodo.items()}
+    if config.consulta_extraer == "reranker":
+        etiquetas["modelo_extraer"] = f"onnx:{config.reranker_dir.name}"
+    endpoints = {f"endpoint_{n}": _endpoint_proveedor(p) for n, (p, _) in config.modelos_por_nodo.items()}
+    return {**etiquetas, **endpoints, "modelos": config.modelos, "consulta_extraer": config.consulta_extraer}
+
+
 def _skill_de(nombre_corrida: str) -> str:
     """Skill cuya versión se registra: `agente` para los turnos y su evaluación, `consulta` para preguntas y
     su evaluación, `mantenimiento` para lo suyo, `ingesta` para el resto."""
@@ -305,14 +354,14 @@ def _skill_de(nombre_corrida: str) -> str:
     return "consulta" if nombre_corrida.startswith(("consulta", "evaluacion-consultas")) else "ingesta"
 
 
-def _endpoint_proveedor() -> str:
+def _endpoint_proveedor(proveedor: str) -> str:
     """A dónde van las llamadas. Ollama y OpenRouter usan la API compatible con OpenAI, por eso el span
     del autolog se llama `ChatOpenAI` aunque el proveedor no sea OpenAI."""
     return {
         "ollama": config.ollama_base_url, "openrouter": config.openrouter_base_url,
         "openai": "https://api.openai.com/v1", "anthropic": "https://api.anthropic.com",
         "google_genai": "https://generativelanguage.googleapis.com", "fake": "sin llamadas",
-    }.get(config.llm_provider, config.llm_provider)
+    }.get(proveedor, proveedor)
 
 
 def _etiquetar_traza(mlflow, etiquetas: dict[str, str], traza: _Traza) -> None:
