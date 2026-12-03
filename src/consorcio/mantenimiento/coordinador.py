@@ -57,6 +57,9 @@ HORARIOS = "Estos horarios están libres: {horarios}."
 LINEA_CONFIRMADA = "Visita confirmada: {fecha}."
 LINEA_PROPUESTA = "Fecha propuesta, la administración la confirma: {fecha}."
 CANAL_TELEFONO = "Teléfono: lo que respondas se le dice por voz al proveedor, en una llamada."
+# Por teléfono cada segundo se escucha: menos pensamiento (solo con Anthropic; el chat, que es lo evaluado, no cambia) y
+# los próximos horarios libres en los datos, así no hace falta pedirlos en cada turno. Las herramientas validan igual
+PENSAMIENTO_POR_TELEFONO = {"thinking": {"type": "disabled"}}  # en Haiku 5.5, "effort": "low" casi no lo bajaba
 HORARIOS_POR_TELEFONO = 3  # los que se dicen en la respuesta fija que pide día y hora
 # Afirmar que algo quedó confirmado o agendado (sin tildes ni mayúsculas: se compara con `normalizar`). No una pregunta
 # ("¿te confirmo el jueves?") ni una intención ("lo verifico para dejarlo confirmado")
@@ -209,7 +212,8 @@ def _situacion(contexto: ContextoCoordinador) -> str:
         _bloque("visita_confirmada", fecha_texto(visita.astimezone(ZONA)) if visita else "ninguna"),
         _bloque("aprobacion", "La administración aprueba las fechas: confirmar_visita las deja propuestas." if contexto.aprobar_fechas
                 else "confirmar_visita confirma la fecha."),
-        *([_bloque("canal", CANAL_TELEFONO)] if contexto.canal == "telefono" else []),
+        *([_bloque("canal", CANAL_TELEFONO), _bloque("horarios_libres", _horarios_libres(contexto))]
+          if contexto.canal == "telefono" else []),
     ))
 
 
@@ -234,9 +238,17 @@ def _mensajes(mensaje: str, contexto: ContextoCoordinador) -> list:
 # ------------------------------------------------------------------ grafo
 
 
+def _horarios_libres(contexto: ContextoCoordinador) -> str:
+    """Los próximos, repartidos entre días y turnos (`ofrecer`): como se dicen y en el formato de `confirmar_visita`."""
+    horarios = ofrecer(contexto.agenda)
+    return "\n".join(f"{fecha_hablada(h)} ({h:%Y-%m-%d %H:%M})" for h in horarios) or "ninguno hasta la fecha límite"
+
+
 def construir_grafo(h: Herramientas, contador: Contador):
     modelo = config.modelo_mantenimiento
-    llm = obtener_llm(modelo, MAX_TOKENS_RESPUESTA, config.proveedor_mantenimiento).bind_tools(h.como_tools())
+    por_telefono = h.c.canal == "telefono" and config.proveedor_mantenimiento == "anthropic"
+    llm = obtener_llm(modelo, MAX_TOKENS_RESPUESTA, config.proveedor_mantenimiento).bind_tools(
+        h.como_tools(), **(PENSAMIENTO_POR_TELEFONO if por_telefono else {}))
 
     def nodo_modelo(estado: EstadoAgente) -> dict:
         try:

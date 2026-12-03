@@ -171,8 +171,10 @@ def publicar_pedidos(consorcio_id: str, ahora: datetime) -> int:
 class AlmacenBase:
     """Lo que guardan las herramientas del agente, sobre la tarea y en la transacción del mensaje."""
 
-    def __init__(self, s: Session, tarea: Tarea, ahora: datetime):
-        self.s, self.tarea, self.ahora = s, tarea, ahora
+    def __init__(self, s: Session, tarea: Tarea, ahora: datetime, aviso_con_el_modelo: bool = True):
+        """Sin `aviso_con_el_modelo` (por teléfono), el aviso de una visita confirmada nace con la plantilla y lo termina
+        `avisos.redactar_despues`, después de contestarle al proveedor."""
+        self.s, self.tarea, self.ahora, self.aviso_con_el_modelo = s, tarea, ahora, aviso_con_el_modelo
 
     def guardar_fecha(self, inicio: datetime, propuesta: bool) -> None:
         """Propuesta: si había una visita confirmada, sigue en pie hasta que se apruebe la nueva."""
@@ -182,7 +184,7 @@ class AlmacenBase:
         columna = {"fecha_propuesta": inicio} if propuesta else {"fecha_confirmada": inicio}
         self.s.execute(update(Tarea).where(Tarea.id == self.tarea.id).values(**columna))
         if not propuesta:
-            avisos.al_confirmar(self.s, self.tarea.id, inicio, self.ahora)
+            avisos.al_confirmar(self.s, self.tarea.id, inicio, self.ahora, self.aviso_con_el_modelo)
 
     def cancelar(self) -> None:
         cambiar_estado(self.s, self.tarea.id, ("confirmada", "fecha_propuesta"), "esperando_proveedor", "proveedor",
@@ -230,7 +232,7 @@ def procesar_mensaje(s: Session, tarea: Tarea, texto: str, ahora: datetime,
                          texto=texto, creado_en=ahora)
     s.add(evento)
     s.flush()
-    r = coordinador.atender(texto, contexto, AlmacenBase(s, tarea, ahora))
+    r = coordinador.atender(texto, contexto, AlmacenBase(s, tarea, ahora, aviso_con_el_modelo=canal != "telefono"))
     if r.resumen:
         evento.tipo = "pregunta_derivada"
     evento.final = {"herramientas": r.usadas, "fuera_de_tema": r.fuera_de_tema, "resumen": r.resumen, "error": r.error,

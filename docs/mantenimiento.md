@@ -392,6 +392,16 @@ mostrarla.
   - El agente sabe que el canal es el teléfono (un bloque `<canal>` en los datos y una línea del skill, 0.5.0): respuestas
     cortas, como mucho dos o tres horarios por vez y sin listas. La línea fija de la fecha guardada va hablada ("Visita
     confirmada: el viernes 4 de diciembre a las 2 de la tarde.").
+  - Para que no haya silencios largos, solo por teléfono: el modelo responde sin pensamiento (`thinking` apagado; en
+    Haiku 5.5, `effort: low` casi no lo bajaba) y los datos traen los próximos horarios libres (`<horarios_libres>`,
+    repartidos con `ofrecer`, como se dicen y con la fecha en el formato de `confirmar_visita`), así no hace falta pedirlos
+    en cada turno. Las herramientas validan igual, y el chat, que es lo evaluado, no cambia. Medido con Haiku, tres
+    mensajes típicos tres veces cada uno, sin MLflow: el turno del agente pasó de 2,6 s de mediana y 4,8 de máximo a 1,8
+    y 2,8; con eso la mayoría de los turnos termina dentro del primer pedido de Twilio, sin "Dame un segundo".
+  - La respuesta tampoco espera el SMS ni el texto del aviso a los vecinos: van en segundo plano. Al confirmar una visita
+    por teléfono, el aviso nace con la plantilla y sin publicar; después de contestarle al proveedor,
+    `avisos.redactar_despues` pone el texto del modelo (si falla, queda la plantilla) y lo publica si ya le toca. Si
+    mientras tanto la administración editó el texto, no lo pisa. En el chat el aviso se sigue redactando en el momento.
   - En la conversación de la tarea queda cada turno: lo que dijo el proveedor y lo que contestó el asistente, marcados
     "por teléfono".
 - **Cómo termina:**

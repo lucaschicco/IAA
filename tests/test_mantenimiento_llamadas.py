@@ -24,6 +24,7 @@ from consorcio.config import config
 from consorcio.identidad import resolver_identidad
 from consorcio.mantenimiento import (
     agenda,
+    avisos,
     conversacion,
     coordinador,
     demo,
@@ -33,6 +34,8 @@ from consorcio.mantenimiento import (
 )
 from consorcio.mantenimiento.tareas import ZONA
 from consorcio.web.app import crear_app
+
+EN_SEGUNDO_PLANO = llamadas._en_segundo_plano  # el de verdad: el fixture lo cambia por uno que corre en el momento
 
 ADMIN, TOKEN_TWILIO, PUBLICA = "demo-admin-palmeras", "secreto-de-prueba", "https://demo.example"
 TELEFONO = "+5491112345678"
@@ -52,7 +55,8 @@ class Modelo:
     def __init__(self):
         self.respuestas, self.recibidos, self.falla = [], [], None
 
-    def bind_tools(self, herramientas):
+    def bind_tools(self, herramientas, **opciones):
+        self.opciones = opciones  # por teléfono, sin pensamiento
         return self
 
     def invoke(self, mensajes):
@@ -84,6 +88,7 @@ def twilio(monkeypatch) -> TwilioFalso:
         monkeypatch.setattr(config, clave, valor)
     falso = TwilioFalso()
     monkeypatch.setattr(llamadas, "_cliente", lambda: falso)
+    monkeypatch.setattr(llamadas, "_en_segundo_plano", lambda funcion, *argumentos: funcion(*argumentos))
     return falso
 
 
@@ -309,6 +314,10 @@ def test_si_acepta_por_voz_el_agente_guarda_la_fecha_y_la_dice_hablada(twilio, m
     assert _estado(tarea)[0] == estado and _uno("SELECT estado FROM llamadas_proveedor") == "aceptada" and twilio.sms == []
     # el agente supo que era por teléfono y vio el horario que se ofreció
     assert "<canal>" in modelo.recibidos[0][1].content and "se ofreció" in modelo.recibidos[0][2].content
+    # por teléfono, sin pensamiento y con los próximos horarios en los datos (como se dicen y en el formato de la herramienta)
+    assert modelo.opciones == coordinador.PENSAMIENTO_POR_TELEFONO
+    assert re.search(r"<horarios_libres>\nel \w+ \d{1,2} de \w+ a las? [^\n]+ \(\d{4}-\d\d-\d\d \d\d:\d\d\)\n",
+                     modelo.recibidos[0][1].content)
     # cada turno queda en la conversación, marcado por teléfono, y la administración lo ve en el detalle
     dicho, contestado = _chat(tarea)[-2:]
     assert (dicho["clase"], dicho["texto"], dicho["telefono"]) == ("proveedor", "Sí, me sirve", True)
@@ -448,6 +457,49 @@ def test_un_turno_mas_largo_que_un_pedido_de_twilio_se_contesta_en_la_vuelta_sig
     assert len(dichos) >= 3 and llamadas.UN_SEGUNDO in dichos[0]
     assert not any(llamadas.UN_SEGUNDO in d or "<Say" in d for d in dichos[1:-1])
     assert _estado(tarea)[:2] == ("confirmada", inicio) and twilio.sms == []
+
+
+def _esperar(condicion, segundos: float = 10) -> bool:
+    for _ in range(int(segundos * 10)):
+        if condicion():
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def test_la_respuesta_no_espera_el_texto_del_aviso_a_los_vecinos(twilio, modelo, monkeypatch):
+    """El aviso nace con la plantilla y sin publicar; el texto del modelo y la publicación van después."""
+    monkeypatch.setattr(llamadas, "_en_segundo_plano", EN_SEGUNDO_PLANO)
+    liberar = threading.Event()
+
+    def redactar_lento(plan, contador):
+        liberar.wait(10)
+        return "Texto del modelo para los vecinos."
+
+    monkeypatch.setattr(avisos, "redactar", redactar_lento)
+    tarea = _tarea()
+    token, inicio = _llamar(twilio, tarea)
+    modelo.respuestas = [_ai("", ("confirmar_visita", {"inicio": f"{inicio:%Y-%m-%d %H:%M}"})), _ai("¡Gracias!")]
+    antes = time.perf_counter()
+    twiml = _decir(token, "Sí, me sirve").text
+    assert time.perf_counter() - antes < 5 and f"Visita confirmada: {llamadas.fecha_hablada(inicio)}." in twiml
+    texto, estado = _sql("SELECT texto, estado FROM avisos WHERE tarea_id = :t", t=tarea).one()
+    assert texto.startswith("Va a venir un proveedor") and estado != "publicado"  # la plantilla, mientras tanto
+    liberar.set()
+    assert _esperar(lambda: _uno("SELECT texto FROM avisos WHERE tarea_id = :t", t=tarea) == "Texto del modelo para los vecinos.")
+
+
+def test_la_respuesta_no_espera_el_sms(twilio, monkeypatch):
+    monkeypatch.setattr(llamadas, "_en_segundo_plano", EN_SEGUNDO_PLANO)
+    liberar, mandar = threading.Event(), llamadas._mandar_sms
+    monkeypatch.setattr(llamadas, "_mandar_sms", lambda telefono, texto: liberar.wait(10) and mandar(telefono, texto))
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    antes = time.perf_counter()
+    twiml = _callar(token).text
+    assert time.perf_counter() - antes < 5 and llamadas.AL_PORTAL in twiml and twilio.sms == []
+    liberar.set()
+    assert _esperar(lambda: llamadas.SMS_ENVIADO in _eventos_llamada(tarea)) and len(twilio.sms) == 1
 
 
 @pytest.mark.parametrize("estado", ["confirmada", "fecha_propuesta"])

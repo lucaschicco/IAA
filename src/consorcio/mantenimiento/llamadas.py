@@ -19,6 +19,8 @@ Twilio llama a las URLs de `web/twilio.py` (públicas, con la firma validada), q
   no terminó, contesta con un `Redirect` a la misma URL para que Twilio vuelva a preguntar. Si el turno pasa de
   `ESPERA_TURNO`, la llamada termina con el link y el `estado` cierra lo que falte.
 - `estado`: el statusCallback; si no atendió, estuvo ocupado, falló o cortó sin acordar, también se intenta el SMS.
+La respuesta de un turno no espera ni el SMS ni el texto del aviso a los vecinos de una visita confirmada: van en segundo
+plano (`_en_segundo_plano`, `avisos.redactar_despues`).
 Una llamada que ya no está `iniciada` no se procesa de nuevo. Cada paso, y cada SMS, queda en la conversación de la tarea
 (evento `llamada`), que ven la administración, el proveedor y el agente. Las llamadas a Twilio van fuera de la transacción.
 """
@@ -47,7 +49,7 @@ from ..almacen.postgres import (
 from ..auth.seguridad import hash_token
 from ..config import config
 from ..identidad import Identidad
-from . import agenda, conversacion, portal
+from . import agenda, avisos, conversacion, portal
 from .agenda import FERIADOS
 from .configuracion import DatosInvalidos
 from .conversacion import _evento, _tarea_de
@@ -371,9 +373,14 @@ def mandar_pedido(tarea_id: int, ahora: datetime) -> None:
         log.exception("no se pudo mandar por SMS el pedido de la tarea %s", tarea_id)
 
 
+def _en_segundo_plano(funcion, *argumentos) -> None:
+    """Lo que la respuesta de la llamada no espera: el SMS y el texto del aviso a los vecinos."""
+    _turnos.submit(funcion, *argumentos)
+
+
 def _cerrar(token: str, motivo: str, ahora: datetime) -> None:
-    """`aceptada` si se guardó una fecha; si no, `_sin_confirmar` y el SMS. Si mientras tanto la cerró el statusCallback,
-    no hace nada."""
+    """`aceptada` si se guardó una fecha; si no, `_sin_confirmar` y el SMS, en segundo plano. Si mientras tanto la cerró
+    el statusCallback, no hace nada."""
     sms = None
     with Session(engine()) as s, s.begin():
         llamada = _llamada(s, token)
@@ -384,7 +391,7 @@ def _cerrar(token: str, motivo: str, ahora: datetime) -> None:
         else:
             sms = _sin_confirmar(s, llamada, motivo, ahora)
     if sms:
-        _sms(*sms, ahora, SMS_ENVIADO)
+        _en_segundo_plano(_sms, *sms, ahora, SMS_ENVIADO)
 
 
 def _procesar(tarea_id: int, texto: str, ahora: datetime):
@@ -418,6 +425,7 @@ def _turno(token: str, habla: str, turno: int, silencios: int, ahora: datetime) 
     r = _procesar(tarea_id, habla, ahora)
     if r and r.guardado:
         _cerrar(token, "aceptada", ahora)
+        _en_segundo_plano(avisos.redactar_despues, tarea_id, ahora)  # el aviso nació con la plantilla, sin publicar
         return _twiml_decir(r.respuesta)  # termina con la línea fija de la fecha, hablada
     if r is None or r.error:  # falló: queda como pregunta para la administración y se le pide que siga por el link
         _cerrar(token, "derivada", ahora)

@@ -53,7 +53,8 @@ class Modelo:
     def __init__(self):
         self.respuestas, self.recibidos, self.falla = [], [], None
 
-    def bind_tools(self, herramientas):
+    def bind_tools(self, herramientas, **opciones):
+        self.opciones = opciones  # por teléfono, sin pensamiento
         return self
 
     def invoke(self, mensajes):
@@ -80,6 +81,9 @@ def _atender(modelo, *respuestas, contexto=CONTEXTO, mensaje="un mensaje"):
 
 def test_confirmar_una_fecha_valida_guarda_y_una_invalida_no(modelo):
     r, almacen = _atender(modelo, _ai("", ("confirmar_visita", {"inicio": "2026-12-10 10:00"})), _ai("¡Genial, gracias!"))
+    # en el chat, lo evaluado: el modelo como siempre, sin los datos del teléfono
+    assert modelo.opciones == {} and "<canal>" not in modelo.recibidos[0][1].content
+    assert "<horarios_libres>" not in modelo.recibidos[0][1].content
     assert almacen.hechos == [("guardar_fecha", LIBRE, False)]
     assert r.respuesta == "¡Genial, gracias!\n\nVisita confirmada: jueves 10/12 a las 10:00."
     r, almacen = _atender(modelo, _ai("", ("confirmar_visita", {"inicio": "2026-12-08 10:00"})), _ai("Ese día es feriado, ¿otro?"))
