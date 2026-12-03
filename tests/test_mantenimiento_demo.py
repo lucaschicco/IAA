@@ -1,4 +1,5 @@
-"""Reinicio de la demo del mantenimiento. Datos inventados: los de `sembrar-demo` y un consorcio que no es de la demo."""
+"""Reinicio de la demo del mantenimiento y `MANTENIMIENTO_DEMO`. Datos inventados: los de `sembrar-demo` y un consorcio
+que no es de la demo."""
 from __future__ import annotations
 
 import re
@@ -89,4 +90,32 @@ def test_con_el_selector_apagado_el_comando_se_niega_y_el_post_da_404(monkeypatc
     assert "Reiniciar demo" not in admin.get("/mantenimiento/tareas").text
     for datos in ({"confirmar": "si"}, {}):
         assert admin.post("/mantenimiento/tareas/reiniciar-demo", data={**datos, "csrf": admin.csrf}).status_code == 404
+    assert _contar("SELECT count(*) FROM tareas") == 3
+
+
+def _revisar(admin):
+    return admin.post("/mantenimiento/tareas/revisar", data={"fecha": datetime.now(ZONA).date().isoformat(), "csrf": admin.csrf})
+
+
+def test_con_mantenimiento_demo_y_el_selector_apagado_las_herramientas_de_la_demo_andan(monkeypatch):
+    monkeypatch.setattr(config, "web_selector_usuarios", False)
+    monkeypatch.setattr(config, "mantenimiento_demo", True)
+    admin = cliente_como(ADMIN, PALMERAS)
+    pagina = admin.get("/mantenimiento/tareas").text
+    assert "Correr revisión" in pagina and "Reiniciar demo" in pagina
+    r = _revisar(admin)
+    assert r.status_code == 200 and "Tareas creadas: 0" in r.text  # la tarea del ascensor ya estaba
+    r = admin.post("/mantenimiento/tareas/reiniciar-demo", data={"confirmar": "si", "csrf": admin.csrf})
+    assert r.status_code == 200 and "Borradas: 1 tarea" in r.text
+    _como_la_siembra(PALMERAS)
+
+
+def test_con_mantenimiento_demo_y_el_selector_apagados_no_hay_herramientas_de_la_demo(monkeypatch):
+    monkeypatch.setattr(config, "web_selector_usuarios", False)
+    monkeypatch.setattr(config, "mantenimiento_demo", False)
+    admin = cliente_como(ADMIN, PALMERAS)
+    pagina = admin.get("/mantenimiento/tareas").text
+    assert "Correr revisión" not in pagina and "Reiniciar demo" not in pagina
+    assert _revisar(admin).status_code == 404
+    assert admin.post("/mantenimiento/tareas/reiniciar-demo", data={"confirmar": "si", "csrf": admin.csrf}).status_code == 404
     assert _contar("SELECT count(*) FROM tareas") == 3

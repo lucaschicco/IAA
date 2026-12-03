@@ -166,6 +166,16 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
     grilla es solo para ofrecer: un inicio fuera de ella es válido si cumple lo demás;
   - la fecha límite es el vencimiento más los días de tolerancia, inclusive. Si ya pasó, se busca hasta 14 días
     después de hoy;
+  - la fecha límite frena al asistente, no a la administración. La administración puede cargar o aprobar una fecha
+    posterior; los demás motivos (pasado, feriado, fuera del horario de visitas, choca con otra visita) valen igual. El
+    asistente no ofrece horarios fuera del plazo, pero confirma una fecha posterior si la propuso la administración en
+    el chat: lo controla el código en la herramienta, que exige un mensaje de la administración posterior a la última
+    pregunta derivada que nombre ese día (su número o su día de la semana). Con el interruptor de aprobar fechas, queda
+    propuesta como cualquier otra;
+  - el vencimiento siguiente del plan (el vencimiento más la frecuencia) frena a los dos: una fecha posterior es de la
+    próxima tarea y no la puede guardar ni el asistente ni la administración ("Es posterior al vencimiento siguiente:
+    corresponde al próximo mantenimiento."). Así ninguna visita confirmada queda después del día en que la revisión
+    diaria escala por `vencimiento_siguiente`;
   - toda visita confirmada del consorcio bloquea su horario. La de la propia tarea no cuenta, y una tarea que no está
     en `confirmada` no bloquea aunque conserve su fecha;
   - los feriados nacionales salen de la librería `holidays`, y los días turísticos del año siguiente aparecen cuando
@@ -191,7 +201,7 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
 | Redacta el primer pedido al proveedor | Detecta los vencimientos y calcula los plazos |
 | Interpreta el texto libre del proveedor: si acepta, propone otra fecha, es ambiguo, pregunta, rechaza o cancela, y qué fecha y hora | Garantiza que nada se duplique (idempotencia) |
 | Redacta los avisos | Calcula los horarios libres que se le ofrecen al proveedor |
-| Interpreta el reporte de la visita (realizada, no vino, no pudo entrar, parcial o requiere seguimiento) y extrae la observación | Valida que la fecha que extrajo el modelo, o la que cargó la administración, cae en un horario libre, hasta la fecha límite inclusive (§5) |
+| Interpreta el reporte de la visita (realizada, no vino, no pudo entrar, parcial o requiere seguimiento) y extrae la observación | Valida que la fecha que extrajo el modelo, o la que cargó la administración, cae en un horario libre, hasta la fecha límite inclusive; la de la administración, o una que ella propuso en el chat, puede ser posterior (§5) |
 | Redacta la repregunta y responde preguntas con los datos del trabajo | Elige el paso siguiente y arma las confirmaciones, los rechazos, las derivaciones y la lista de horarios, con plantillas |
 | | Decide los destinatarios de cada aviso |
 | | Hace las transiciones de estado |
@@ -225,7 +235,10 @@ y escalado (`plazo_escalado_dias`, 3). Los demás quedan fijos en el código:
     (`tareas.duracion_minutos`; vacía, la del plan) y queda un evento, que se ve en las novedades. Los horarios libres, la
     validación y las visitas ocupadas usan esa duración. Más de 8 horas va a la administración. Si había una visita
     confirmada, la herramienta la vuelve a validar con la duración nueva y le dice al agente si sigue sirviendo, sin
-    cambiarla: lo resuelve él con el proveedor.
+    cambiarla: lo resuelve él con el proveedor. Una visita ya acordada después de la fecha límite no se vuelve a
+    juzgar por la fecha.
+  - Si la respuesta del modelo se corta por el tope de tokens (2000, que incluyen lo que piensa antes de responder),
+    no se publica a medias: va la respuesta fija y queda una pregunta para la administración, como cuando falla.
   - Lo que escribe el proveedor es dato, no instrucción, y se recorta a 1000 caracteres.
 - **Lo que controla el código de la respuesta:** si `confirmar_visita` guardó una fecha, agrega una línea fija con la
   fecha exacta ("Visita confirmada: …" o "Fecha propuesta, la administración la confirma: …"). Si la respuesta afirma
@@ -307,7 +320,7 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 | Avisos (`/avisos`) | Vecinos y consejo (la administración recibe 403) | Sus avisos del consorcio elegido, lo más nuevo primero; los no leídos se marcan leídos al verlos. En el menú, "Avisos" con el número de no leídos. Arriba del chat, un recuadro con las visitas de los próximos 7 días (el último aviso publicado de cada una) y un link a `/avisos` |
 
 - En la web, los planes se llaman "mantenimientos programados".
-- Solo en la demo (`WEB_SELECTOR_USUARIOS=true`), la pantalla de tareas tiene un botón "Correr revisión": corre la
+- Solo en la demo (`WEB_SELECTOR_USUARIOS=true` o `MANTENIMIENTO_DEMO=true`), la pantalla de tareas tiene un botón "Correr revisión": corre la
   tarea diaria del consorcio elegido en la fecha que se indique, a las 08:00 de Buenos Aires.
 - Una tarea espera a la administración si está `fecha_propuesta` o `escalada`, si tiene una pregunta del proveedor sin
   responder, o si está `esperando_proveedor` con un recordatorio posterior al último paso a ese estado. Se ve en:
@@ -336,11 +349,13 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
   mantiene la visita del …".
 - **Pregunta derivada:** queda pendiente hasta que la administración responde en el chat, y mientras tanto la tarea
   aparece para atender.
-- **Reiniciar demo:** solo con `WEB_SELECTOR_USUARIOS=true`, `consorcio reiniciar-demo-mantenimiento` (los dos consorcios
+- **Reiniciar demo:** solo con `WEB_SELECTOR_USUARIOS=true` o `MANTENIMIENTO_DEMO=true`, `consorcio reiniciar-demo-mantenimiento` (los dos consorcios
   de la demo) y un botón en Tareas (el consorcio elegido, si es de la demo, con una casilla para confirmar) borran las
   tareas, sus eventos, sus avisos, sus llamadas y sus links por tarea, y vuelven los mantenimientos programados de la
   siembra a sus vencimientos contados desde hoy, activos y con su proveedor. No tocan proveedores, links permanentes,
   horario de visitas, usuarios ni gastos.
+- **`MANTENIMIENTO_DEMO=true`** muestra "Correr revisión" y "Reiniciar demo" sin prender el selector de usuarios: sirve
+  para presentar en una web pública. Siguen siendo solo para la administración, y reiniciar solo toca un consorcio de la demo.
 - **Demo sin clave:** con el modelo simulado, el pedido sale con la plantilla, el baseline interpreta y se llama a las
   mismas herramientas que usaría el agente. No pasa con un modelo real.
 - **Chat:** la conversación tiene su propio scroll, con burbujas (el proveedor de un lado; el asistente y la

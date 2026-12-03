@@ -120,7 +120,7 @@
 
 <section class="tarjeta">
   <h2>Cargar una fecha acordada por fuera</h2>
-  <p class="nota">Se valida contra el horario de visitas y queda confirmada. El proveedor recibe un mensaje con la fecha.</p>
+  <p class="nota">Se valida contra el horario de visitas y queda confirmada. Puede ser posterior a la fecha límite. El proveedor recibe un mensaje con la fecha.</p>
   <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/fecha" class="pila acceso">
     {% include "_csrf.html" %}
     <label>Fecha <input type="date" name="fecha" value="{{ valores.fecha or '' }}" required></label>

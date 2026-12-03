@@ -36,11 +36,12 @@ class Contexto:
     duracion: timedelta = timedelta(0)
     horario: dict[int, tuple[time, time]] = field(default_factory=dict)  # 0 es lunes
     ocupados: list[tuple[datetime, datetime]] = field(default_factory=list)
+    siguiente: date | None = None  # el vencimiento siguiente del plan
 
 
 def agenda_de(c: Contexto) -> _Agenda:
     return _Agenda(hoy=c.ahora.astimezone(ZONA).date(), hasta=c.limite, duracion=c.duracion, semana=c.horario,
-                   visitas=[{"inicio": desde, "fin": hasta} for desde, hasta in c.ocupados])
+                   visitas=[{"inicio": desde, "fin": hasta} for desde, hasta in c.ocupados], siguiente=c.siguiente)
 
 
 def _fecha_valida(inicio: datetime, c: Contexto) -> bool:

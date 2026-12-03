@@ -18,7 +18,6 @@ from fastapi.responses import Response
 from starlette.datastructures import FormData, UploadFile
 
 from ..almacen import crudos
-from ..config import config
 from ..identidad import Identidad
 from ..mantenimiento import (
     agenda,
@@ -258,7 +257,7 @@ def _pantalla_tareas(request: Request, sesion: Sesion, identidad: Identidad, sta
     hoy = datetime.now(ZONA).date().isoformat()
     return pagina(request, "mantenimiento_tareas.html", sesion, identidad, status_code=status_code,
                   **consulta_tareas.tareas(identidad), estados=consulta_tareas.ROTULOS_ESTADO,
-                  motivos=consulta_tareas.ROTULOS_MOTIVO, revision_a_mano=config.web_selector_usuarios,
+                  motivos=consulta_tareas.ROTULOS_MOTIVO, revision_a_mano=demo.habilitada(),
                   fecha=hoy if fecha is None else fecha, error=error, resumen=resumen,
                   aprobar_fechas=conversacion.aprobar_fechas(identidad), reinicio=reinicio, error_reinicio=error_reinicio)
 
@@ -280,8 +279,8 @@ def tareas_aprobacion(identidad: Administrador, datos: Formulario) -> Response:
 
 @router.post("/mantenimiento/tareas/revisar", dependencies=POST_ADMINISTRADOR)
 def tareas_revisar(request: Request, sesion: SesionActual, identidad: Administrador, datos: Formulario) -> Response:
-    """Solo en la demo (con el selector de usuarios): la revisión diaria de este consorcio, en la fecha elegida."""
-    if not config.web_selector_usuarios:
+    """Solo en modo demo (`demo.habilitada`): la revisión diaria de este consorcio, en la fecha elegida."""
+    if not demo.habilitada():
         raise HTTPException(status_code=404)
     fecha = _campo(datos, "fecha")
     try:

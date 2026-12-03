@@ -24,7 +24,7 @@ from ..almacen.postgres import (
 )
 from ..identidad import Identidad
 from .configuracion import DatosInvalidos
-from .tareas import ZONA
+from .tareas import ZONA, sumar_meses
 
 PASO = timedelta(minutes=30)  # cada cuánto se ofrece un inicio, desde el comienzo del horario del día
 DIAS_TRAS_VENCER = 14  # hasta cuántos días después de hoy se busca si la fecha límite ya pasó
@@ -35,6 +35,7 @@ DIAS = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Doming
 HORAS = [f"{hora:02d}:{minuto:02d}" for hora in range(24) for minuto in (0, 30)]  # las que se eligen en la pantalla
 MOTIVOS_HORARIO = {
     "pasado": "Tiene que ser a partir de mañana.",
+    "despues_del_vencimiento_siguiente": "Es posterior al vencimiento siguiente: corresponde al próximo mantenimiento.",
     "despues_del_vencimiento": "Es posterior a la fecha límite para la visita.",
     "feriado": "Ese día es feriado.",
     "fuera_de_horario": "El trabajo no entra en el horario de ese día.",
@@ -114,6 +115,7 @@ class _Agenda:
     duracion: timedelta
     semana: dict[int, tuple[time, time]]  # día de la semana -> su horario de visitas
     visitas: list[dict]
+    siguiente: date | None = None  # el vencimiento siguiente del plan: después, la visita es de la próxima tarea
 
 
 def _semana(s: Session, consorcio_id: str) -> dict[int, tuple[time, time]]:
@@ -123,14 +125,15 @@ def _semana(s: Session, consorcio_id: str) -> dict[int, tuple[time, time]]:
 
 def _agenda(s: Session, consorcio_id: str, tarea_id: int, ahora: datetime) -> _Agenda:
     exigir_consorcio(consorcio_id)
-    vencimiento, minutos, tolerancia = s.execute(
+    vencimiento, minutos, tolerancia, frecuencia = s.execute(
         select(Tarea.vencimiento, func.coalesce(Tarea.duracion_minutos, PlanMantenimiento.duracion_minutos),
-               PlanMantenimiento.dias_tolerancia)
+               PlanMantenimiento.dias_tolerancia, PlanMantenimiento.frecuencia_meses)
         .join(PlanMantenimiento, PlanMantenimiento.id == Tarea.plan_id)
         .where(Tarea.id == tarea_id, Tarea.consorcio_id == consorcio_id)).one()
     hoy = ahora.astimezone(ZONA).date()
     return _Agenda(hoy=hoy, hasta=fecha_limite(vencimiento, tolerancia, hoy), duracion=timedelta(minutes=minutos), semana=_semana(s, consorcio_id),
-                   visitas=[v for v in _visitas(s, consorcio_id) if v["tarea_id"] != tarea_id])
+                   visitas=[v for v in _visitas(s, consorcio_id) if v["tarea_id"] != tarea_id],
+                   siguiente=sumar_meses(vencimiento, frecuencia))
 
 
 def fecha_limite(vencimiento: date, tolerancia: int, hoy: date) -> date:
@@ -148,6 +151,8 @@ def _motivo(agenda: _Agenda, inicio: datetime) -> str | None:
     dia = inicio.date()
     if dia <= agenda.hoy:
         return "pasado"
+    if agenda.siguiente and dia > agenda.siguiente:  # vale también para la administración
+        return "despues_del_vencimiento_siguiente"
     if dia > agenda.hasta:
         return "despues_del_vencimiento"
     if dia in FERIADOS:
@@ -185,10 +190,14 @@ def libres(agenda: _Agenda) -> list[datetime]:
 
 
 def validar_horario(s: Session, consorcio_id: str, tarea_id: int, inicio: datetime,
-                    ahora: datetime) -> tuple[str, str] | None:
+                    ahora: datetime, con_limite: bool = True) -> tuple[str, str] | None:
     """None si ese inicio sirve para la tarea; si no, el código y el texto del motivo. Las reglas son las de
-    `horarios_libres`, salvo la grilla: un inicio fuera de los 30 minutos también vale."""
-    codigo = _motivo(_agenda(s, consorcio_id, tarea_id, ahora), inicio.astimezone(ZONA))
+    `horarios_libres`, salvo la grilla: un inicio fuera de los 30 minutos también vale. Sin `con_limite`, también
+    vale después de la fecha límite: es lo que carga o aprueba la administración."""
+    a = _agenda(s, consorcio_id, tarea_id, ahora)
+    if not con_limite:
+        a.hasta = date.max
+    codigo = _motivo(a, inicio.astimezone(ZONA))
     return (codigo, MOTIVOS_HORARIO[codigo]) if codigo else None
 
 

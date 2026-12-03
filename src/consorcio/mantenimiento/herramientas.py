@@ -158,7 +158,8 @@ class Herramientas:
         # La visita no se toca: si ya no entra, lo resuelve el agente con el proveedor
         problema = self._problema(visita.astimezone(ZONA))
         fecha = fecha_texto(visita.astimezone(ZONA))
-        if problema and problema != MOTIVOS_HORARIO["pasado"]:  # una visita de hoy no se vuelve a juzgar por la fecha
+        # Una visita de hoy, o una ya acordada después de la fecha límite, no se vuelve a juzgar por la fecha
+        if problema and problema not in (MOTIVOS_HORARIO["pasado"], MOTIVOS_HORARIO["despues_del_vencimiento"]):
             return f"{registrada} Con esta duración, la visita del {fecha} ya no sirve: {problema} Hay que acordar otra."
         return f"{registrada} La visita del {fecha} sigue sirviendo."
 
@@ -213,5 +214,10 @@ class Herramientas:
         return replace(self.c.agenda, duracion=timedelta(minutes=self.duracion)) if self.duracion else self.c.agenda
 
     def _problema(self, fecha: datetime) -> str | None:
-        codigo = _motivo(agenda_de(self._agenda()), fecha)
+        """Las reglas de `agenda.py`. Un día posterior a la fecha límite sirve solo si lo propuso la administración en
+        el chat (`lo_propuso_la_administracion`); lo demás se valida igual."""
+        agenda = agenda_de(self._agenda())
+        if self.c.lo_propuso_la_administracion(fecha.date()):
+            agenda.hasta = max(agenda.hasta, fecha.date())
+        codigo = _motivo(agenda, fecha)
         return MOTIVOS_HORARIO[codigo] if codigo else None
