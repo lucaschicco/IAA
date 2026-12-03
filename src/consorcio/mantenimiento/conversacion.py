@@ -43,10 +43,10 @@ from .tareas import (
 
 log = logging.getLogger("consorcio.mantenimiento")
 
-DE_NOSOTROS = ("pedido", "mensaje_agente", "mensaje_administracion")
+DE_NOSOTROS = ("pedido", "mensaje_agente", "mensaje_administracion", "llamada")
 DEL_PROVEEDOR = ("respuesta_proveedor", "pregunta_derivada")
 TIPOS_CHAT = (*DE_NOSOTROS, *DEL_PROVEEDOR)
-QUIEN = {"pedido": "nosotros", "mensaje_agente": "nosotros", "mensaje_administracion": "administracion",
+QUIEN = {"pedido": "nosotros", "mensaje_agente": "nosotros", "llamada": "nosotros", "mensaje_administracion": "administracion",
          "respuesta_proveedor": "proveedor", "pregunta_derivada": "proveedor"}
 MAX_HISTORIAL = 30  # mensajes que ve el agente
 REPETIDO = timedelta(seconds=60)  # un mensaje idéntico dentro de este lapso se ignora
@@ -130,7 +130,10 @@ def _evento(s: Session, tarea: Tarea, tipo: str, actor: str, texto: str, ahora: 
 def publicar_pedidos(consorcio_id: str, ahora: datetime) -> int:
     """El pedido de cada tarea `pendiente` del consorcio: queda como primer mensaje y la tarea pasa a
     `esperando_proveedor`. Lo redacta el modelo fuera de la transacción, para no tener la base trabada; si falla, va la
-    plantilla. Una tarea que quedó en `pendiente` por un corte en el medio se publica en la corrida siguiente."""
+    plantilla. Una tarea que quedó en `pendiente` por un corte en el medio se publica en la corrida siguiente. Después de
+    cada publicación, el SMS al proveedor, si corresponde (`llamadas.mandar_pedido`)."""
+    from . import llamadas  # acá y no arriba: llamadas usa este módulo
+
     crear_tablas()
     with Session(engine()) as s:
         tareas = s.scalars(select(Tarea.id).where(Tarea.consorcio_id == consorcio_id, Tarea.estado == "pendiente")
@@ -150,6 +153,7 @@ def publicar_pedidos(consorcio_id: str, ahora: datetime) -> int:
             _evento(s, tarea, "pedido", "sistema", texto, ahora, propuesto=propuesto, final=texto)
             cambiar_estado(s, tarea.id, ("pendiente",), "esperando_proveedor", "sistema", ahora=ahora)
             publicados += 1
+        llamadas.mandar_pedido(tarea_id, ahora)
     return publicados
 
 

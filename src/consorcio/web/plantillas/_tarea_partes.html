@@ -1,0 +1,64 @@
+{# Las partes del detalle de la tarea que se actualizan solas: la página las muestra y `_tarea_vivo.html` las manda de nuevo
+   con `oob`, para que htmx reemplace las de la página. El cuadro para responder y los demás formularios no están acá:
+   lo que la administración está escribiendo no se pisa. Se importa "with context". #}
+{% import "_iconos.html" as i %}
+{% macro _oob(activo) %}{% if activo %} hx-swap-oob="true"{% endif %}{% endmacro %}
+
+{% macro estado(oob=false) %}
+<section class="tarjeta" id="tarea-estado"{{ _oob(oob) }}>
+  <p><span class="estado">{{ estados.get(tarea.estado, tarea.estado) }}</span>{% if tarea.motivo_escalado %} {{ motivos.get(tarea.motivo_escalado, tarea.motivo_escalado) }}{% endif %}</p>
+  <p>Proveedor: {{ tarea.proveedor }}</p>
+  <p>Vencimiento: {{ tarea.vencimiento.strftime("%d/%m/%Y") }}</p>
+  <p>Fecha confirmada: {{ tarea.fecha_confirmada.strftime("%d/%m/%Y %H:%M") if tarea.fecha_confirmada else "sin confirmar" }}</p>
+  {% if tarea.duracion_minutos %}<p>Duración informada por el proveedor: {{ tarea.duracion_minutos }} minutos</p>{% endif %}
+  {% if tarea.fecha_propuesta and tarea.estado == "fecha_propuesta" %}<p>Fecha propuesta: {{ tarea.fecha_propuesta.strftime("%d/%m/%Y %H:%M") }}</p>{% endif %}
+  {% if tarea.sin_reporte %}<p>Sin reporte de la visita.</p>{% endif %}
+  {% if tarea.observacion %}<p>Observación del cierre: {{ tarea.observacion }}</p>{% endif %}
+  {% if tarea.comprobante %}<p><a href="/mantenimiento/tareas/{{ tarea.id }}/comprobante">Ver el comprobante</a></p>{% endif %}
+  {% if tarea.sin_comprobante %}<p>Sin comprobante.</p>{% endif %}
+</section>
+{% endmacro %}
+
+{% macro fecha_propuesta(oob=false) %}
+<div id="tarea-fecha-propuesta"{{ _oob(oob) }}>
+{% if tarea.estado == "fecha_propuesta" %}
+<section class="tarjeta">
+  <h2>Fecha propuesta</h2>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/aprobar-fecha">{% include "_csrf.html" %}<button type="submit">{{ i.icono("listo") }}Aprobar la fecha</button></form>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/no-aceptar-fecha">{% include "_csrf.html" %}<button type="submit" class="secundario">No aceptarla y ofrecerle otros horarios</button></form>
+</section>
+{% endif %}
+</div>
+{% endmacro %}
+
+{% macro pregunta(oob=false) %}
+<div id="tarea-pregunta"{{ _oob(oob) }}>
+{% if tarea.pregunta_pendiente %}<p class="alerta" role="status">{{ i.icono("alerta") }}<span>El proveedor hizo una pregunta que el asistente no pudo responder: contestala acá.</span></p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro conversacion(oob=false) %}
+<div class="conv-lista" id="conversacion"{{ _oob(oob) }}>
+  {% with mensajes=tarea.conversacion, ancla=true, para_admin=true %}{% include "_conv_mensajes.html" %}{% endwith %}
+  {% if not tarea.conversacion %}<p class="nota conv-vacio">Todavía no hay mensajes.</p>{% endif %}
+  {% if llamada.estado %}<p class="nota" role="status">{% if llamada.estado == "terminada" %}Llamada al proveedor{% else %}Llamando al proveedor…{% endif %} <span class="estado">{{ llamada.estado }}</span></p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro llamar(oob=false) %}
+<div id="tarea-llamar"{{ _oob(oob) }}>
+{% if llamada.boton %}
+<section class="tarjeta">
+  <h2>Llamar al proveedor</h2>
+  <p class="nota">Lo llama por teléfono y le ofrece un horario libre desde el segundo día hábil, a partir de las 10. Si acepta, queda confirmado; si no, le pide que coordine por el link que le compartiste. Si no acepta o no atiende, además se intenta mandarle un SMS con el link al chat de este pedido.</p>
+  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/llamar" data-llamando="Llamando…">{% include "_csrf.html" %}<button type="submit" class="secundario">Llamar al proveedor</button></form>
+</section>
+{% endif %}
+</div>
+{% endmacro %}
+
+{# Lo que consulta la página para actualizarse: cada `cada` segundos, con la versión de lo que muestra; sin `cada`
+   (la tarea está cerrada), deja de consultar. #}
+{% macro consulta() %}
+<div id="tarea-vivo" hidden{% if cada %} hx-get="/mantenimiento/tareas/{{ tarea.id }}/vivo?v={{ version }}" hx-trigger="every {{ cada }}s" hx-swap="outerHTML"{% endif %}></div>
+{% endmacro %}

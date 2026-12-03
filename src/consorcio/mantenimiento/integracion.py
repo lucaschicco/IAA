@@ -37,6 +37,8 @@ ESPERAN_A_LA_ADMINISTRACION = {"fecha_propuesta": "Aprobar la fecha propuesta", 
                                "esperando_proveedor": "El proveedor no responde"}
 PREGUNTA = "Responder una pregunta del proveedor"
 APROBAR_AVISO = "Aprobar aviso"
+LLAMADA_SIN_CONFIRMAR = {"rechazada": "No aceptó por teléfono", "no_sirve": "No aceptó por teléfono: el horario ya no estaba libre",
+                         "sin_respuesta": "Llamada sin respuesta", "fallida": "Llamada sin respuesta"}
 NOVEDADES = {"fecha_propuesta": "Fecha propuesta", "confirmada": "Visita confirmada", "realizada": "Visita realizada",
              "cancelada": "Tarea cancelada", "escalada": "Escalada"}
 OTRAS_NOVEDADES = {"recordatorio": "El proveedor no responde", "pregunta_derivada": "Pregunta derivada a la administración",
@@ -149,6 +151,7 @@ def novedades(identidades: list[Identidad], ahora: datetime) -> list[dict]:
                    TareaEvento.creado_en >= ahora - timedelta(days=DIAS),
                    or_(TareaEvento.tipo.in_(("recordatorio", "pregunta_derivada", "mensaje_administracion", "duracion_informada",
                                              "aviso_publicado", "comprobante_adjuntado")),
+                       and_(TareaEvento.tipo == "llamada", TareaEvento.final["resultado"].as_string().in_(tuple(LLAMADA_SIN_CONFIRMAR))),
                        and_(TareaEvento.tipo == "cambio_estado",
                             or_(creada, TareaEvento.estado_destino.in_(NOVEDADES), TareaEvento.motivo == MOTIVO_NO_VINO))))
             .order_by(TareaEvento.creado_en.desc(), TareaEvento.id.desc()).limit(MAX_NOVEDADES)
@@ -159,6 +162,8 @@ def novedades(identidades: list[Identidad], ahora: datetime) -> list[dict]:
 
 
 def _novedad(evento: TareaEvento) -> str:
+    if evento.tipo == "llamada":
+        return LLAMADA_SIN_CONFIRMAR[evento.final["resultado"]]
     if evento.tipo == "duracion_informada":
         return f"Duración informada por el proveedor: {evento.texto}"
     if evento.tipo == "aviso_publicado":

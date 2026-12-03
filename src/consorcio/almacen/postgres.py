@@ -649,10 +649,11 @@ MOTIVOS_ESCALADO = ("proveedor_sin_respuesta", "proveedor_rechaza", "sin_fecha_c
                     "modelo_no_disponible", "segunda_cancelacion", "fuera_de_tema", "agresivo")
 TIPOS_EVENTO_TAREA = ("pedido", "respuesta_proveedor", "reporte_visita", "cambio_estado", "recordatorio", "mensaje_agente",
                       "mensaje_administracion", "pregunta_derivada", "duracion_informada", "aviso_publicado",
-                      "comprobante_adjuntado")
+                      "comprobante_adjuntado", "llamada")
 ACTORES_TAREA = ("sistema", "administracion", "proveedor")
 TIPOS_AVISO = ("visita", "reprogramacion", "cancelacion")
 ESTADOS_AVISO = ("borrador", "aprobado", "publicado", "retirado")
+ESTADOS_LLAMADA = ("iniciada", "aceptada", "rechazada", "sin_respuesta", "fallida")
 
 
 class Proveedor(Base):
@@ -844,6 +845,42 @@ class LinkProveedor(Base):
     token_hash: Mapped[str] = mapped_column(Text)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
     anulado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LinkTarea(Base):
+    """El link de una sola tarea, el que va en cada SMS al proveedor (`mantenimiento/llamadas.py`): abre el chat de ese
+    pedido en el portal. Se guarda solo el hash del token. Sirve mientras la tarea siga abierta y sea de ese proveedor;
+    cada SMS lleva uno nuevo y los anteriores siguen andando. El link permanente del proveedor no cambia."""
+
+    __tablename__ = "links_tarea"
+    __table_args__ = (UniqueConstraint("token_hash", name="uq_links_tarea_token_hash"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    tarea_id: Mapped[int] = mapped_column(ForeignKey("tareas.id"))
+    proveedor_id: Mapped[int] = mapped_column(ForeignKey("proveedores.id"))
+    token_hash: Mapped[str] = mapped_column(Text)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
+
+
+class LlamadaProveedor(Base):
+    """Una llamada al proveedor que le ofrece un horario (`mantenimiento/llamadas.py`). El token va en las URLs que llama
+    Twilio; como en `links_proveedor`, se guarda solo su hash. Solo una `iniciada` se puede responder."""
+
+    __tablename__ = "llamadas_proveedor"
+    __table_args__ = (
+        CheckConstraint(f"estado IN {ESTADOS_LLAMADA}", name="ck_llamadas_proveedor_estado"),
+        UniqueConstraint("token_hash", name="uq_llamadas_proveedor_token_hash"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    consorcio_id: Mapped[str] = mapped_column(ForeignKey("consorcios.id"))
+    tarea_id: Mapped[int] = mapped_column(ForeignKey("tareas.id"))
+    inicio_ofrecido: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sid: Mapped[str | None] = mapped_column(Text)  # el de la llamada en Twilio
+    estado: Mapped[str] = mapped_column(String(20), default="iniciada", server_default="iniciada")
+    token_hash: Mapped[str] = mapped_column(Text)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, server_default=text("now()"))
+    respondida_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    atendida_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # cuando Twilio pidió la TwiML
 
 
 class AjustesMantenimiento(Base):

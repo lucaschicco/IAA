@@ -9,6 +9,8 @@ La lógica y las validaciones están en `mantenimiento/`: acá solo se lee el fo
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import date, datetime, time, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -26,6 +28,7 @@ from ..mantenimiento import (
     consulta_tareas,
     conversacion,
     demo,
+    llamadas,
     portal,
 )
 from ..mantenimiento.interpretacion import InterpretacionCierre
@@ -43,7 +46,7 @@ from .rutas import (
     pagina,
     plantillas,
 )
-from .sesion import Sesion, SesionActual, exigir_administrador, verificar_csrf
+from .sesion import Sesion, SesionActual, exigir_administrador, token_csrf, verificar_csrf
 
 router = APIRouter()
 
@@ -313,12 +316,40 @@ def _pantalla_tarea(request: Request, sesion: Sesion, identidad: Identidad, tare
                   eventos=consulta_tareas.ROTULOS_EVENTO, actores=consulta_tareas.ROTULOS_ACTOR, error=error,
                   valores=valores or {}, maximo=conversacion.MAX_MENSAJE, maximo_aviso=avisos.MAX_TEXTO,
                   paso_cierre=paso_cierre, resultados=cierre.RESULTADOS, con_bucket=crudos.configurado(),
-                  maximo_observacion=cierre.MAX_OBSERVACION)
+                  maximo_observacion=cierre.MAX_OBSERVACION, **_vivo(datos))
+
+
+def _version(datos) -> str:
+    """Para saber si cambió lo que se muestra: el navegador la manda al consultar y, si es la misma, no se reemplaza nada."""
+    return hashlib.sha256(json.dumps(datos, default=str, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def _vivo(datos: dict) -> dict:
+    """Lo que usan las partes del detalle que se actualizan solas (`_tarea_partes.html`): la llamada, la versión y cada
+    cuántos segundos consultar: 3 con una llamada en curso, 10 con la tarea abierta; cerrada, ninguno."""
+    llamada = llamadas.de_la_tarea(datos["id"], datos["estado"], datos["telefono_proveedor"], datetime.now(ZONA))
+    en_curso = llamada["estado"] in ("llamando", "en curso")
+    return {"llamada": llamada, "version": _version([datos, llamada]),
+            "cada": None if not datos["abierta"] else 3 if en_curso else 10}
 
 
 @router.get("/mantenimiento/tareas/{tarea_id}")
 def tarea(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
     return _pantalla_tarea(request, sesion, identidad, _id_o_404(tarea_id))
+
+
+@router.get("/mantenimiento/tareas/{tarea_id}/vivo")
+def tarea_vivo(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador, v: str = "") -> Response:
+    """Lo que consulta el detalle para actualizarse solo: 204 si no cambió nada desde la versión `v`."""
+    datos = consulta_tareas.tarea(identidad, _id_o_404(tarea_id))
+    if datos is None:
+        raise HTTPException(status_code=404)
+    vivo = _vivo(datos)
+    if vivo["version"] == v:
+        return Response(status_code=204)
+    return plantillas.TemplateResponse(request, "_tarea_vivo.html", {
+        "tarea": datos, "estados": consulta_tareas.ROTULOS_ESTADO, "motivos": consulta_tareas.ROTULOS_MOTIVO,
+        "csrf": token_csrf(sesion), **vivo})
 
 
 def _accion(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: str, hacer, valores: dict | None = None,
@@ -355,6 +386,12 @@ def tarea_responder(request: Request, tarea_id: str, sesion: SesionActual, ident
     mensajes = consulta_tareas.tarea(identidad, numero)["conversacion"][int(desde):]
     return plantillas.TemplateResponse(request, "_conv_mensajes.html", {"mensajes": mensajes, "ancla": False, "para_admin": True},
                                        headers=cabecera)
+
+
+@router.post("/mantenimiento/tareas/{tarea_id}/llamar", dependencies=POST_ADMINISTRADOR)
+def tarea_llamar(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    """Llama al proveedor con Twilio y le ofrece el primer horario libre (`mantenimiento/llamadas.py`)."""
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: llamadas.iniciar(identidad, t, ahora))
 
 
 @router.post("/mantenimiento/tareas/{tarea_id}/aprobar-fecha", dependencies=POST_ADMINISTRADOR)

@@ -1,4 +1,5 @@
-"""Portal del proveedor (`/proveedor/<token>`), sin login: sus pedidos y una conversación en cada uno.
+"""Portal del proveedor (`/proveedor/<token>`), sin login: sus pedidos y una conversación en cada uno. El link de una
+sola tarea, el que va por SMS (`/proveedor/pedido/<token>`), abre directo ese chat y no muestra los demás pedidos.
 
 No pide sesión, así que no pasa por la redirección a `/entrar`. El token del link es la autorización y el CSRF se ata a
 él, no a una sesión. Cualquier token que no sirve y cualquier tarea que no es suya dan la misma página, con 404: la del
@@ -37,6 +38,13 @@ def _proveedor(token: str) -> portal.ProveedorDelLink:
     return proveedor
 
 
+def _pedido_del_link(token: str) -> tuple[portal.ProveedorDelLink, int]:
+    encontrado = portal.pedido_del_link(token) if len(token) <= 100 else None
+    if encontrado is None:
+        raise _NoValido
+    return encontrado
+
+
 def _tarea_id(valor: str) -> int:
     numero = _id_de(valor)
     if numero is None:
@@ -55,13 +63,15 @@ def _desde(request: Request) -> int | None:
     return int(valor) if valor.isdecimal() and len(valor) < 6 else None
 
 
-def _pantalla_pedido(request: Request, token: str, proveedor: portal.ProveedorDelLink, tarea_id: int,
+def _pantalla_pedido(request: Request, proveedor: portal.ProveedorDelLink, tarea_id: int, aqui: str, volver: str | None,
                      status_code: int = 200, aviso: str = "", texto: str = "") -> Response:
+    """`aqui` es la dirección del chat (a donde se escribe) y `volver`, la de todos sus pedidos: None con el link de una
+    sola tarea."""
     datos = portal.pedido(proveedor, tarea_id)
     if datos is None:
         raise _NoValido
     return plantillas.TemplateResponse(request, "portal_pedido.html", {
-        "proveedor": proveedor, "token": token, "pedido": datos, "aviso": aviso, "texto": texto,
+        "proveedor": proveedor, "aqui": aqui, "volver": volver, "pedido": datos, "aviso": aviso, "texto": texto,
         "csrf": token_csrf_proveedor(proveedor.token_hash), "maximo": conversacion.MAX_MENSAJE,
     }, status_code=status_code)
 
@@ -79,7 +89,8 @@ def inicio(request: Request, token: str) -> Response:
 @router.get("/proveedor/{token}/tareas/{tarea_id}")
 def ver_pedido(request: Request, token: str, tarea_id: str) -> Response:
     try:
-        return _pantalla_pedido(request, token, _proveedor(token), _tarea_id(tarea_id))
+        numero = _tarea_id(tarea_id)
+        return _pantalla_pedido(request, _proveedor(token), numero, f"/proveedor/{token}/tareas/{numero}", f"/proveedor/{token}")
     except _NoValido:
         return _no_valido(request)
 
@@ -90,6 +101,29 @@ def escribir(request: Request, token: str, tarea_id: str, datos: Formulario) -> 
         proveedor, numero = _proveedor(token), _tarea_id(tarea_id)
     except _NoValido:
         return _no_valido(request)
+    return _escribir(request, proveedor, numero, datos, f"/proveedor/{token}/tareas/{numero}", f"/proveedor/{token}")
+
+
+@router.get("/proveedor/pedido/{token}")
+def ver_pedido_del_link(request: Request, token: str) -> Response:
+    try:
+        proveedor, numero = _pedido_del_link(token)
+        return _pantalla_pedido(request, proveedor, numero, f"/proveedor/pedido/{token}", None)
+    except _NoValido:
+        return _no_valido(request)
+
+
+@router.post("/proveedor/pedido/{token}", dependencies=[Depends(limitar_formulario)])
+def escribir_del_link(request: Request, token: str, datos: Formulario) -> Response:
+    try:
+        proveedor, numero = _pedido_del_link(token)
+    except _NoValido:
+        return _no_valido(request)
+    return _escribir(request, proveedor, numero, datos, f"/proveedor/pedido/{token}", None)
+
+
+def _escribir(request: Request, proveedor: portal.ProveedorDelLink, numero: int, datos: Formulario, aqui: str,
+              volver: str | None) -> Response:
     enviado = _campo(datos, "csrf").encode("utf-8", "replace")
     if not hmac.compare_digest(enviado, token_csrf_proveedor(proveedor.token_hash).encode()):
         raise HTTPException(status_code=403)
@@ -108,5 +142,5 @@ def escribir(request: Request, token: str, tarea_id: str, datos: Formulario) -> 
         mensajes = portal.pedido(proveedor, numero)["mensajes"]
         return _fragmento(request, "_conv_mensajes.html", mensajes=mensajes[desde:], ancla=False, para_admin=False)
     if aviso:
-        return _pantalla_pedido(request, token, proveedor, numero, codigo, aviso, texto if codigo != 409 else "")
-    return _ir_a(f"/proveedor/{token}/tareas/{numero}#ultimo")
+        return _pantalla_pedido(request, proveedor, numero, aqui, volver, codigo, aviso, texto if codigo != 409 else "")
+    return _ir_a(f"{aqui}#ultimo")

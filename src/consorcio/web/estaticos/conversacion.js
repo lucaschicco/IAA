@@ -45,6 +45,35 @@ document.addEventListener("submit", async (evento) => {
   }
 });
 
+// "Llamar al proveedor" (detalle de la tarea): mientras se crea la llamada, el botón se desactiva y dice "Llamando…".
+// El formulario se manda igual que sin este archivo.
+document.addEventListener("submit", (evento) => {
+  const form = evento.target;
+  if (!form.matches("form[data-llamando]")) return;
+  const boton = form.querySelector("button[type=submit]");
+  boton.disabled = true;
+  boton.textContent = form.dataset.llamando;
+});
+
+// El detalle de la tarea se actualiza solo (htmx, `_tarea_partes.html`). La conversación nueva queda donde se estaba
+// leyendo, o abajo de todo si se estaba abajo. Mientras se manda un mensaje no se reemplaza: llega en la consulta siguiente.
+let lectura = null;
+document.addEventListener("htmx:beforeSwap", (evento) => {
+  const lista = document.getElementById("conversacion");
+  if (evento.detail.target.id !== "tarea-vivo" || !lista) return;
+  if (lista.querySelector(".conv-esperando")) {
+    evento.detail.shouldSwap = false;
+    return;
+  }
+  lectura = {abajo: lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40, desde: lista.scrollTop};
+});
+document.addEventListener("htmx:afterSwap", () => {
+  const lista = document.getElementById("conversacion");
+  if (!lectura || !lista) return;
+  lista.scrollTop = lectura.abajo ? lista.scrollHeight : lectura.desde;
+  lectura = null;
+});
+
 function burbuja(clase, texto) {
   const div = document.createElement("div");
   div.className = `conv-mensaje conv-${clase}`;

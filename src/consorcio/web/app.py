@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException
 
 from ..config import config
 from ..identidad import SinMembresia, resolver_identidad
-from . import crm_rutas, mantenimiento, portal, rutas
+from . import crm_rutas, mantenimiento, portal, rutas, twilio
 from .sesion import (
     MIN_LARGO_SECRETO,
     ElegirConsorcio,
@@ -160,5 +160,6 @@ def crear_app() -> FastAPI:
     app.include_router(crm_rutas.router)
     app.include_router(mantenimiento.router)
     app.include_router(portal.router)
+    app.include_router(twilio.router)
     app.mount("/estaticos", StaticFiles(directory=DIR_ESTATICOS), name="estaticos")
     return app
