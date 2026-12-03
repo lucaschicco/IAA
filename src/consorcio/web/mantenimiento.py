@@ -352,6 +352,17 @@ def tarea_vivo(request: Request, tarea_id: str, sesion: SesionActual, identidad:
         "csrf": token_csrf(sesion), **vivo})
 
 
+@router.get("/mantenimiento/tareas/{tarea_id}/panel")
+def tarea_panel(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
+    """El panel lateral de la lista: la conversación, el cuadro para responder y "Llamar al proveedor"."""
+    datos = consulta_tareas.tarea(identidad, _id_o_404(tarea_id))
+    if datos is None:
+        raise HTTPException(status_code=404)
+    return plantillas.TemplateResponse(request, "_tarea_panel.html", {
+        "tarea": datos, "estados": consulta_tareas.ROTULOS_ESTADO, "motivos": consulta_tareas.ROTULOS_MOTIVO,
+        "csrf": token_csrf(sesion), "maximo": conversacion.MAX_MENSAJE, **_vivo(datos)})
+
+
 def _accion(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: str, hacer, valores: dict | None = None,
             ancla: str = "ultimo") -> Response:
     """Una acción de la administración sobre la tarea: si no se puede, la misma pantalla con el motivo."""

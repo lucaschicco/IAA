@@ -122,3 +122,21 @@ def test_el_detalle_se_actualiza_solo_si_cambio_y_respeta_permisos(twilio):
     _sql("UPDATE tareas SET estado = 'cancelada' WHERE id = :t", t=tarea)
     cerrada = admin.get(f"{vivo}?v={version}").text
     assert '<div id="tarea-vivo" hidden></div>' in cerrada and 'class="estado">Cancelada' in cerrada
+
+
+# ------------------------------------------------------------------ el panel lateral de la lista
+
+
+def test_la_lista_abre_el_panel_con_la_conversacion_y_el_boton_de_llamar(twilio):
+    tarea, admin = _tarea(PALMERAS, "Ascensor", ASCENSOR), cliente_como(ADMIN, PALMERAS)
+    lista = admin.get("/mantenimiento/tareas").text
+    # sin JavaScript es un link al detalle; con htmx trae el panel al <dialog>
+    assert (f'href="/mantenimiento/tareas/{tarea}#ultimo" hx-get="/mantenimiento/tareas/{tarea}/panel"' in lista
+            and "Chat y llamada" in lista and 'id="panel-tarea-cuerpo"' in lista and "/estaticos/panel_tarea.js" in lista)
+    _sql("INSERT INTO tareas_eventos (consorcio_id, tarea_id, tipo, actor, texto, creado_en) "
+         "VALUES (:c, :t, 'respuesta_proveedor', 'proveedor', 'Puedo el martes a las 10', now())", c=PALMERAS, t=tarea)
+    panel = admin.get(f"/mantenimiento/tareas/{tarea}/panel")
+    assert panel.status_code == 200 and "Puedo el martes a las 10" in panel.text
+    assert f'action="/mantenimiento/tareas/{tarea}/responder"' in panel.text and 'name="csrf"' in panel.text
+    assert f'action="/mantenimiento/tareas/{tarea}/llamar"' in panel.text and 'hx-trigger="every 10s"' in panel.text
+    assert cliente_como(MULTI, ROBLES).get(f"/mantenimiento/tareas/{tarea}/panel").status_code == 404

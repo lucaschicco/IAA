@@ -1,0 +1,31 @@
+{# El panel lateral de la lista de tareas (`/mantenimiento/tareas/<id>/panel`): las mismas partes del detalle, con los
+   mismos ids, así la consulta de `/vivo` las actualiza igual. Lo abre y lo cierra `panel_tarea.js`. #}
+{% import "_iconos.html" as i %}
+{% import "_tarea_partes.html" as partes with context %}
+<header class="panel-tarea-cabeza">
+  <div>
+    <h2>{{ tarea.equipo }}</h2>
+    <p class="nota">{{ tarea.tipo }} · <a href="/mantenimiento/tareas/{{ tarea.id }}#ultimo">Ver la tarea completa</a></p>
+  </div>
+  <form method="dialog"><button type="submit" class="secundario" aria-label="Cerrar">{{ i.icono("cruz") }}</button></form>
+</header>
+{{ partes.consulta() }}
+{{ partes.estado() }}
+{{ partes.fecha_propuesta() }}
+{{ partes.pregunta() }}
+<section class="conv-admin" aria-label="Conversación">
+  {{ partes.conversacion() }}
+</section>
+{% if tarea.abierta %}
+<div class="conv-aviso" aria-live="polite"></div>
+<form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/responder" class="pila acceso"
+      {% if tarea.estado != "escalada" %}data-conversacion="conversacion" data-clase="administracion" data-espera="enviando…"{% endif %}>
+  {% include "_csrf.html" %}
+  <label>Mensaje para el proveedor <textarea name="mensaje" rows="2" maxlength="{{ maximo }}" required></textarea></label>
+  {% if tarea.estado == "escalada" %}
+  <label><span><input type="checkbox" name="devolver" value="si" checked> Devolverle la conversación al asistente</span></label>
+  {% endif %}
+  <button type="submit">{{ i.icono("enviar") }}Enviar</button>
+</form>
+{% endif %}
+{{ partes.llamar() }}
