@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POC IAA lámina fija</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Lámina fija, siempre oscura. Colores por tipo: API, VM, sin modelo, deriva, respuesta. */
+:root {
+  --fondo: #0E0E0E; --tx: #ECE8E1; --tenue: #9A938B; --linea: #77706A; --cod-fondo: #1A1A1A; --hoja: #1E1E1E;
+  --api: #F0AC5F; --vm: #58C4DD; --sin: #C9B79C; --deriva: #FC6255; --ok: #83C167;
+  color-scheme: dark;
+}
+html, body { margin: 0; background: var(--fondo); }
+main { max-width: 1920px; margin: 0 auto; }
+.bloque { margin: 0 0 160px; }
+.bloque-svg { display: block; width: 100%; height: auto; }
+text { font-family: "STIX Two Text", "Latin Modern Roman", Cambria, Georgia, serif; fill: var(--tx); }
+
+.h1 { font-size: 72px; }
+.h2 { font-size: 52px; }
+.h3 { font-size: 34px; fill: var(--sin); }
+.sub { font-size: 28px; fill: var(--tenue); }
+.pregunta { font-size: 44px; font-style: italic; }
+.nombre { font-size: 31px; text-anchor: middle; }
+.etq { font-size: 24px; font-style: italic; text-anchor: middle; }
+.chico { font-size: 26px; }
+.cod, .raiz, .cod-n { font-family: "IBM Plex Mono", Consolas, monospace; }
+.cod { font-size: 24px; white-space: pre; }
+.cod .k { fill: var(--tenue); } .cod .kw { fill: var(--sin); font-weight: 600; }
+.palabra { font-size: 42px; text-anchor: middle; }
+.raiz { font-size: 34px; text-anchor: middle; }
+.respuesta { font-size: 32px; }
+.cierre { font-size: 30px; }
+
+.f-api { fill: var(--api); } .f-vm { fill: var(--vm); } .f-sin { fill: var(--sin); } .f-deriva { fill: var(--deriva); }
+.f-ok { fill: var(--ok); } .f-tenue { fill: var(--tenue); } .f-tx { fill: var(--tx); }
+.s-tx { stroke: var(--tx); }
+.caja { stroke-width: 2.5; }
+.api .caja { stroke: var(--api); fill: color-mix(in srgb, var(--api) 10%, transparent); } .api .etq { fill: var(--api); }
+.vm .caja { stroke: var(--vm); fill: color-mix(in srgb, var(--vm) 10%, transparent); } .vm .etq { fill: var(--vm); }
+.sin .caja { stroke: var(--sin); fill: color-mix(in srgb, var(--sin) 7%, transparent); } .sin .etq { fill: var(--sin); }
+.ok .caja { stroke: var(--ok); fill: color-mix(in srgb, var(--ok) 10%, transparent); } .ok .etq { fill: var(--ok); }
+.caja-clave { fill: color-mix(in srgb, var(--tx) 6%, transparent); stroke: var(--tx); stroke-width: 3; }
+.caja-ok { fill: color-mix(in srgb, var(--ok) 9%, transparent); stroke: var(--ok); stroke-width: 2.5; }
+.caja-deriva { fill: color-mix(in srgb, var(--deriva) 8%, transparent); stroke: var(--deriva); stroke-width: 2.5; }
+.tarjeta { fill: color-mix(in srgb, var(--sin) 6%, transparent); stroke: var(--sin); stroke-width: 2; }
+.burbuja { fill: none; stroke: var(--tx); stroke-width: 2; }
+.hoja { fill: var(--hoja); stroke: var(--sin); stroke-width: 2; }
+.fondo-cod { fill: var(--cod-fondo); stroke: color-mix(in srgb, var(--tx) 14%, transparent); stroke-width: 1.5; }
+.linea, .linea-fina, .linea-clave, .linea-ok { fill: none; stroke: var(--linea); stroke-width: 2.5; }
+.linea-fina { stroke-width: 1.5; }
+.linea-clave { stroke: var(--tx); stroke-width: 3; }
+.linea-ok { stroke: var(--ok); }
+.linea-deriva { fill: none; stroke: var(--deriva); stroke-width: 2.5; stroke-dasharray: 8 8; }
+.umbral { stroke: var(--deriva); stroke-width: 2; stroke-dasharray: 5 6; }
+.ficha { fill: var(--vm); opacity: .22; }
+.ficha.ganadora-f { fill: var(--ok); opacity: 1; }
+.fila.apaga { opacity: .35; }
+.cae { fill: var(--tenue); opacity: .3; transform: translateY(46px); }
+.paquete { filter: drop-shadow(0 0 6px var(--tx)); }
+
+/* ---- animación: cada una termina en el estado por defecto ---- */
+.ap { transform-box: fill-box; transform-origin: center; animation: aparecer .7s cubic-bezier(.2,.7,.2,1) var(--d) both; }
+@keyframes aparecer { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+.fd, .tilde { animation: fundido .8s ease var(--d) both; }
+@keyframes fundido { from { opacity: 0; } to { opacity: 1; } }
+.tr { stroke-dasharray: 1; animation: trazo .9s ease-in-out var(--d) both; }
+.linea-deriva.tr { stroke-dasharray: 8 8; }
+@keyframes trazo { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.cae { animation: caer-palabra 2.6s ease var(--d) both; }
+@keyframes caer-palabra { 0% { opacity: 0; transform: none; fill: var(--tx); } 20%, 55% { opacity: 1; transform: none; fill: var(--tx); }
+  100% { opacity: .3; transform: translateY(46px); fill: var(--tenue); } }
+.baja { animation: bajar 1s cubic-bezier(.2,.7,.2,1) var(--d) both; }
+@keyframes bajar { from { opacity: 0; transform: translateY(-90px); } to { opacity: 1; transform: none; } }
+.destello { opacity: .75; animation: destello 1.4s ease var(--d) both; }
+@keyframes destello { 0% { opacity: 0; } 12% { opacity: 1; stroke-width: 7; } 45% { opacity: 1; stroke-width: 2.5; } 100% { opacity: .75; } }
+.ilumina, .resplandor { animation: brillo 1.4s ease var(--d) both; }
+.ilumina { stroke: var(--ok); stroke-width: 3; }
+@keyframes brillo { 0%, 100% { filter: none; } 40% { filter: drop-shadow(0 0 14px var(--ok)); } }
+.ficha { transform-box: fill-box; animation: caer-ficha .5s cubic-bezier(.2,.7,.2,1) var(--d) both, apagar .8s ease var(--d2) forwards; }
+.ficha.ganadora-f { animation: caer-ficha .5s cubic-bezier(.2,.7,.2,1) var(--d) both; }
+@keyframes caer-ficha { from { opacity: 0; transform: translateY(-50px); } to { opacity: 1; transform: none; } }
+@keyframes apagar { from { opacity: 1; } to { opacity: .22; } }
+.fila { animation: reordenar 1.6s cubic-bezier(.4,0,.2,1) var(--d) both; }
+.fila.apaga { animation: reordenar 1.6s cubic-bezier(.4,0,.2,1) var(--d) both, atenuar .6s ease var(--d2) forwards; }
+@keyframes reordenar { 0% { opacity: 0; transform: translateY(var(--dy)); } 20%, 45% { opacity: 1; transform: translateY(var(--dy)); } 100% { opacity: 1; transform: none; } }
+@keyframes atenuar { from { opacity: 1; } to { opacity: .35; } }
+.barra { transform-box: fill-box; transform-origin: left center; animation: crecer .6s cubic-bezier(.2,.7,.2,1) var(--d) both; }
+@keyframes crecer { from { transform: scaleX(0); } to { transform: none; } }
+
+/* Hasta que el bloque entra en pantalla, todo queda en su primer cuadro */
+.js .bloque:not(.visible) * { animation-play-state: paused !important; }
+* { animation: none !important; }
+.paquete { display: none; }
+
+</style>
+</head>
+<body>
+<main>
+<section class="bloque" id="portada">
+<svg viewBox="0 0 1920 640" class="bloque-svg">
+  <text class="h1 fd" x="960" y="230" style="--d:.1s;text-anchor:middle">Cómo la POC IAA arma una respuesta</text>
+  <text class="pregunta fd" x="960" y="340" style="--d:.6s;text-anchor:middle">«¿Puedo tener dos autos en mi cochera?»</text>
+  <g class="fd chico" style="--d:1.1s">
+    <circle class="f-api" cx="560" cy="452" r="10"/><text x="580" y="461">Haiku · API</text>
+    <circle class="f-vm" cx="790" cy="452" r="10"/><text x="810" y="461">VM</text>
+    <circle class="f-sin" cx="900" cy="452" r="10"/><text x="920" y="461">sin modelo</text>
+    <circle class="f-deriva" cx="1100" cy="452" r="10"/><text x="1120" y="461">deriva</text>
+    <circle class="f-ok" cx="1250" cy="452" r="10"/><text x="1270" y="461">respuesta</text>
+  </g>
+  <path class="linea tr" pathLength="1" d="M960,520 L960,600 M944,584 L960,600 L976,584" style="--d:1.5s"/>
+</svg></section>
+<section class="bloque" id="b1">
+<svg viewBox="0 0 1920 1200" class="bloque-svg">
+  <text class="h2 fd" x="80" y="110" style="--d:0s"><tspan class="f-tenue">1 ·</tspan> Al cargar un PDF</text><text class="sub fd" x="80" y="158" style="--d:.3s">Cada página se lee por la vía que alcance; cada lote de 5 páginas se resume en secciones.</text>
+  <g class="ap" style="--d:.6s">
+    <path class="s-tx" d="M80,265 L135,265 L160,290 L160,375 L80,375 Z M135,265 L135,290 L160,290" fill="none" stroke-width="2.5"/>
+    <text class="nombre" x="120" y="330" style="font-size:26px">PDF</text>
+  </g>
+  <path class="linea tr" pathLength="1" d="M160,320 L220,320" style="--d:1s"/>
+  <g class="sin ap" style="--d:1.2s"><rect class="caja" x="220" y="275" width="200" height="90" rx="12"/><text class="nombre" x="320.0" y="330.0" style="font-size:31px">Clasificar</text></g>
+  <path class="linea tr" pathLength="1" d="M420,320 C450,320 450,235 480,235" style="--d:2s"/><path class="linea tr" pathLength="1" d="M420,320 L480,320" style="--d:2s"/><path class="linea tr" pathLength="1" d="M420,320 C450,320 450,405 480,405" style="--d:2s"/>
+  <g class="sin ap" style="--d:2.2s"><rect class="caja" x="480" y="208" width="350" height="54" rx="10"/><text class="nombre" x="500" y="245" style="text-anchor:start;font-size:28px">Texto</text><text class="etq" x="812" y="244" style="text-anchor:end">≥ 200 caracteres</text></g>
+  <g class="vm ap" style="--d:2.5s"><rect class="caja" x="480" y="293" width="350" height="54" rx="10"/><text class="nombre" x="500" y="330" style="text-anchor:start;font-size:28px">Tesseract</text><text class="etq" x="812" y="329" style="text-anchor:end">conf ≥ 75 · VM</text></g>
+  <g class="api ap" style="--d:2.8s"><rect class="caja" x="480" y="378" width="350" height="54" rx="10"/><text class="nombre" x="500" y="415" style="text-anchor:start;font-size:28px">Visión</text><text class="etq" x="812" y="414" style="text-anchor:end">Haiku · API</text></g>
+  <path class="linea tr" pathLength="1" d="M830,235 C860,235 860,320 885,320" style="--d:3.6s"/><path class="linea tr" pathLength="1" d="M830,320 L885,320" style="--d:3.6s"/><path class="linea tr" pathLength="1" d="M830,405 C860,405 860,320 885,320" style="--d:3.6s"/>
+  <g class="ap" style="--d:4.6s"><rect class="hoja" x="900" y="280" width="52" height="72" rx="3"/><rect class="hoja" x="904" y="276" width="52" height="72" rx="3"/><rect class="hoja" x="908" y="272" width="52" height="72" rx="3"/><rect class="hoja" x="912" y="268" width="52" height="72" rx="3"/><rect class="hoja" x="916" y="264" width="52" height="72" rx="3"/></g><g class="ap" style="--d:4.85s"><rect class="hoja" x="975" y="280" width="52" height="72" rx="3"/><rect class="hoja" x="979" y="276" width="52" height="72" rx="3"/><rect class="hoja" x="983" y="272" width="52" height="72" rx="3"/><rect class="hoja" x="987" y="268" width="52" height="72" rx="3"/><rect class="hoja" x="991" y="264" width="52" height="72" rx="3"/></g><g class="ap" style="--d:5.1s"><rect class="hoja" x="1050" y="280" width="52" height="72" rx="3"/><rect class="hoja" x="1054" y="276" width="52" height="72" rx="3"/><rect class="hoja" x="1058" y="272" width="52" height="72" rx="3"/><rect class="hoja" x="1062" y="268" width="52" height="72" rx="3"/><rect class="hoja" x="1066" y="264" width="52" height="72" rx="3"/></g>
+  <text class="etq fd" x="1012" y="410" style="--d:5.2s;fill:var(--tenue)">lotes de 5 págs.</text>
+  <path class="linea tr" pathLength="1" d="M1130,320 L1190,320" style="--d:5.5s"/>
+  <g class="api ap" style="--d:5.7s"><rect class="caja" x="1190" y="275" width="260" height="90" rx="12"/><text class="nombre" x="1320.0" y="314.0" style="font-size:31px">Secciones</text><text class="etq" x="1320.0" y="348.0">Haiku · por lote</text></g>
+  <path class="linea tr" pathLength="1" d="M1320,365 L1320,480" style="--d:7s"/>
+  <rect class="fondo-cod fd" x="960" y="480" width="900" height="230" rx="12" style="--d:7.2s"/>
+  <text class="cod fd" x="990" y="525" style="--d:7.50s">{</text><text class="cod fd" x="990" y="559" style="--d:7.80s">  <tspan class="k">"titulo":</tspan> "Artículo 4 – Uso del espacio",</text><text class="cod fd" x="990" y="593" style="--d:8.10s">  <tspan class="k">"tema":</tspan> "Uso",</text><text class="cod fd" x="990" y="627" style="--d:8.40s">  <tspan class="k">"resumen":</tspan> "Se permiten hasta dos vehículos…",</text><text class="cod fd" x="990" y="661" style="--d:8.70s">  <tspan class="k">"pagina_inicio":</tspan> 1, <tspan class="k">"pagina_fin":</tspan> 1</text><text class="cod fd" x="990" y="695" style="--d:9.00s">}</text>
+  <g class="fd" style="--d:8.6s">
+    <text class="chico" x="80" y="530"><tspan class="f-tenue">Excepción ·</tspan> liquidaciones de expensas</text>
+    <text class="chico" x="80" y="575"><tspan class="f-api">Haiku</tspan> lee rubros y gastos; <tspan class="f-sin">una regex</tspan>, el prorrateo.</text>
+    <text class="chico" x="80" y="620">Las secciones las arma <tspan class="f-sin">el código</tspan>, una por rubro:</text>
+    <text class="cod" x="80" y="668">Expensas 2026-07 · rubro 3 ABONOS Y SERVICIOS</text>
+  </g>
+
+  <text class="h3 fd" x="80" y="800" style="--d:9.4s">Postgres</text>
+  <g class="sin ap" style="--d:9.6s"><rect class="caja" x="80" y="830" width="300" height="96" rx="12"/><text class="nombre" x="230.0" y="872.0" style="font-size:27px"><tspan class="cod-n">documentos</tspan></text><text class="etq" x="230.0" y="906.0">una fila por PDF</text></g>
+  <g class="sin ap" style="--d:9.9s"><rect class="caja" x="480" y="830" width="300" height="96" rx="12"/><text class="nombre" x="630.0" y="872.0" style="font-size:27px"><tspan class="cod-n">paginas</tspan></text><text class="etq" x="630.0" y="906.0">texto crudo</text></g>
+  <g class="ap" style="--d:10.2s"><rect class="caja-clave" x="880" y="830" width="320" height="96" rx="12"/><text class="nombre" x="1040" y="868" style="font-size:27px"><tspan class="cod-n">secciones</tspan></text><text class="etq" x="1040" y="902" style="fill:var(--tx)">título · tema · resumen</text></g>
+  <g class="sin ap" style="--d:10.5s"><rect class="caja" x="80" y="1000" width="300" height="96" rx="12"/><text class="nombre" x="230.0" y="1042.0" style="font-size:27px"><tspan class="cod-n">liquidaciones</tspan></text><text class="etq" x="230.0" y="1076.0">período y totales</text></g>
+  <g class="sin ap" style="--d:10.8s"><rect class="caja" x="480" y="1000" width="300" height="96" rx="12"/><text class="nombre" x="630.0" y="1042.0" style="font-size:27px"><tspan class="cod-n">liquidacion_*</tspan></text><text class="etq" x="630.0" y="1076.0">rubros · gastos · unidades</text></g>
+  <g class="sin ap" style="--d:11.1s"><rect class="caja" x="880" y="1000" width="320" height="96" rx="12"/><text class="nombre" x="1040.0" y="1042.0" style="font-size:27px"><tspan class="cod-n">solicitudes</tspan></text><text class="etq" x="1040.0" y="1076.0">reclamos y derivaciones</text></g>
+  <path class="linea tr" pathLength="1" d="M380,878 L480,878" style="--d:10s"/><path class="linea tr" pathLength="1" d="M780,878 L880,878" style="--d:10.3s"/><path class="linea tr" pathLength="1" d="M230,926 L230,1000" style="--d:10.6s"/><path class="linea tr" pathLength="1" d="M380,1048 L480,1048" style="--d:10.9s"/>
+  <path class="linea-clave tr" pathLength="1" d="M1200,878 L1280,878" style="--d:11.6s"/>
+  <g class="ap" style="--d:11.8s">
+    <rect class="caja-clave" x="1280" y="790" width="580" height="300" rx="16"/>
+    <text class="nombre" x="1310" y="850" style="text-anchor:start;font-size:32px;font-weight:600">La búsqueda no lee el PDF:</text>
+    <text class="nombre" x="1310" y="895" style="text-anchor:start;font-size:32px">solo título, tema y resumen.</text>
+    <text class="chico" x="1310" y="965"><tspan class="f-deriva">«perro»</tspan> no encuentra una sección</text>
+    <text class="chico" x="1310" y="1005">cuyo resumen dice <tspan class="f-sin">«mascotas»</tspan>.</text>
+    <text class="etq" x="1310" y="1055" style="text-anchor:start;fill:var(--tenue)">el troceo y el resumen son la base</text>
+  </g>
+  <circle class="paquete f-sin" r="9" opacity="0" data-d="3.2"><set attributeName="opacity" to="1" begin="indefinite" dur="2.6s"/><animateMotion begin="indefinite" dur="2.6s" fill="freeze" path="M100,320 L220,320 L420,320 C450,320 450,235 480,235 L830,235 C860,235 860,320 885,320 L1320,320"/></circle>
+  <circle class="paquete f-vm" r="9" opacity="0" data-d="3.5"><set attributeName="opacity" to="1" begin="indefinite" dur="2.3s"/><animateMotion begin="indefinite" dur="2.3s" fill="freeze" path="M420,320 L830,320 L885,320 L1320,320"/></circle>
+  <circle class="paquete f-api" r="9" opacity="0" data-d="3.8"><set attributeName="opacity" to="1" begin="indefinite" dur="2.4s"/><animateMotion begin="indefinite" dur="2.4s" fill="freeze" path="M420,320 C450,320 450,405 480,405 L830,405 C860,405 860,320 885,320 L1320,320"/></circle>
+  <circle class="paquete f-api" r="9" opacity="0" data-d="6.6"><set attributeName="opacity" to="1" begin="indefinite" dur="0.8s"/><animateMotion begin="indefinite" dur="0.8s" fill="freeze" path="M1320,320 L1320,480"/></circle>
+  <circle class="paquete f-tx" r="9" opacity="0" data-d="9.8"><set attributeName="opacity" to="1" begin="indefinite" dur="1.2s"/><animateMotion begin="indefinite" dur="1.2s" fill="freeze" path="M1320,710 C1320,780 1040,760 1040,830"/></circle>
+</svg></section>
+<section class="bloque" id="b2">
+<svg viewBox="0 0 1920 1000" class="bloque-svg">
+  <text class="h2 fd" x="80" y="110" style="--d:0s"><tspan class="f-tenue">2 ·</tspan> El router: de mensaje a JSON</text><text class="sub fd" x="80" y="158" style="--d:.3s">Una sola llamada a Haiku devuelve la intención y los campos juntos.</text>
+  <g class="ap" style="--d:.6s"><rect class="burbuja" x="80" y="200" width="580" height="90" rx="45"/>
+    <text class="pregunta" x="370" y="256" style="text-anchor:middle;font-size:31px">«¿Puedo tener dos autos en mi cochera?»</text></g>
+  <path class="linea tr" pathLength="1" d="M370,290 L370,340" style="--d:1.2s"/>
+  <g class="api ap" style="--d:1.4s"><rect class="caja" x="250" y="340" width="240" height="90" rx="12"/><text class="nombre" x="370.0" y="379.0" style="font-size:31px">Router</text><text class="etq" x="370.0" y="413.0">Haiku · API</text></g>
+  <path class="linea tr" pathLength="1" d="M490,385 L1080,385" style="--d:3s"/>
+  <path class="linea-deriva destello" d="M490,415 L560,455" style="--d:2.4s"/>
+  <text class="etq fd f-deriva" x="572" y="470" style="--d:2.4s;text-anchor:start">salida inválida → deriva</text>
+  <path class="linea-clave tr" pathLength="1" d="M1080,385 C1160,385 1160,220 1240,220" style="--d:3.4s"/><g class="fd" style="--d:3.9s"><text class="cod" x="1255" y="229" style="font-weight:700;">reglamento</text><text class="etq f-tx" x="1530" y="229" style="text-anchor:start">texto · reranker · Qwen ↓</text></g><path class="linea tr" pathLength="1" d="M1080,385 C1160,385 1160,310 1240,310" style="--d:3.65s"/><g class="fd" style="--d:4.15s"><text class="cod" x="1255" y="319" style="">expensas</text><text class="etq f-sin" x="1530" y="319" style="text-anchor:start">SQL + plantilla, sin modelo</text></g><path class="linea tr" pathLength="1" d="M1080,385 C1160,385 1160,400 1240,400" style="--d:3.9s"/><g class="fd" style="--d:4.4s"><text class="cod" x="1255" y="409" style="">documentos</text><text class="etq f-sin" x="1530" y="409" style="text-anchor:start">lista los documentos</text></g><path class="linea tr" pathLength="1" d="M1080,385 C1160,385 1160,490 1240,490" style="--d:4.15s"/><g class="fd" style="--d:4.65s"><text class="cod" x="1255" y="499" style="">reclamo</text><text class="etq f-sin" x="1530" y="499" style="text-anchor:start">solicitud pendiente</text></g><path class="linea-deriva tr" pathLength="1" d="M1080,385 C1160,385 1160,580 1240,580" style="--d:4.4s"/><g class="fd" style="--d:4.9s"><text class="cod" x="1255" y="589" style="">derivar</text><text class="etq f-deriva" x="1530" y="589" style="text-anchor:start">solicitud a la bandeja</text></g><path class="linea tr" pathLength="1" d="M1080,385 C1160,385 1160,670 1240,670" style="--d:4.65s"/><g class="fd" style="--d:5.15s"><text class="cod" x="1255" y="679" style="">fuera_de_alcance</text><text class="etq f-sin" x="1530" y="679" style="text-anchor:start">mensaje fijo</text></g>
+  <rect class="fondo-cod fd" x="60" y="530" width="960" height="130" rx="12" style="--d:2s"/>
+  <text class="cod fd" x="85" y="575" style="--d:2.20s">{<tspan class="k">"intencion":</tspan> "reglamento",</text><text class="cod fd" x="85" y="611" style="--d:2.70s"> <tspan class="k">"pregunta_reescrita":</tspan> "¿Puedo tener dos autos en mi cochera?"}</text>
+  <text class="etq fd" x="80" y="720" style="--d:5.4s;text-anchor:start;fill:var(--tenue)">otro ejemplo · expensas</text>
+  <rect class="fondo-cod fd" x="60" y="740" width="960" height="235" rx="12" style="--d:5.5s"/>
+  <text class="cod fd" x="85" y="785" style="--d:5.70s">{<tspan class="k">"intencion":</tspan> "expensas",</text><text class="cod fd" x="85" y="821" style="--d:6.05s"> <tspan class="k">"pregunta_reescrita":</tspan></text><text class="cod fd" x="85" y="857" style="--d:6.40s">   "¿Cuánto pagó la unidad 5-D en julio de 2026?",</text><text class="cod fd" x="85" y="893" style="--d:6.75s"> <tspan class="k">"que":</tspan> "unidades", <tspan class="k">"periodo":</tspan> "2026-07",</text><text class="cod fd" x="85" y="929" style="--d:7.10s"> <tspan class="k">"unidad":</tspan> "5-D", <tspan class="k">"propia":</tspan> false}</text>
+  <circle class="paquete f-tx" r="9" opacity="0" data-d="1.6"><set attributeName="opacity" to="1" begin="indefinite" dur="3.2s"/><animateMotion begin="indefinite" dur="3.2s" fill="freeze" path="M370,245 L370,385 L1080,385 C1160,385 1160,220 1240,220"/></circle>
+</svg></section>
+<section class="bloque" id="b3">
+<svg viewBox="0 0 1920 1080" class="bloque-svg">
+  <text class="h2 fd" x="80" y="110" style="--d:0s"><tspan class="f-tenue">3 ·</tspan> Búsqueda de texto en Postgres</text><text class="sub fd" x="80" y="158" style="--d:.3s">Sin modelo. Entra solo la pregunta_reescrita; las palabras vacías se caen.</text>
+  <text class="palabra fd" x="230" y="270" style="--d:0.8s">¿Puedo</text><path class="linea-fina tr" pathLength="1" d="M230,290 L230,380" style="--d:2.2s"/><text class="raiz fd" x="230" y="425" style="--d:2.8s">pued</text><text class="palabra fd" x="430" y="270" style="--d:0.92s">tener</text><path class="linea-fina tr" pathLength="1" d="M430,290 L430,380" style="--d:2.3000000000000003s"/><text class="raiz fd" x="430" y="425" style="--d:2.92s">ten</text><text class="palabra fd" x="600" y="270" style="--d:1.04s">dos</text><path class="linea-fina tr" pathLength="1" d="M600,290 L600,380" style="--d:2.4000000000000004s"/><text class="raiz fd" x="600" y="425" style="--d:3.04s">dos</text><text class="palabra fd" x="760" y="270" style="--d:1.1600000000000001s">autos</text><path class="linea-fina tr" pathLength="1" d="M760,290 L760,380" style="--d:2.5s"/><text class="raiz fd" x="760" y="425" style="--d:3.1599999999999997s">aut</text><text class="palabra cae" x="905" y="270" style="--d:2.8s">en</text><text class="palabra cae" x="1010" y="270" style="--d:3.0s">mi</text><text class="palabra fd" x="1180" y="270" style="--d:1.52s">cochera?</text><path class="linea-fina tr" pathLength="1" d="M1180,290 L1180,380" style="--d:2.8000000000000003s"/><text class="raiz fd" x="1180" y="425" style="--d:3.5199999999999996s">cocher</text><text class="raiz fd f-tenue" x="330" y="425" style="--d:3.6s">&amp;</text><text class="raiz fd f-tenue" x="515" y="425" style="--d:3.6s">&amp;</text><text class="raiz fd f-tenue" x="680" y="425" style="--d:3.6s">&amp;</text><text class="raiz fd f-tenue" x="970" y="425" style="--d:3.6s">&amp;</text>
+  <text class="etq fd" x="80" y="425" style="--d:3.6s;text-anchor:start;fill:var(--tenue)">AND</text>
+  <text class="raiz fd f-deriva" x="1420" y="425" style="--d:4.4s;text-anchor:start">→ 0 secciones</text>
+  <text class="etq fd" x="80" y="515" style="--d:5.2s;text-anchor:start;fill:var(--tenue)">OR</text>
+  <text class="raiz baja" x="430" y="515" style="--d:5.2s;text-anchor:start">ten | aut | cocher</text>
+  <text class="raiz fd" x="1420" y="515" style="--d:6s;text-anchor:start">→ 3 secciones</text>
+  <rect class="fondo-cod fd" x="60" y="590" width="1000" height="290" rx="12" style="--d:6.4s"/>
+  <text class="cod fd" x="85" y="635" style="--d:6.60s"><tspan class="kw">SELECT</tspan> s.*, ts_rank_cd(TSV, q) <tspan class="kw">AS</tspan> puntaje</text><text class="cod fd" x="85" y="671" style="--d:6.90s"><tspan class="kw">FROM</tspan> secciones s <tspan class="kw">JOIN</tspan> documentos d <tspan class="kw">ON</tspan> d.id = s.documento_id,</text><text class="cod fd" x="85" y="707" style="--d:7.20s">     websearch_to_tsquery('spanish', :pregunta) q</text><text class="cod fd" x="85" y="743" style="--d:7.50s"><tspan class="kw">WHERE</tspan> d.activo <tspan class="kw">AND</tspan> d.consorcio_id = :cid <tspan class="kw">AND</tspan> TSV @@ q</text><text class="cod fd" x="85" y="779" style="--d:7.80s"><tspan class="kw">ORDER BY</tspan> puntaje <tspan class="kw">DESC LIMIT</tspan> 3;</text><text class="cod fd" x="85" y="815" style="--d:8.10s"><tspan class="f-tenue">-- TSV = to_tsvector('spanish', titulo || tema || resumen)</tspan></text><text class="cod fd" x="85" y="851" style="--d:8.40s"><tspan class="f-tenue">-- sin filas: to_tsquery('spanish', 'tener | autos | cochera')</tspan></text>
+  <g class="ap" style="--d:8.0s"><rect class="tarjeta" x="1110" y="640" width="750" height="72" rx="12" style="--d:9.2s"/><text class="chico" x="1132" y="685">Acta 2016 · Convalidación del reglamento de cochera</text><text class="cod f-tenue" x="1840" y="685" style="text-anchor:end">0,3</text></g><g class="ap" style="--d:8.3s"><rect class="tarjeta ilumina" x="1110" y="728" width="750" height="72" rx="12" style="--d:9.2s"/><text class="chico" x="1132" y="773">Reglamento de cocheras · Art. 4 Uso del espacio</text><text class="cod f-tenue" x="1840" y="773" style="text-anchor:end">0,2</text></g><g class="ap" style="--d:8.6s"><rect class="tarjeta" x="1110" y="816" width="750" height="72" rx="12" style="--d:9.2s"/><text class="chico" x="1132" y="861">Reglamento de cocheras · Art. 5 Circulación</text><text class="cod f-tenue" x="1840" y="861" style="text-anchor:end">0,2</text></g>
+  <text class="etq fd" x="1110" y="625" style="--d:7.8s;text-anchor:start;fill:var(--tenue)">ts_rank_cd · solo este consorcio y documentos activos</text>
+  <path class="linea-deriva destello" d="M1110,960 L1160,960" style="--d:10s"/>
+  <text class="chico fd f-deriva" x="1175" y="969" style="--d:10s">OR sin resultados → deriva a la administración</text>
+  <circle class="paquete f-sin" r="9" opacity="0" data-d="6.3"><set attributeName="opacity" to="1" begin="indefinite" dur="0.7s"/><animateMotion begin="indefinite" dur="0.7s" fill="freeze" path="M705,470 L705,600"/></circle>
+  <circle class="paquete f-sin" r="9" opacity="0" data-d="8.6"><set attributeName="opacity" to="1" begin="indefinite" dur="1s"/><animateMotion begin="indefinite" dur="1s" fill="freeze" path="M1060,735 L1110,765 L1485,765"/></circle>
+</svg></section>
+<section class="bloque" id="b4">
+<svg viewBox="0 0 1920 1080" class="bloque-svg">
+  <text class="h2 fd" x="80" y="110" style="--d:0s"><tspan class="f-tenue">4 ·</tspan> El cross-encoder elige las citas</text><text class="sub fd" x="80" y="158" style="--d:.3s">Lee la pregunta y cada frase juntas y les da un puntaje. No escribe: la cita es literal.</text>
+  <g class="sin ap" style="--d:1.0s"><path class="caja" d="M80,230 L640,230 L576,420 L144,420 Z"/><text class="nombre" x="360" y="335.0" style="font-size:31px">3 secciones</text></g><g class="vm ap" style="--d:2.6s"><path class="caja" d="M144,420 L576,420 L508,620 L212,620 Z"/><text class="nombre" x="360" y="520.0" style="font-size:31px">56 frases</text><text class="etq" x="360" y="556.0">de 20 a 300 caracteres</text></g><g class="ok ap" style="--d:4.2s"><path class="caja" d="M212,620 L508,620 L440,820 L280,820 Z"/><text class="nombre" x="360" y="730.0" style="font-size:31px">hasta 3 citas</text></g>
+  <text class="etq fd f-vm" x="360" y="875" style="--d:2s">mmarco-mMiniLMv2 · 118M · ONNX int8 · VM</text>
+  <rect class="ficha" x="720" y="225" width="66" height="24" rx="5" style="--d:2.60s;--d2:7.2s"/><rect class="ficha" x="800" y="225" width="66" height="24" rx="5" style="--d:2.64s;--d2:7.2s"/><rect class="ficha" x="880" y="225" width="66" height="24" rx="5" style="--d:2.67s;--d2:7.2s"/><rect class="ficha" x="960" y="225" width="66" height="24" rx="5" style="--d:2.71s;--d2:7.2s"/><rect class="ficha" x="1040" y="225" width="66" height="24" rx="5" style="--d:2.74s;--d2:7.2s"/><rect class="ficha" x="1120" y="225" width="66" height="24" rx="5" style="--d:2.77s;--d2:7.2s"/><rect class="ficha" x="1200" y="225" width="66" height="24" rx="5" style="--d:2.81s;--d2:7.2s"/><rect class="ficha" x="1280" y="225" width="66" height="24" rx="5" style="--d:2.85s;--d2:7.2s"/><rect class="ficha" x="1360" y="225" width="66" height="24" rx="5" style="--d:2.88s;--d2:7.2s"/><rect class="ficha" x="1440" y="225" width="66" height="24" rx="5" style="--d:2.92s;--d2:7.2s"/><rect class="ficha" x="1520" y="225" width="66" height="24" rx="5" style="--d:2.95s;--d2:7.2s"/><rect class="ficha" x="1600" y="225" width="66" height="24" rx="5" style="--d:2.99s;--d2:7.2s"/><rect class="ficha" x="1680" y="225" width="66" height="24" rx="5" style="--d:3.02s;--d2:7.2s"/><rect class="ficha" x="1760" y="225" width="66" height="24" rx="5" style="--d:3.06s;--d2:7.2s"/><rect class="ficha" x="720" y="261" width="66" height="24" rx="5" style="--d:3.09s;--d2:7.2s"/><rect class="ficha" x="800" y="261" width="66" height="24" rx="5" style="--d:3.12s;--d2:7.2s"/><rect class="ficha" x="880" y="261" width="66" height="24" rx="5" style="--d:3.16s;--d2:7.2s"/><rect class="ficha ganadora-f" x="960" y="261" width="66" height="24" rx="5" style="--d:3.20s;--d2:7.2s"/><rect class="ficha ganadora-f" x="1040" y="261" width="66" height="24" rx="5" style="--d:3.23s;--d2:7.2s"/><rect class="ficha" x="1120" y="261" width="66" height="24" rx="5" style="--d:3.27s;--d2:7.2s"/><rect class="ficha" x="1200" y="261" width="66" height="24" rx="5" style="--d:3.30s;--d2:7.2s"/><rect class="ficha" x="1280" y="261" width="66" height="24" rx="5" style="--d:3.33s;--d2:7.2s"/><rect class="ficha" x="1360" y="261" width="66" height="24" rx="5" style="--d:3.37s;--d2:7.2s"/><rect class="ficha" x="1440" y="261" width="66" height="24" rx="5" style="--d:3.41s;--d2:7.2s"/><rect class="ficha" x="1520" y="261" width="66" height="24" rx="5" style="--d:3.44s;--d2:7.2s"/><rect class="ficha" x="1600" y="261" width="66" height="24" rx="5" style="--d:3.48s;--d2:7.2s"/><rect class="ficha" x="1680" y="261" width="66" height="24" rx="5" style="--d:3.51s;--d2:7.2s"/><rect class="ficha" x="1760" y="261" width="66" height="24" rx="5" style="--d:3.54s;--d2:7.2s"/><rect class="ficha" x="720" y="297" width="66" height="24" rx="5" style="--d:3.58s;--d2:7.2s"/><rect class="ficha" x="800" y="297" width="66" height="24" rx="5" style="--d:3.62s;--d2:7.2s"/><rect class="ficha" x="880" y="297" width="66" height="24" rx="5" style="--d:3.65s;--d2:7.2s"/><rect class="ficha" x="960" y="297" width="66" height="24" rx="5" style="--d:3.69s;--d2:7.2s"/><rect class="ficha" x="1040" y="297" width="66" height="24" rx="5" style="--d:3.72s;--d2:7.2s"/><rect class="ficha" x="1120" y="297" width="66" height="24" rx="5" style="--d:3.75s;--d2:7.2s"/><rect class="ficha" x="1200" y="297" width="66" height="24" rx="5" style="--d:3.79s;--d2:7.2s"/><rect class="ficha" x="1280" y="297" width="66" height="24" rx="5" style="--d:3.83s;--d2:7.2s"/><rect class="ficha" x="1360" y="297" width="66" height="24" rx="5" style="--d:3.86s;--d2:7.2s"/><rect class="ficha" x="1440" y="297" width="66" height="24" rx="5" style="--d:3.90s;--d2:7.2s"/><rect class="ficha" x="1520" y="297" width="66" height="24" rx="5" style="--d:3.93s;--d2:7.2s"/><rect class="ficha" x="1600" y="297" width="66" height="24" rx="5" style="--d:3.97s;--d2:7.2s"/><rect class="ficha" x="1680" y="297" width="66" height="24" rx="5" style="--d:4.00s;--d2:7.2s"/><rect class="ficha" x="1760" y="297" width="66" height="24" rx="5" style="--d:4.04s;--d2:7.2s"/><rect class="ficha" x="720" y="333" width="66" height="24" rx="5" style="--d:4.07s;--d2:7.2s"/><rect class="ficha" x="800" y="333" width="66" height="24" rx="5" style="--d:4.11s;--d2:7.2s"/><rect class="ficha" x="880" y="333" width="66" height="24" rx="5" style="--d:4.14s;--d2:7.2s"/><rect class="ficha" x="960" y="333" width="66" height="24" rx="5" style="--d:4.18s;--d2:7.2s"/><rect class="ficha" x="1040" y="333" width="66" height="24" rx="5" style="--d:4.21s;--d2:7.2s"/><rect class="ficha" x="1120" y="333" width="66" height="24" rx="5" style="--d:4.25s;--d2:7.2s"/><rect class="ficha" x="1200" y="333" width="66" height="24" rx="5" style="--d:4.28s;--d2:7.2s"/><rect class="ficha" x="1280" y="333" width="66" height="24" rx="5" style="--d:4.32s;--d2:7.2s"/><rect class="ficha" x="1360" y="333" width="66" height="24" rx="5" style="--d:4.35s;--d2:7.2s"/><rect class="ficha" x="1440" y="333" width="66" height="24" rx="5" style="--d:4.38s;--d2:7.2s"/><rect class="ficha" x="1520" y="333" width="66" height="24" rx="5" style="--d:4.42s;--d2:7.2s"/><rect class="ficha" x="1600" y="333" width="66" height="24" rx="5" style="--d:4.46s;--d2:7.2s"/><rect class="ficha" x="1680" y="333" width="66" height="24" rx="5" style="--d:4.49s;--d2:7.2s"/><rect class="ficha" x="1760" y="333" width="66" height="24" rx="5" style="--d:4.53s;--d2:7.2s"/>
+  <g class="fd" style="--d:5s">
+    <line class="umbral" x1="900" y1="455" x2="900" y2="815"/>
+    <text class="etq f-deriva" x="900" y="445">−2,2</text>
+  </g>
+  <g class="fila" style="--d:5.2s;--dy:210px;--d2:7s"><rect class="barra f-vm" x="720" y="480" width="245" height="24" rx="4" style="--d:5.4s"/><text class="chico" x="1000" y="500">Dentro de su espacio se permiten hasta 2 vehículos.</text></g><g class="fila" style="--d:5.2s;--dy:210px;--d2:7s"><rect class="barra f-vm" x="720" y="550" width="215" height="24" rx="4" style="--d:5.6s"/><text class="chico" x="1000" y="570">En dicho caso, se abonará el doble de expensa de cochera…</text></g><g class="fila apaga" style="--d:5.2s;--dy:-140px;--d2:7s"><rect class="barra f-sin" x="720" y="620" width="150" height="24" rx="4" style="--d:5.8s"/><text class="chico" x="1000" y="640">Queda prohibido estacionar camiones, vehículos comerciales…</text></g><g class="fila apaga" style="--d:5.2s;--dy:-70px;--d2:7s"><rect class="barra f-sin" x="720" y="690" width="120" height="24" rx="4" style="--d:6.0s"/><text class="chico" x="1000" y="710">En las cocheras con ingreso/egreso único tendrá prioridad…</text></g><g class="fila apaga" style="--d:5.2s;--dy:-210px;--d2:7s"><rect class="barra f-sin" x="720" y="760" width="92" height="24" rx="4" style="--d:6.2s"/><text class="chico" x="1000" y="780">Artículo 7 – Carga de vehículos eléctricos…</text></g>
+  <text class="etq fd" x="720" y="870" style="--d:8s;text-anchor:start;fill:var(--tenue)">frases reales de la p. 1; largos de barra ilustrativos, umbral real</text>
+  <path class="linea-deriva destello" d="M720,955 L770,955" style="--d:8.6s"/>
+  <text class="chico fd f-deriva" x="785" y="964" style="--d:8.6s">ninguna supera −2,2 → deriva a la administración</text>
+  <circle class="paquete f-vm" r="9" opacity="0" data-d="1.4"><set attributeName="opacity" to="1" begin="indefinite" dur="4.6s"/><animateMotion begin="indefinite" dur="4.6s" fill="freeze" path="M360,240 L360,815"/></circle>
+</svg></section>
+<section class="bloque" id="b5">
+<svg viewBox="0 0 1920 1000" class="bloque-svg">
+  <text class="h2 fd" x="80" y="110" style="--d:0s"><tspan class="f-tenue">5 ·</tspan> Verificar y redactar</text><text class="sub fd" x="80" y="158" style="--d:.3s">El código verifica cada cita; Qwen redacta viendo solo la pregunta y las citas.</text>
+  <g class="ap" style="--d:.6s"><rect class="tarjeta" x="80" y="225" width="560" height="72" rx="12"/><text class="chico" x="102" y="270">«se permiten hasta 2 vehículos»</text><text class="chico f-ok tilde" x="615" y="270" style="text-anchor:end;--d:2.6s">✓</text></g>
+  <g class="ap" style="--d:.9s"><rect class="tarjeta" x="80" y="315" width="560" height="72" rx="12"/><text class="chico" x="102" y="360">«se abonará el doble de expensa…»</text><text class="chico f-ok tilde" x="615" y="360" style="text-anchor:end;--d:2.9s">✓</text></g>
+  <path class="linea tr" pathLength="1" d="M640,306 L720,306" style="--d:1.3s"/>
+  <g class="sin ap" style="--d:1.6s"><rect class="caja" x="720" y="261" width="230" height="90" rx="12"/><text class="nombre" x="835.0" y="300.0" style="font-size:31px">Verificar</text><text class="etq" x="835.0" y="334.0">cita ⊂ página</text></g>
+  <path class="linea tr" pathLength="1" d="M950,306 L1030,306" style="--d:3.3s"/>
+  <g class="vm ap" style="--d:3.5s"><rect class="caja" x="1030" y="261" width="230" height="90" rx="12"/><text class="nombre" x="1145.0" y="300.0" style="font-size:31px">Qwen3 1.7B</text><text class="etq" x="1145.0" y="334.0">VM</text></g>
+  <path class="linea-ok tr" pathLength="1" d="M1260,306 L1340,306" style="--d:5s"/>
+  <g class="ap" style="--d:5.2s"><rect class="caja-ok resplandor" x="1340" y="200" width="520" height="290" rx="16" style="--d:7.4s"/></g>
+  <g class="fd" style="--d:6s">
+    <text class="respuesta" x="1370" y="258">Sí, hasta dos vehículos</text>
+    <text class="respuesta" x="1370" y="300">por espacio, pagando el doble</text>
+    <text class="respuesta" x="1370" y="342">de expensa de cochera.</text>
+  </g>
+  <text class="etq fd" x="1370" y="405" style="--d:6.8s;text-anchor:start;fill:var(--tenue)">Reglamento de cocheras · art. 4 · p. 1</text>
+  <text class="etq fd f-ok" x="1370" y="445" style="--d:7.1s;text-anchor:start">fuente y cita: las agrega el código</text>
+
+  <path class="linea-deriva destello" d="M835,351 L835,640" style="--d:8.2s"/>
+  <text class="etq fd f-deriva" x="850" y="560" style="--d:8.2s;text-anchor:start">no está tal cual</text>
+  <path class="linea-deriva destello" d="M1145,351 L1145,640" style="--d:8.8s"/>
+  <text class="etq fd f-deriva" x="1160" y="560" style="--d:8.8s;text-anchor:start">no alcanzan</text>
+  <text class="etq fd f-deriva" x="1160" y="600" style="--d:9s;text-anchor:start">números o palabras ajenas</text>
+  <g class="ap" style="--d:8.2s"><rect class="caja-deriva" x="720" y="640" width="540" height="80" rx="12"/><text class="nombre f-deriva" x="990" y="690" style="font-size:30px">Administración · solicitudes</text></g>
+
+  <text class="cierre fd" x="960" y="880" style="--d:9.8s;text-anchor:middle">Modelos: <tspan class="f-api">Haiku</tspan> (router e ingesta) · <tspan class="f-vm">cross-encoder</tspan> (citas) · <tspan class="f-vm">Qwen</tspan> (redacta). El resto, <tspan class="f-sin">Postgres y código</tspan>.</text>
+  <circle class="paquete f-tx" r="9" opacity="0" data-d="1.4"><set attributeName="opacity" to="1" begin="indefinite" dur="3.8s"/><animateMotion begin="indefinite" dur="3.8s" fill="freeze" path="M360,306 L1145,306 L1340,306"/></circle>
+</svg></section>
+</main>
+</body>
+</html>

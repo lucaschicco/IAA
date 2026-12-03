@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POC IAA animada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --fondo: #121212; --texto: #ECE8E1; --tenue: #8C8680;
+  --api: #F0AC5F; --vm: #58C4DD; --sin: #C9B79C; --deriva: #FC6255; --ok: #83C167;
+}
+html, body { margin: 0; height: 100%; background: var(--fondo); }
+body { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+svg { display: block; width: min(100vw, calc(100vh * 16 / 9)); height: auto; }
+text { font-family: "STIX Two Text", "Latin Modern Roman", "Cambria Math", Georgia, serif; fill: var(--texto); }
+.titulo { font-size: 48px; }
+.nombre { font-size: 31px; text-anchor: middle; }
+.etq { font-size: 24px; font-style: italic; text-anchor: middle; }
+.chico { font-size: 25px; }
+.api .caja { stroke: var(--api); fill: rgba(240,172,95,.09); } .api .etq { fill: var(--api); }
+.vm  .caja { stroke: var(--vm);  fill: rgba(88,196,221,.09); } .vm .etq  { fill: var(--vm); }
+.sin .caja { stroke: var(--sin); fill: rgba(201,183,156,.07); } .sin .etq { fill: var(--sin); }
+.caja { stroke-width: 2.5; }
+.linea { fill: none; stroke: var(--tenue); stroke-width: 2.5; }
+.linea.vm { stroke: var(--vm); } .linea.api { stroke: var(--api); }
+.rojo { fill: none; stroke: var(--deriva); stroke-width: 2.5; stroke-dasharray: 8 8; opacity: .6; }
+.punteada { fill: none; stroke: var(--sin); stroke-width: 2; stroke-dasharray: 6 8; }
+
+/* Animaciones: cada clase termina en el estado por defecto, así la lámina final es la misma sin movimiento */
+.ap { transform-box: fill-box; transform-origin: center; animation: aparecer .7s cubic-bezier(.2,.7,.2,1) var(--d) both; }
+@keyframes aparecer { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+.fd { animation: fundido .8s ease var(--d) both; }
+@keyframes fundido { from { opacity: 0; } to { opacity: 1; } }
+.tr { stroke-dasharray: 1; animation: trazo .8s ease-in-out var(--d) both; }
+@keyframes trazo { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.pulso { animation: pulso 1.2s ease var(--d) both; }
+@keyframes pulso { 0%, 100% { stroke-width: 2.5; } 35% { stroke-width: 9; } }
+.destello { opacity: .6; animation: destello 1.4s ease var(--d) both; }
+@keyframes destello { 0% { opacity: 0; } 12% { opacity: 1; stroke-width: 7; } 45% { opacity: 1; stroke-width: 2.5; } 100% { opacity: .6; } }
+.destello-caja { opacity: 0; animation: destello-caja 1.2s ease var(--d) both; }
+@keyframes destello-caja { 0% { opacity: 0; } 15% { opacity: .9; } 100% { opacity: 0; } }
+.and { opacity: .4; animation: and 3s ease var(--d) both; }
+@keyframes and { 0% { opacity: 0; transform: translateY(10px); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: .4; } }
+.or { animation: or .9s cubic-bezier(.2,.7,.2,1) var(--d) both; }
+@keyframes or { from { opacity: 0; transform: translateY(-44px); } to { opacity: 1; transform: none; } }
+.barra { transform-box: fill-box; transform-origin: left center; animation: crecer .6s cubic-bezier(.2,.7,.2,1) var(--d) both; }
+@keyframes crecer { from { transform: scaleX(0); } to { transform: none; } }
+.perdedora { opacity: .35; animation: crecer .6s cubic-bezier(.2,.7,.2,1) var(--d) both, atenuar .6s ease var(--d2) both; }
+@keyframes atenuar { from { opacity: 1; } to { opacity: .35; } }
+.ganadora { animation: crecer .6s cubic-bezier(.2,.7,.2,1) var(--d) both, brillo 1.2s ease var(--d2) both; }
+@keyframes brillo { 0%, 100% { filter: none; } 40% { filter: drop-shadow(0 0 10px #58C4DD) brightness(1.4); } }
+.resplandor { animation: resplandor 1.4s ease var(--d) both; }
+@keyframes resplandor { 0%, 100% { filter: none; } 40% { filter: drop-shadow(0 0 16px #83C167); } }
+
+#otra { position: fixed; right: 14px; bottom: 12px; font: italic 15px "STIX Two Text", Georgia, serif; color: #8C8680;
+  background: transparent; border: 1px solid #3a3a3a; border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+#otra:hover { color: #ECE8E1; border-color: #8C8680; }
+@media (prefers-reduced-motion: reduce) {
+  svg *, svg { animation: none !important; }
+  .paquete, #otra { display: none; }
+}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1920 1080" role="img" aria-label="Carga de un PDF hasta Postgres y consulta de un vecino hasta la respuesta citada">
+  <defs>
+    <filter id="halo" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <!-- recorridos de los paquetes -->
+    <path id="q0" d="M170,260 L250,260"/>
+    <path id="pk1" d="M470,260 C525,260 525,180 580,180 L940,180 C980,180 980,260 1010,260 C1045,260 1045,210 1080,210 L1220,210"/>
+    <path id="pk2" d="M470,260 L940,260 L1010,260 C1045,260 1045,210 1080,210 L1220,210"/>
+    <path id="pk3" d="M470,260 C525,260 525,340 580,340 L940,340 C980,340 980,260 1010,260 C1045,260 1045,335 1080,335 L1220,335"/>
+    <path id="pe1b" d="M1220,210 L1360,210 C1600,210 1600,300 1600,450 L1600,495"/>
+    <path id="pe2b" d="M1220,335 L1360,335 C1520,335 1540,400 1540,450 L1540,495"/>
+    <path id="qb0" d="M300,628 C300,650 250,665 190,705"/>
+    <path id="l1" d="M500,660 L500,540"/>
+    <path id="l2" d="M810,660 L810,540"/>
+  </defs>
+
+  <!-- encabezado -->
+  <text class="titulo fd" x="80" y="82" style="--d:.2s">De un PDF a una respuesta citada</text>
+  <g class="fd chico" style="--d:.6s">
+    <circle cx="1020" cy="73" r="9" fill="#F0AC5F"/><text x="1038" y="82">API</text>
+    <circle cx="1130" cy="73" r="9" fill="#58C4DD"/><text x="1148" y="82">VM</text>
+    <circle cx="1232" cy="73" r="9" fill="#C9B79C"/><text x="1250" y="82">sin modelo</text>
+    <circle cx="1415" cy="73" r="9" fill="#FC6255"/><text x="1433" y="82">deriva</text>
+    <circle cx="1545" cy="73" r="9" fill="#83C167"/><text x="1563" y="82">respuesta</text>
+  </g>
+
+  <!-- ===== A · carga ===== -->
+  <g class="ap" style="--d:1s">
+    <path d="M80,205 L145,205 L170,230 L170,315 L80,315 Z M145,205 L145,230 L170,230" fill="rgba(236,232,225,.06)" stroke="#ECE8E1" stroke-width="2.5"/>
+    <text class="nombre" x="125" y="272" style="font-size:27px">PDF</text>
+  </g>
+  <path class="linea tr" pathLength="1" d="M170,260 L250,260" style="--d:1.6s"/>
+  <g class="sin ap" style="--d:1.8s"><rect class="caja" x="250" y="215" width="220" height="90" rx="12"/><text class="nombre" x="360" y="271">Clasificar</text></g>
+
+  <path class="linea tr" pathLength="1" d="M470,260 C525,260 525,180 580,180" style="--d:3.2s"/>
+  <path class="linea tr" pathLength="1" d="M470,260 L580,260" style="--d:3.2s"/>
+  <path class="linea tr" pathLength="1" d="M470,260 C525,260 525,340 580,340" style="--d:3.2s"/>
+  <g class="sin ap" style="--d:3.4s"><rect class="caja" x="580" y="150" width="360" height="60" rx="10"/><text class="nombre" x="604" y="190" style="text-anchor:start">Texto</text><text class="etq" x="920" y="188" style="text-anchor:end">≥ 200 caracteres</text></g>
+  <g class="vm ap" style="--d:3.7s"><rect class="caja" x="580" y="230" width="360" height="60" rx="10"/><text class="nombre" x="604" y="270" style="text-anchor:start">Tesseract</text><text class="etq" x="920" y="268" style="text-anchor:end">conf ≥ 75 · VM</text></g>
+  <g class="api ap" style="--d:4s"><rect class="caja" x="580" y="310" width="360" height="60" rx="10"/><text class="nombre" x="604" y="350" style="text-anchor:start">Visión</text><text class="etq" x="920" y="348" style="text-anchor:end">Haiku · API</text></g>
+
+  <path class="linea tr" pathLength="1" d="M940,180 C980,180 980,260 1010,260" style="--d:4.4s"/>
+  <path class="linea tr" pathLength="1" d="M940,260 L1010,260" style="--d:4.4s"/>
+  <path class="linea tr" pathLength="1" d="M940,340 C980,340 980,260 1010,260" style="--d:4.4s"/>
+  <path class="linea tr" pathLength="1" d="M1010,260 C1045,260 1045,210 1080,210" style="--d:4.8s"/>
+  <path class="linea tr" pathLength="1" d="M1010,260 C1045,260 1045,335 1080,335" style="--d:4.8s"/>
+  <g class="api ap" style="--d:5s"><rect class="caja" x="1080" y="165" width="280" height="90" rx="12"/><text class="nombre" x="1220" y="206">Secciones</text><text class="etq" x="1220" y="239">Haiku · API</text></g>
+  <g class="sin ap" style="--d:5.2s"><rect class="caja" x="1080" y="290" width="280" height="90" rx="12"/><text class="nombre" x="1220" y="331">Regex</text><text class="etq" x="1220" y="364">prorrateo</text></g>
+
+  <path class="linea tr" pathLength="1" d="M1360,210 C1600,210 1600,300 1600,450" style="--d:8.6s"/>
+  <path class="linea tr" pathLength="1" d="M1360,335 C1520,335 1540,400 1540,450" style="--d:8.6s"/>
+
+  <!-- ===== Postgres, el puente ===== -->
+  <g class="sin ap" style="--d:8.3s">
+    <rect class="caja pulso" x="80" y="450" width="1760" height="90" rx="16" style="--d:10.9s"/>
+    <text class="nombre" x="130" y="507" style="text-anchor:start;font-size:40px">Postgres</text>
+  </g>
+  <g class="fd etq" style="--d:9.1s;fill:#C9B79C">
+    <text class="etq" x="560" y="503" style="fill:#C9B79C;font-size:28px">documentos</text>
+    <text class="etq" x="860" y="503" style="fill:#C9B79C;font-size:28px">secciones</text>
+    <text class="etq" x="1150" y="503" style="fill:#C9B79C;font-size:28px">páginas</text>
+    <text class="etq" x="1440" y="503" style="fill:#C9B79C;font-size:28px">liquidaciones</text>
+  </g>
+  <path class="punteada fd" d="M500,540 L500,660" style="--d:16s"/>
+  <path class="punteada fd" d="M810,540 L810,660" style="--d:21.8s"/>
+
+  <!-- ===== B · consulta ===== -->
+  <g class="fd" style="--d:12.4s">
+    <text x="80" y="596" style="font-size:30px;font-style:italic">«¿Puedo tener dos autos</text>
+    <text x="80" y="632" style="font-size:30px;font-style:italic">en mi cochera?»</text>
+  </g>
+  <g class="api ap" style="--d:13.2s"><rect class="caja" x="80" y="660" width="220" height="90" rx="12"/><text class="nombre" x="190" y="701">Router</text><text class="etq" x="190" y="734">Haiku · API</text></g>
+  <path class="punteada fd" d="M190,750 L190,782" style="--d:14.4s"/>
+  <text class="chico fd" x="190" y="812" style="--d:14.6s;text-anchor:middle;fill:#C9B79C">expensas → SQL</text>
+
+  <path class="linea tr" pathLength="1" d="M300,705 L390,705" style="--d:14.8s"/>
+  <g class="sin ap" style="--d:15s"><rect class="caja" x="390" y="660" width="220" height="90" rx="12"/><text class="nombre" x="500" y="701">Buscar</text><text class="etq" x="500" y="734">tsvector</text></g>
+  <g class="and" style="--d:17.4s"><text class="chico" x="500" y="806" style="text-anchor:middle">pued∧ten∧dos∧aut∧cocher <tspan fill="#FC6255">→ 0</tspan></text></g>
+  <g class="or" style="--d:19.7s"><text class="chico" x="500" y="850" style="text-anchor:middle">ten∨aut∨cocher <tspan fill="#C9B79C">→ 3</tspan></text></g>
+
+  <path class="linea tr" pathLength="1" d="M610,705 L700,705" style="--d:20.6s"/>
+  <g class="sin ap" style="--d:20.8s"><rect class="caja" x="700" y="660" width="220" height="90" rx="12"/><text class="nombre" x="810" y="701">Páginas</text><text class="etq" x="810" y="734">3 secciones</text></g>
+  <text class="chico fd" x="810" y="806" style="--d:23s;text-anchor:middle;fill:#C9B79C">art. 4 · p. 1</text>
+
+  <path class="linea tr" pathLength="1" d="M920,705 L1010,705" style="--d:23.4s"/>
+  <g class="vm ap" style="--d:23.6s"><rect class="caja" x="1010" y="660" width="220" height="90" rx="12"/><text class="nombre" x="1120" y="701">Frases</text><text class="etq" x="1120" y="734">cross-encoder · VM</text></g>
+  <g class="fd" style="--d:24.8s">
+    <line x1="1170" y1="772" x2="1170" y2="880" stroke="#FC6255" stroke-width="2" stroke-dasharray="5 6"/>
+    <text class="chico" x="1170" y="910" style="text-anchor:middle;fill:#FC6255">−2,2</text>
+  </g>
+  <rect class="barra perdedora" x="1030" y="780" width="72" height="13" rx="3" fill="#58C4DD" style="--d:25s;--d2:27.2s"/>
+  <rect class="barra perdedora" x="1030" y="806" width="118" height="13" rx="3" fill="#58C4DD" style="--d:25.5s;--d2:27.2s"/>
+  <rect class="barra ganadora" x="1030" y="832" width="178" height="13" rx="3" fill="#58C4DD" style="--d:26s;--d2:26.9s"/>
+  <rect class="barra perdedora" x="1030" y="858" width="50" height="13" rx="3" fill="#58C4DD" style="--d:26.5s;--d2:27.2s"/>
+
+  <!-- derivaciones -->
+  <path class="rojo destello" d="M1215,750 L1250,790 L1250,950" style="--d:27.6s"/>
+  <g class="ap" style="--d:27.6s">
+    <rect x="1150" y="950" width="300" height="70" rx="12" fill="rgba(252,98,85,.08)" stroke="#FC6255" stroke-width="2.5"/>
+    <text class="nombre" x="1300" y="995" style="fill:#FC6255;font-size:29px">Administración</text>
+  </g>
+  <rect class="destello-caja" x="1150" y="950" width="300" height="70" rx="12" fill="rgba(252,98,85,.35)" style="--d:27.7s"/>
+  <rect class="destello-caja" x="1150" y="950" width="300" height="70" rx="12" fill="rgba(252,98,85,.35)" style="--d:30.1s"/>
+
+  <path class="linea tr" pathLength="1" d="M1230,705 L1320,705" style="--d:28.6s"/>
+  <g class="sin ap" style="--d:28.8s"><rect class="caja" x="1320" y="660" width="220" height="90" rx="12"/><text class="nombre" x="1430" y="701">Verificar</text><text class="etq" x="1430" y="734">cita ⊂ texto</text></g>
+  <path class="rojo destello" d="M1430,750 L1430,950" style="--d:30s"/>
+
+  <path class="linea tr" pathLength="1" d="M1540,705 L1630,705" style="--d:31s"/>
+  <g class="vm ap" style="--d:31.2s"><rect class="caja" x="1630" y="660" width="210" height="90" rx="12"/><text class="nombre" x="1735" y="701">Qwen</text><text class="etq" x="1735" y="734">1.7B · VM</text></g>
+
+  <path class="linea tr" pathLength="1" d="M1735,750 L1735,820" style="--d:32.6s;stroke:#83C167"/>
+  <g class="ap" style="--d:32.8s">
+    <rect class="resplandor" x="1480" y="820" width="380" height="200" rx="14" fill="rgba(131,193,103,.08)" stroke="#83C167" stroke-width="2.5" style="--d:35.2s"/>
+  </g>
+  <g class="fd" style="--d:33.8s">
+    <text x="1504" y="874" style="font-size:28px">Sí, hasta dos vehículos</text>
+    <text x="1504" y="910" style="font-size:28px">por espacio, pagando el</text>
+    <text x="1504" y="946" style="font-size:28px">doble de expensa de cochera.</text>
+  </g>
+  <text class="etq fd" x="1504" y="994" style="--d:34.6s;text-anchor:start;fill:#83C167">+ cita · art. 4 · p. 1</text>
+
+  <!-- paquetes (SMIL) -->
+  <g class="paquete" filter="url(#halo)">
+    <circle r="9" fill="#ECE8E1" opacity="0"><set attributeName="opacity" to="1" begin="2.3s" dur=".8s"/><animateMotion begin="2.3s" dur=".8s" fill="freeze"><mpath href="#q0"/></animateMotion></circle>
+    <circle r="8" fill="#C9B79C" opacity="0"><set attributeName="opacity" to="1" begin="5.6s" dur="2.4s"/><animateMotion begin="5.6s" dur="2.4s" fill="freeze"><mpath href="#pk1"/></animateMotion></circle>
+    <circle r="8" fill="#58C4DD" opacity="0"><set attributeName="opacity" to="1" begin="5.9s" dur="2.4s"/><animateMotion begin="5.9s" dur="2.4s" fill="freeze"><mpath href="#pk2"/></animateMotion></circle>
+    <circle r="8" fill="#F0AC5F" opacity="0"><set attributeName="opacity" to="1" begin="6.2s" dur="2.4s"/><animateMotion begin="6.2s" dur="2.4s" fill="freeze"><mpath href="#pk3"/></animateMotion></circle>
+    <circle r="9" fill="#F0AC5F" opacity="0"><set attributeName="opacity" to="1" begin="9.4s" dur="1.5s"/><animateMotion begin="9.4s" dur="1.5s" fill="freeze"><mpath href="#pe1b"/></animateMotion></circle>
+    <circle r="9" fill="#C9B79C" opacity="0"><set attributeName="opacity" to="1" begin="9.6s" dur="1.3s"/><animateMotion begin="9.6s" dur="1.3s" fill="freeze"><mpath href="#pe2b"/></animateMotion></circle>
+
+    <circle r="9" fill="#ECE8E1" opacity="0"><set attributeName="opacity" to="1" begin="13.6s" dur=".7s"/><animateMotion begin="13.6s" dur=".7s" fill="freeze"><mpath href="#qb0"/></animateMotion></circle>
+    <circle r="9" fill="#ECE8E1" opacity="0"><set attributeName="opacity" to="1" begin="15.4s" dur=".7s"/><animateMotion begin="15.4s" dur=".7s" fill="freeze" path="M190,705 L500,705"/></circle>
+    <circle r="9" fill="#ECE8E1" opacity="0"><set attributeName="opacity" to="1" begin="16.2s" dur="1.2s"/><animateMotion begin="16.2s" dur="1.2s" fill="freeze" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#l1"/></animateMotion></circle>
+    <circle r="9" fill="#ECE8E1" opacity="0"><set attributeName="opacity" to="1" begin="21.2s" dur=".7s"/><animateMotion begin="21.2s" dur=".7s" fill="freeze" path="M500,705 L810,705"/></circle>
+    <circle r="9" fill="#ECE8E1" opacity="0"><set attributeName="opacity" to="1" begin="22s" dur="1.2s"/><animateMotion begin="22s" dur="1.2s" fill="freeze" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#l2"/></animateMotion></circle>
+    <circle r="9" fill="#ECE8E1" opacity="0"><set attributeName="opacity" to="1" begin="24s" dur=".7s"/><animateMotion begin="24s" dur=".7s" fill="freeze" path="M810,705 L1120,705"/></circle>
+    <circle r="9" fill="#58C4DD" opacity="0"><set attributeName="opacity" to="1" begin="29.2s" dur=".7s"/><animateMotion begin="29.2s" dur=".7s" fill="freeze" path="M1120,705 L1430,705"/></circle>
+    <circle r="9" fill="#C9B79C" opacity="0"><set attributeName="opacity" to="1" begin="31.6s" dur=".7s"/><animateMotion begin="31.6s" dur=".7s" fill="freeze" path="M1430,705 L1735,705"/></circle>
+    <circle r="9" fill="#83C167" opacity="0"><set attributeName="opacity" to="1" begin="33s" dur=".8s"/><animateMotion begin="33s" dur=".8s" fill="freeze" path="M1735,705 L1735,830"/></circle>
+  </g>
+</svg>
+<button id="otra" type="button">volver a reproducir</button>
+<script>
+  // Reemplazar el SVG por una copia reinicia las animaciones CSS y la línea de tiempo SMIL.
+  document.getElementById("otra").addEventListener("click", () => {
+    const s = document.querySelector("svg");
+    s.replaceWith(s.cloneNode(true));
+  });
+</script>
+</body>
+</html>
