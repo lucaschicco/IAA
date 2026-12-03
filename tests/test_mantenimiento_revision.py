@@ -34,6 +34,7 @@ def base():
     with postgres.engine().begin() as con:
         con.execute(text("DROP SCHEMA public CASCADE"))
         con.execute(text("CREATE SCHEMA public"))
+    postgres.crear_tablas.cache_clear()  # el esquema que verificó ya no existe
     postgres.crear_tablas()
     with postgres.engine().begin() as con:
         con.execute(text("INSERT INTO consorcios (id, nombre, creado_en) VALUES "
