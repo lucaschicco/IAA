@@ -136,10 +136,11 @@ def test_responder_con_la_casilla_le_devuelve_la_conversacion_al_asistente(base,
     tarea, _ = _tarea_confirmada()
     _sql("UPDATE tareas SET estado = 'escalada', motivo_escalado = 'requiere_seguimiento' WHERE id = :t", t=tarea)
     admin = cliente_como(ADMIN, PALMERAS)
-    pagina = admin.get(f"/mantenimiento/tareas/{tarea}").text
+    pagina = admin.get(f"/mantenimiento/tareas/{tarea}/panel").text  # la casilla está en el panel lateral
     assert 'name="devolver" value="si" checked' in pagina
     datos = {"csrf": admin.csrf, "mensaje": "Seguimos por acá", **({"devolver": "si"} if devolver else {})}
-    assert admin.post(f"/mantenimiento/tareas/{tarea}/responder", data=datos, follow_redirects=False).status_code == 303
+    r = admin.post(f"/mantenimiento/tareas/{tarea}/responder", data=datos, follow_redirects=False)
+    assert (r.status_code, r.headers["location"]) == (303, f"/mantenimiento/tareas?tarea={tarea}")  # con el panel abierto
     assert _estado(tarea)[0] == estado
 
 

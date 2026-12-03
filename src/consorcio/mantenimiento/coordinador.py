@@ -51,6 +51,7 @@ DIAS_CALENDARIO = 28  # los que ve el modelo para ubicar un día de la semana
 PEDIDO = ("Hola, te escribimos de {edificio} por {trabajo} ({equipo}). Se puede hacer hasta el {limite}. ¿Qué día y a qué hora "
           "podés venir?")
 ESCALADA = "Gracias, la administración te responde por acá."
+ESCALADA_POR_TELEFONO = "Gracias. La administración te responde por el link que te compartió."
 PEDIR_DIA_Y_HORA = "¿Qué día y a qué hora podés venir?"
 HORARIOS = "Estos horarios están libres: {horarios}."
 LINEA_CONFIRMADA = "Visita confirmada: {fecha}."
@@ -287,7 +288,7 @@ def _demo(mensaje: str, contexto: ContextoCoordinador, h: Herramientas) -> str:
     elif i.intencion == "pregunta":
         h.ejecutar("pasar_a_administracion", {"resumen": mensaje[:300]})
         return "Le pasamos tu consulta a la administración, que te responde por acá."
-    return ESCALADA if h.motivo else _pedir_dia_y_hora(contexto)
+    return _escalada(contexto) if h.motivo else _pedir_dia_y_hora(contexto)
 
 
 def _afirma_confirmado(texto: str) -> bool:
@@ -300,6 +301,11 @@ def _cortada(respuesta) -> bool:
     """El modelo llegó al tope de tokens: el texto quedó a medio escribir. LangChain lo normaliza igual en todos los
     proveedores."""
     return (getattr(respuesta, "response_metadata", None) or {}).get("normalized_finish_reason") == "length"
+
+
+def _escalada(contexto: ContextoCoordinador) -> str:
+    """La respuesta fija cuando queda para la administración. Por teléfono no hay un "acá": le responde por el link."""
+    return ESCALADA_POR_TELEFONO if contexto.canal == "telefono" else ESCALADA
 
 
 def _pedir_dia_y_hora(contexto: ContextoCoordinador) -> str:
@@ -328,11 +334,11 @@ def atender(mensaje: str, contexto: ContextoCoordinador, almacen: Almacen) -> Re
         vigente = contexto.visita_confirmada is not None and not h.cancelada  # "sigue confirmada" es verdad
         if error:  # queda para la administración, sin escalar: puede que no haya nada que escalar
             h.resumen = h.resumen or "El asistente no pudo procesar el mensaje"
-            respuesta = ESCALADA
+            respuesta = _escalada(contexto)
         elif not h.guardado and not h.motivo and not vigente and _afirma_confirmado(respuesta):
             respuesta = _pedir_dia_y_hora(contexto)  # habló de confirmar sin haber guardado nada ni tener visita
         if not respuesta:
-            respuesta = ESCALADA if h.motivo or h.resumen else _pedir_dia_y_hora(contexto)
+            respuesta = _escalada(contexto) if h.motivo or h.resumen else _pedir_dia_y_hora(contexto)
         if h.guardado:
             inicio, propuesta = h.guardado
             respuesta += "\n\n" + (LINEA_PROPUESTA if propuesta else LINEA_CONFIRMADA).format(fecha=_fecha(contexto, inicio))

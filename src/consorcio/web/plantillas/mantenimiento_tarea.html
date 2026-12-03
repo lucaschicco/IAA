@@ -4,14 +4,26 @@
 {% block titulo %}Tarea de mantenimiento{% endblock %}
 {% block tema %}claro{% endblock %}
 {% block sub_mantenimiento %}{% include "_mantenimiento_sub.html" %}{% endblock %}
-{% block cabeza %}<script src="/estaticos/conversacion.js" defer></script>{% endblock %}
 {% block contenido %}
 <a href="/mantenimiento/tareas" class="volver">{{ i.icono("flecha") }}Tareas</a>
+{# La ficha y las acciones que no son del chat: la conversación, responder, llamar, aprobar la fecha propuesta y la
+   pregunta pendiente están en el panel lateral de la lista (`_tarea_panel.html`, `?tarea=<id>`) #}
 <header class="encabezado">
   <div>
     <h1>{{ tarea.equipo }}</h1>
-    <p class="nota">{{ tarea.tipo }}</p>
+    <p class="nota">{{ tarea.tipo }}{% if tarea.abierta %} · <a href="/mantenimiento/tareas?tarea={{ tarea.id }}">Chat con el proveedor</a>{% endif %}</p>
   </div>
+  {% if tarea.abierta %}
+  {# Pide confirmación sin JavaScript: al abrirlo aparecen la nota y el botón que cancela #}
+  <details class="cancelar-tarea">
+    <summary class="boton">{{ i.icono("cruz") }}Cancelar la tarea</summary>
+    <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/cancelar" class="pila">
+      {% include "_csrf.html" %}
+      <p class="nota">Pasa a cancelada y el próximo vencimiento avanza.</p>
+      <button type="submit" class="peligro">Sí, cancelar</button>
+    </form>
+  </details>
+  {% endif %}
 </header>
 
 {{ partes.estado() }}
@@ -69,8 +81,6 @@
 </section>
 {% endif %}
 
-{{ partes.fecha_propuesta() }}
-
 {% if tarea.avisos %}
 <h2 id="avisos">Avisos a los vecinos</h2>
 {% for a in tarea.avisos %}
@@ -94,30 +104,7 @@
 {% endfor %}
 {% endif %}
 
-<h2>Conversación con el proveedor</h2>
-{{ partes.pregunta() }}
-<section class="conv-admin" aria-label="Conversación">
-  {{ partes.conversacion() }}
-</section>
-
-{{ partes.llamar() }}
-
 {% if tarea.abierta %}
-<section class="tarjeta">
-  <h2>Responder en el chat</h2>
-  <div class="conv-aviso" aria-live="polite"></div>
-  {# Escalada: sin JavaScript, porque devolverla cambia el estado y la página se tiene que recargar #}
-  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/responder" class="pila acceso"
-        {% if tarea.estado != "escalada" %}data-conversacion="conversacion" data-clase="administracion" data-espera="enviando…"{% endif %}>
-    {% include "_csrf.html" %}
-    <label>Mensaje para el proveedor <textarea name="mensaje" rows="3" maxlength="{{ maximo }}" required>{{ valores.mensaje or "" }}</textarea></label>
-    {% if tarea.estado == "escalada" %}
-    <label><span><input type="checkbox" name="devolver" value="si" checked> Devolverle la conversación al asistente</span></label>
-    {% endif %}
-    <button type="submit">{{ i.icono("enviar") }}Enviar</button>
-  </form>
-</section>
-
 <section class="tarjeta">
   <h2>Cargar una fecha acordada por fuera</h2>
   <p class="nota">Se valida contra el horario de visitas y queda confirmada. Puede ser posterior a la fecha límite. El proveedor recibe un mensaje con la fecha.</p>
@@ -146,16 +133,9 @@
 </section>
 {% endif %}
 
-<section class="tarjeta">
-  <h2>Cancelar la tarea</h2>
-  <p class="nota">Pasa a cancelada y el próximo vencimiento avanza.</p>
-  <form method="post" action="/mantenimiento/tareas/{{ tarea.id }}/cancelar">{% include "_csrf.html" %}<button type="submit" class="peligro">{{ i.icono("cruz") }}Cancelar la tarea</button></form>
-</section>
 {% endif %}
 
 <h2>Historial</h2>
-<details>
-<summary>Ver historial</summary>
 <section class="tabla-marco">
   {% if tarea.historial %}
   <table>
@@ -172,6 +152,7 @@
           {% if e.texto %}<p>{{ e.texto }}</p>{% endif %}
           {% if e.propuesto %}<p>Propuesto: {{ e.propuesto }}</p>{% endif %}
           {% if e.final %}<p>Final: {{ e.final }}</p>{% endif %}
+          {% if e.nota %}<p class="nota">{{ e.nota }}</p>{% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -181,6 +162,4 @@
   <p class="nota">Esta tarea todavía no tiene historial.</p>
   {% endif %}
 </section>
-</details>
-{{ partes.consulta() }}
 {% endblock %}

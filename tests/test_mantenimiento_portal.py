@@ -178,7 +178,7 @@ def test_una_pregunta_derivada_espera_hasta_que_la_administracion_responde(monke
     _agente(monkeypatch, "derivar_a_administracion")
     _escribir(token, tarea, "cuanto me pagan?")
     assert [t["espera"] for t in integracion.para_atender(identidad)] == [integracion.PREGUNTA]
-    assert "contestala acá" in admin.get(f"/mantenimiento/tareas/{tarea}").text
+    assert "contestala acá" in admin.get(f"/mantenimiento/tareas/{tarea}/panel").text
     r = admin.post(f"/mantenimiento/tareas/{tarea}/responder", data={"mensaje": "Te pagamos lo de siempre", "csrf": admin.csrf})
     assert r.status_code == 200 and integracion.para_atender(identidad) == []
     assert "Te pagamos lo de siempre" in TestClient(crear_app()).get(f"/proveedor/{token}/tareas/{tarea}").text

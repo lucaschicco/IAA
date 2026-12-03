@@ -4,9 +4,10 @@ mensaje del portal (`conversacion.procesar_mensaje`, con el canal teléfono): el
 validaciones, los mismos estados, escalados, avisos, interruptor y tope de gasto. La respuesta del agente se dice por voz
 y se escucha otra vez, hasta que:
 - se guardó una fecha: se dice la respuesta, con la fecha hablada, y corta;
-- escaló o quedó una pregunta para la administración: "la administración te responde por el link que te compartió";
+- escaló o quedó una pregunta para la administración: se dice la respuesta del agente (la que queda en el chat; si vino
+  vacía, la fija `coordinador.ESCALADA_POR_TELEFONO`) y corta;
 - calló dos veces seguidas, se llegó a `MAX_TURNOS` o el agente falló o no respondió a tiempo: se le pide que siga por el
-  link.
+  link (`AL_PORTAL`).
 Lo que dijo el proveedor (marcado "por teléfono") y lo que le contestó el agente quedan en la conversación de la tarea. Si
 no se acordó una fecha, además se intenta un SMS con el link al chat de esa tarea (`portal.link_de_tarea`; el permanente
 no cambia), que puede no salir (`_sms`). Al publicarse un pedido, también se intenta por SMS (`mandar_pedido`).
@@ -85,7 +86,6 @@ EQUIPO_HABLADO = {"Ascensor": "del ascensor", "Tanque de agua": "del tanque de a
 PREGUNTA = ("Hola, te llamamos de la administración del {edificio} por {trabajo}. Tenemos lugar {fecha}. ¿Te sirve, o qué "
             "día y hora te queda bien?")
 NO_TE_ESCUCHE = "No te escuché. ¿Qué día y hora te queda bien?"
-A_LA_ADMINISTRACION = "Gracias. La administración te responde por el link que te compartió."
 UN_SEGUNDO = "Dame un segundo."  # mientras el agente piensa, antes del primer Redirect del turno
 AL_PORTAL = "Entrá al link que te compartió la administración: ahí podés elegir otro horario o escribirnos. ¡Gracias!"
 SMS = "Hola, te escribimos de la administración del {edificio} por {trabajo}. Coordiná el día y la hora por acá: {link}"
@@ -96,9 +96,11 @@ OFRECIDO = "Llamada: se ofreció el {fecha}"
 PEDIDO_ENVIADO = "Pedido enviado por SMS"
 SMS_ENVIADO = "Se le mandó un SMS con el link al chat de este pedido"
 POR_EL_PORTAL = "se le pidió que coordine por el portal"
-# Lo que queda en la conversación cuando no se acuerda una fecha: los tres primeros, por cómo terminó la conversación por
-# voz; el resto, por el statusCallback (no hubo con quién hablar, o cortó)
-SIN_CONFIRMAR = {"derivada": f"La llamada quedó para la administración: {POR_EL_PORTAL}",
+# Lo que queda en la conversación cuando no se acuerda una fecha: los cuatro primeros, por cómo terminó la conversación por
+# voz ("administracion": se dijo la respuesta del agente; "derivada": falló y se le dijo `AL_PORTAL`); el resto, por el
+# statusCallback (no hubo con quién hablar, o cortó)
+SIN_CONFIRMAR = {"administracion": "La llamada quedó para la administración",
+                 "derivada": f"La llamada quedó para la administración: {POR_EL_PORTAL}",
                  "sin_acuerdo": f"Sin acuerdo después de {MAX_TURNOS} respuestas por teléfono: {POR_EL_PORTAL}",
                  "sin_respuesta": f"No respondió: {POR_EL_PORTAL}", "no-answer": "No atendió", "busy": "Estuvo ocupado",
                  "completed": "Cortó sin acordar una fecha", "failed": "La llamada no se pudo hacer",
@@ -323,7 +325,8 @@ def _sin_confirmar(s: Session, llamada: LlamadaProveedor, motivo: str, ahora: da
     llamada.estado = "fallida" if motivo in ("failed", "canceled") else "sin_respuesta"
     link = _link(s, tarea)
     _evento(s, tarea, "llamada", "sistema", SIN_CONFIRMAR[motivo], ahora,
-            final={"llamada_id": llamada.id, "resultado": motivo if motivo in ("derivada", "sin_acuerdo") else llamada.estado})
+            final={"llamada_id": llamada.id,
+                   "resultado": motivo if motivo in ("administracion", "derivada", "sin_acuerdo") else llamada.estado})
     return tarea.id, proveedor.telefono, SMS.format(edificio=edificio, trabajo=_trabajo(plan), link=link)
 
 
@@ -416,9 +419,12 @@ def _turno(token: str, habla: str, turno: int, silencios: int, ahora: datetime) 
     if r and r.guardado:
         _cerrar(token, "aceptada", ahora)
         return _twiml_decir(r.respuesta)  # termina con la línea fija de la fecha, hablada
-    if r is None or r.error or r.motivo or r.resumen:
+    if r is None or r.error:  # falló: queda como pregunta para la administración y se le pide que siga por el link
         _cerrar(token, "derivada", ahora)
-        return _twiml_decir(A_LA_ADMINISTRACION if r and not r.error else AL_PORTAL)
+        return _twiml_decir(AL_PORTAL)
+    if r.motivo or r.resumen:  # escaló o le pasó algo a la administración: se dice lo que contestó el agente
+        _cerrar(token, "administracion", ahora)
+        return _twiml_decir(r.respuesta)
     if turno >= MAX_TURNOS:
         _cerrar(token, "sin_acuerdo", ahora)
         return _twiml_decir(AL_PORTAL)

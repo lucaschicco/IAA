@@ -312,7 +312,7 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 | Proveedores | Administración | Alta, edición e historial de cumplimiento de cada proveedor: realizadas, cancelaciones, veces que no se presentó y último servicio |
 | Mantenimiento del consejo (`/mantenimiento/consejo`) | Consejo (propietarios, inquilinos y la administración reciben 403) | Solo para mirar: los mantenimientos programados activos, las próximas visitas, lo realizado (fecha, mantenimiento, proveedor, observación y comprobante) y el cumplimiento de los proveedores. Sin formularios ni datos de los vecinos. Ítem "Mantenimiento" en el menú |
 | Planes | Administración | Alta, edición y desactivación de planes, con sus plazos y destinatarios |
-| Tareas | Administración | Las tareas abiertas y las cerradas (las 50 de vencimiento más reciente), y el interruptor de aprobación. En el detalle, el historial, la conversación con el proveedor, los avisos (estado, a cuántos llegó y cuántos lo leyeron; editar o aprobar el texto antes de publicar y retirar uno publicado) y las acciones: responder en el chat, aprobar o no aceptar la fecha propuesta, cargar una fecha a mano, retomar una escalada y cancelar |
+| Tareas | Administración | Las tareas abiertas y las cerradas (las 50 de vencimiento más reciente), y el interruptor de aprobación. El chat con el proveedor va en el panel lateral de la lista ("Chat con el proveedor", o `?tarea=<id>`, que lo abre al cargar: así entran la Bandeja y el Panel): la conversación, responder, llamar, aprobar o no aceptar la fecha propuesta y la pregunta pendiente. En el detalle, la ficha, "Cancelar la tarea" arriba, el cierre de la visita y el comprobante, los avisos (estado, a cuántos llegó y cuántos lo leyeron; editar o aprobar el texto antes de publicar y retirar uno publicado), cargar una fecha a mano, retomar una escalada, cerrarla como realizada y el historial completo, con cada mensaje: es donde se lee la conversación de una tarea cerrada |
 | Panel de mantenimiento | Administración | Vencimientos próximos, tareas atrasadas y lo que espera aprobación. Escalados. Alertas de proveedor sin respuesta. Tareas cerradas sin comprobante. Unidades afectadas sin usuario: de cada visita de los próximos 7 días con aviso a los vecinos, las unidades afectadas (o todas, si el programado no eligió) sin propietario ni inquilino con cuenta, para que la administración les avise por su cuenta. Historial |
 | Agenda (`/mantenimiento/agenda`) | Administración | El horario de visitas, que se guarda completo, y las próximas visitas confirmadas |
 | Calendario (`/mantenimiento/calendario`) | Administración | La semana en una grilla de 30 minutos: disponible, visita confirmada, feriado, fuera de horario o pasado. Solo lectura |
@@ -363,14 +363,14 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
   enviar apuntan a `#ultimo`, el último mensaje. Con JavaScript (`estaticos/conversacion.js`), el mensaje se manda sin
   recargar: el botón se desactiva, aparece "escribiendo…" y se agregan el mensaje y la respuesta. El servidor contesta
   con un fragmento HTML, con el mismo CSRF y los mismos límites. Sin JavaScript, el formulario funciona como antes. Vale
-  también para la respuesta de la administración en el detalle de la tarea. Un mensaje idéntico del mismo proveedor en la misma tarea dentro de 60
+  también para la respuesta de la administración en el panel lateral de la tarea. Un mensaje idéntico del mismo proveedor en la misma tarea dentro de 60
   segundos se ignora.
 - Todo POST lleva CSRF, la CSP sigue siendo `default-src 'self'`, los tonos van en `web.css` y los íconos en
   `_iconos.html`.
 
 ### Llamada al proveedor (Twilio, para la demo)
 
-En el detalle de una tarea `esperando_proveedor`, si el proveedor tiene teléfono y Twilio está configurado, el botón "Llamar
+En el panel lateral de una tarea `esperando_proveedor`, si el proveedor tiene teléfono y Twilio está configurado, el botón "Llamar
 al proveedor" lo llama por teléfono (`mantenimiento/llamadas.py`). En producción la llamada sería automática, a una hora configurable por
 consorcio, para las tareas que siguen esperando al proveedor; en la demo se dispara con el botón de la tarea para poder
 mostrarla.
@@ -396,8 +396,10 @@ mostrarla.
     "por teléfono".
 - **Cómo termina:**
   - Se guardó una fecha: dice la respuesta del agente, que termina con la fecha confirmada o propuesta, y corta. No va SMS.
-  - Escaló o quedó una pregunta para la administración: "Gracias. La administración te responde por el link que te
-    compartió."
+  - Escaló o quedó una pregunta para la administración: dice la respuesta del agente, la misma que queda en el chat (el
+    skill le pide que diga que la administración le responde por el link que le compartió), y corta. Si vino vacía, dice
+    "Gracias. La administración te responde por el link que te compartió." La conversación registra "La llamada quedó
+    para la administración".
   - Calló dos veces seguidas (la primera vez dice "No te escuché. ¿Qué día y hora te queda bien?"), o llegó a
     `MAX_TURNOS` (6) cosas dichas sin acuerdo: "Entrá al link que te compartió la administración: ahí podés elegir otro
     horario o escribirnos. ¡Gracias!".
@@ -429,14 +431,16 @@ mostrarla.
   siempre.
 - **Tabla:** `llamadas_proveedor` (migración 0022), con el horario ofrecido, el SID, el estado y el hash del token propio de
   la llamada. Mientras una está en curso (5 minutos) no se puede llamar de nuevo.
-- **En el detalle:** con JavaScript, el botón se desactiva y dice "Llamando…" mientras se crea la llamada. Después, al
+- **En el panel lateral:** con JavaScript, el botón se desactiva y dice "Llamando…" mientras se crea la llamada. Después, al
   final de la conversación, "Llamando al proveedor…" con el estado: llamando, en curso (Twilio pidió la TwiML:
   `atendida_en`, migración 0024) o terminada. Mientras la llamada está en curso, el botón no está.
-- **Detalle que se actualiza solo** (htmx, como las cargas de Documentos): consulta `/mantenimiento/tareas/<id>/vivo`
+- **Panel que se actualiza solo** (htmx, como las cargas de Documentos): consulta `/mantenimiento/tareas/<id>/vivo`
   cada 3 segundos con una llamada en curso y cada 10 con la tarea abierta; cerrada o cancelada, deja de consultar. Manda la
   versión de lo que muestra y recibe 204 si nada cambió. Si cambió, reemplaza el estado, la fecha propuesta, la pregunta
   pendiente, la conversación y el botón de llamar (`_tarea_partes.html`), nunca el cuadro para responder ni otros
-  formularios. La conversación queda donde se estaba leyendo, y no se reemplaza mientras se manda un mensaje.
+  formularios. La conversación queda donde se estaba leyendo, y no se reemplaza mientras se manda un mensaje. Las
+  acciones del panel (responder en una escalada, llamar, aprobar o no aceptar la fecha) vuelven a la lista con el panel
+  abierto; si no se pueden hacer, el motivo aparece arriba del panel. El detalle no se actualiza solo.
 - **Seguridad:**
   - Las rutas `/twilio/llamadas/<token>/…` (`web/twilio.py`) son públicas, sin login ni CSRF, y solo aceptan POST.
   - Validan la firma `X-Twilio-Signature` con el Auth Token y `URL_PUBLICA` más la ruta exacta (con su query). Si la

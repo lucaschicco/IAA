@@ -98,11 +98,12 @@ def test_la_bandeja_muestra_la_seccion_mantenimiento_solo_si_hay_algo():
     html = _contenido(admin.get("/bandeja").text)
     assert "<h2>Mantenimiento</h2>" in html and "No hay nada pendiente." not in html
     # Las escaladas primero y después por vencimiento
-    assert re.findall(r'href="/mantenimiento/tareas/(\d+)"', html) == [str(t) for t in (escalada, cercana, tardia)]
+    # cada una lleva a la lista con su panel abierto: el chat con el proveedor
+    assert re.findall(r'href="/mantenimiento/tareas\?tarea=(\d+)"', html) == [str(t) for t in (escalada, cercana, tardia)]
     for esperado in ("Escalada: Sin fecha confirmada a tiempo", "Aprobar la fecha propuesta", "Responder una pregunta del proveedor",
                      "Ascensores Inventados (demo)", "01/09/2027", f"{_hace(1).astimezone(ZONA):%d/%m/%Y}"):
         assert esperado in html
-    assert f"/mantenimiento/tareas/{confirmada}" not in html
+    assert f"tarea={confirmada}" not in html
     resueltas = admin.get("/bandeja?ver=resueltas").text
     assert "<h2>Mantenimiento</h2>" not in resueltas
     # La pestaña cuenta lo mismo que el menú, en las dos vistas y sumada a los reclamos y derivaciones
@@ -150,7 +151,9 @@ def test_el_panel_muestra_las_tareas_las_visitas_y_las_novedades():
                                         "csrf": admin.csrf}, follow_redirects=False)
     assert r.headers["location"] == f"/mantenimiento/tareas?tarea={en_robles}"
     r = cliente_como(DOS, ROBLES).get(r.headers["location"], follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == f"/mantenimiento/tareas/{en_robles}#ultimo"
+    # la lista, con el panel de esa tarea abierto al cargar
+    assert r.status_code == 200
+    assert f'hx-get="/mantenimiento/tareas/{en_robles}/panel" hx-target="#panel-tarea-cuerpo" hx-trigger="load"' in r.text
     assert cliente_como(DOS, ROBLES).get("/mantenimiento/tareas?tarea=abc").status_code == 404
 
 

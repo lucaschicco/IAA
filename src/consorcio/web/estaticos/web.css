@@ -939,3 +939,9 @@ input[type="tel"], input[type="number"], input[type="date"], input[type="time"],
 .panel-tarea .conv-admin .conv-lista { max-height: 42vh; }
 .panel-tarea .tarjeta { margin: 0; }
 td .boton { white-space: nowrap; }
+
+/* Detalle de la tarea: "Cancelar la tarea" pide confirmación con un <details>; el summary se ve como el botón de peligro */
+.cancelar-tarea > summary.boton, .tema-claro .cancelar-tarea > summary.boton { list-style: none; background: transparent; color: var(--rojo); box-shadow: inset 0 0 0 1.5px var(--rojo); }
+.cancelar-tarea > summary::-webkit-details-marker { display: none; }
+.cancelar-tarea[open] > summary.boton, .tema-claro .cancelar-tarea > summary.boton:hover { background: var(--rojo-fondo); }
+.cancelar-tarea > form { margin-top: 10px; max-width: 280px; }

@@ -253,21 +253,24 @@ def plan_activo(request: Request, plan_id: str, sesion: SesionActual, identidad:
 
 def _pantalla_tareas(request: Request, sesion: Sesion, identidad: Identidad, status_code: int = 200,
                      fecha: str | None = None, error: str = "", resumen: dict | None = None,
-                     reinicio: dict | None = None, error_reinicio: str = "") -> Response:
+                     reinicio: dict | None = None, error_reinicio: str = "", panel: int | None = None,
+                     error_panel: str = "") -> Response:
+    """`panel`: la tarea cuyo panel lateral se abre al cargar; `error_panel`, el motivo de una acción del panel que no
+    se pudo hacer."""
     hoy = datetime.now(ZONA).date().isoformat()
     return pagina(request, "mantenimiento_tareas.html", sesion, identidad, status_code=status_code,
                   **consulta_tareas.tareas(identidad), estados=consulta_tareas.ROTULOS_ESTADO,
                   motivos=consulta_tareas.ROTULOS_MOTIVO, revision_a_mano=demo.habilitada(),
                   fecha=hoy if fecha is None else fecha, error=error, resumen=resumen,
-                  aprobar_fechas=conversacion.aprobar_fechas(identidad), reinicio=reinicio, error_reinicio=error_reinicio)
+                  aprobar_fechas=conversacion.aprobar_fechas(identidad), reinicio=reinicio, error_reinicio=error_reinicio,
+                  panel=panel, error_panel=error_panel)
 
 
 @router.get("/mantenimiento/tareas")
 def tareas(request: Request, sesion: SesionActual, identidad: Administrador, tarea: str = "") -> Response:
-    """`?tarea=` es como el Panel entra a una tarea de otro consorcio (ver `DESTINO_VALIDO`)."""
-    if tarea:
-        return _ir_a(f"/mantenimiento/tareas/{_id_o_404(tarea)}#ultimo")
-    return _pantalla_tareas(request, sesion, identidad)
+    """`?tarea=<id>`: la lista con el panel lateral de esa tarea abierto (la conversación). Así entran la Bandeja, el
+    Panel (también a una tarea de otro consorcio: ver `DESTINO_VALIDO`) y las acciones del panel."""
+    return _pantalla_tareas(request, sesion, identidad, panel=_id_o_404(tarea) if tarea else None)
 
 
 @router.post("/mantenimiento/tareas/aprobacion", dependencies=POST_ADMINISTRADOR)
@@ -315,7 +318,7 @@ def _pantalla_tarea(request: Request, sesion: Sesion, identidad: Identidad, tare
                   eventos=consulta_tareas.ROTULOS_EVENTO, actores=consulta_tareas.ROTULOS_ACTOR, error=error,
                   valores=valores or {}, maximo=conversacion.MAX_MENSAJE, maximo_aviso=avisos.MAX_TEXTO,
                   paso_cierre=paso_cierre, resultados=cierre.RESULTADOS, con_bucket=crudos.configurado(),
-                  maximo_observacion=cierre.MAX_OBSERVACION, **_vivo(datos))
+                  maximo_observacion=cierre.MAX_OBSERVACION)
 
 
 def _version(datos) -> str:
@@ -324,7 +327,7 @@ def _version(datos) -> str:
 
 
 def _vivo(datos: dict) -> dict:
-    """Lo que usan las partes del detalle que se actualizan solas (`_tarea_partes.html`): la llamada, la versión y cada
+    """Lo que usan las partes del panel que se actualizan solas (`_tarea_partes.html`): la llamada, la versión y cada
     cuántos segundos consultar: 3 con una llamada en curso, 10 con la tarea abierta; cerrada, ninguno."""
     llamada = llamadas.de_la_tarea(datos["id"], datos["estado"], datos["telefono_proveedor"], datetime.now(ZONA))
     en_curso = llamada["estado"] in ("llamando", "en curso")
@@ -339,7 +342,7 @@ def tarea(request: Request, tarea_id: str, sesion: SesionActual, identidad: Admi
 
 @router.get("/mantenimiento/tareas/{tarea_id}/vivo")
 def tarea_vivo(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador, v: str = "") -> Response:
-    """Lo que consulta el detalle para actualizarse solo: 204 si no cambió nada desde la versión `v`."""
+    """Lo que consulta el panel lateral para actualizarse solo: 204 si no cambió nada desde la versión `v`."""
     datos = consulta_tareas.tarea(identidad, _id_o_404(tarea_id))
     if datos is None:
         raise HTTPException(status_code=404)
@@ -363,16 +366,21 @@ def tarea_panel(request: Request, tarea_id: str, sesion: SesionActual, identidad
 
 
 def _accion(request: Request, sesion: Sesion, identidad: Identidad, tarea_id: str, hacer, valores: dict | None = None,
-            ancla: str = "ultimo") -> Response:
-    """Una acción de la administración sobre la tarea: si no se puede, la misma pantalla con el motivo."""
+            ancla: str = "", desde_el_panel: bool = False) -> Response:
+    """Una acción de la administración sobre la tarea: si no se puede, la misma pantalla con el motivo. Las del panel
+    lateral vuelven a la lista con el panel abierto; las demás, al detalle."""
     numero = _id(tarea_id)
     try:
         hacer(numero, datetime.now(ZONA))
     except (conversacion.TareaNoDisponible, avisos.AvisoNoDisponible) as e:
         raise HTTPException(status_code=404) from e
     except configuracion.DatosInvalidos as e:
+        if desde_el_panel:
+            return _pantalla_tareas(request, sesion, identidad, 422, panel=numero, error_panel=str(e))
         return _pantalla_tarea(request, sesion, identidad, numero, 422, str(e), valores)
-    return _ir_a(f"/mantenimiento/tareas/{numero}#{ancla}")
+    if desde_el_panel:
+        return _ir_a(f"/mantenimiento/tareas?tarea={numero}")
+    return _ir_a(f"/mantenimiento/tareas/{numero}" + (f"#{ancla}" if ancla else ""))
 
 
 @router.post("/mantenimiento/tareas/{tarea_id}/responder", dependencies=POST_ADMINISTRADOR)
@@ -383,7 +391,7 @@ def tarea_responder(request: Request, tarea_id: str, sesion: SesionActual, ident
     desde = request.headers.get("X-Fragmento", "")
     if not (desde.isdecimal() and len(desde) < 6):
         return _accion(request, sesion, identidad, tarea_id,
-                       lambda t, ahora: conversacion.responder(identidad, t, texto, ahora, devolver), {"mensaje": texto})
+                       lambda t, ahora: conversacion.responder(identidad, t, texto, ahora, devolver), desde_el_panel=True)
     # Con JavaScript (conversacion.js): sin recargar, solo los mensajes nuevos o el motivo
     numero = _id(tarea_id)
     cabecera = {"X-Fragmento": "1"}
@@ -401,17 +409,20 @@ def tarea_responder(request: Request, tarea_id: str, sesion: SesionActual, ident
 @router.post("/mantenimiento/tareas/{tarea_id}/llamar", dependencies=POST_ADMINISTRADOR)
 def tarea_llamar(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
     """Llama al proveedor con Twilio y le ofrece el primer horario libre (`mantenimiento/llamadas.py`)."""
-    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: llamadas.iniciar(identidad, t, ahora))
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: llamadas.iniciar(identidad, t, ahora),
+                   desde_el_panel=True)
 
 
 @router.post("/mantenimiento/tareas/{tarea_id}/aprobar-fecha", dependencies=POST_ADMINISTRADOR)
 def tarea_aprobar_fecha(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
-    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.aprobar_fecha(identidad, t, ahora))
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.aprobar_fecha(identidad, t, ahora),
+                   desde_el_panel=True)
 
 
 @router.post("/mantenimiento/tareas/{tarea_id}/no-aceptar-fecha", dependencies=POST_ADMINISTRADOR)
 def tarea_no_aceptar_fecha(request: Request, tarea_id: str, sesion: SesionActual, identidad: Administrador) -> Response:
-    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.no_aceptar_fecha(identidad, t, ahora))
+    return _accion(request, sesion, identidad, tarea_id, lambda t, ahora: conversacion.no_aceptar_fecha(identidad, t, ahora),
+                   desde_el_panel=True)
 
 
 @router.post("/mantenimiento/tareas/{tarea_id}/fecha", dependencies=POST_ADMINISTRADOR)
@@ -501,7 +512,7 @@ def tarea_cierre_confirmar(request: Request, tarea_id: str, sesion: SesionActual
         raise HTTPException(status_code=404) from e
     except configuracion.DatosInvalidos as e:
         return _pantalla_tarea(request, sesion, identidad, numero, 422, str(e), paso_cierre=paso)
-    return _ir_a(f"/mantenimiento/tareas/{numero}#ultimo")
+    return _ir_a(f"/mantenimiento/tareas/{numero}")
 
 
 @router.post("/mantenimiento/tareas/{tarea_id}/cerrar", dependencies=POST_ADMINISTRADOR)
