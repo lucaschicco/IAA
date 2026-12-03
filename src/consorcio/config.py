@@ -49,6 +49,8 @@ class Config(BaseSettings):
     # Modelo del mantenimiento; vacíos, los del sistema
     mantenimiento_llm_provider: str = ""
     mantenimiento_llm_model: str = ""
+    # Muestra las herramientas de la demo del mantenimiento (correr la revisión, reiniciar) sin abrir el acceso a la web
+    mantenimiento_demo: bool = False
     # Llamada al proveedor (mantenimiento/llamadas.py). Sin las cuatro primeras, no se ofrece llamar
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""

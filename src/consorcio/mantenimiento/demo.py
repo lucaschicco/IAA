@@ -1,6 +1,6 @@
 """Reinicio de la demo del mantenimiento: `consorcio reiniciar-demo-mantenimiento` y el botón de la pantalla de Tareas.
 
-Solo con el selector de usuarios prendido (el modo demo) y solo sobre los consorcios que crea `sembrar-demo`. Borra las
+Solo en modo demo (`habilitada`) y solo sobre los consorcios que crea `sembrar-demo`. Borra las
 tareas, sus eventos, sus avisos, sus llamadas y sus links por tarea, y deja los mantenimientos programados de la siembra
 como recién sembrados: activos, con su proveedor, con sus destinatarios y con el vencimiento contado desde hoy
 (`semilla.PLANES`). No toca proveedores, links permanentes, horario de visitas, usuarios ni el libro de gastos.
@@ -30,14 +30,20 @@ from .tareas import ZONA
 
 
 class DemoNoDisponible(RuntimeError):
-    """El selector de usuarios está apagado o el consorcio no es de la demo."""
+    """No está en modo demo (`habilitada`) o el consorcio no es de la demo."""
+
+
+def habilitada() -> bool:
+    """El selector de usuarios (modo desarrollo) o `MANTENIMIENTO_DEMO`, que muestra estas herramientas sin abrir el acceso
+    a la web."""
+    return config.web_selector_usuarios or config.mantenimiento_demo
 
 
 def reiniciar(consorcios: list[str] | None = None) -> dict:
     """Sin `consorcios`, los dos de la demo. Devuelve cuántas tareas, eventos y avisos borró."""
     consorcios = list(CONSORCIOS) if consorcios is None else consorcios
-    if not config.web_selector_usuarios:
-        raise DemoNoDisponible("El reinicio de la demo solo funciona con WEB_SELECTOR_USUARIOS=true.")
+    if not habilitada():
+        raise DemoNoDisponible("El reinicio de la demo solo funciona con WEB_SELECTOR_USUARIOS=true o MANTENIMIENTO_DEMO=true.")
     if not set(consorcios) <= set(CONSORCIOS):
         raise DemoNoDisponible("Solo se reinician los consorcios de la demo.")
     hoy = datetime.now(ZONA).date()

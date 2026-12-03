@@ -320,7 +320,7 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
 | Avisos (`/avisos`) | Vecinos y consejo (la administración recibe 403) | Sus avisos del consorcio elegido, lo más nuevo primero; los no leídos se marcan leídos al verlos. En el menú, "Avisos" con el número de no leídos. Arriba del chat, un recuadro con las visitas de los próximos 7 días (el último aviso publicado de cada una) y un link a `/avisos` |
 
 - En la web, los planes se llaman "mantenimientos programados".
-- Solo en la demo (`WEB_SELECTOR_USUARIOS=true`), la pantalla de tareas tiene un botón "Correr revisión": corre la
+- Solo en la demo (`WEB_SELECTOR_USUARIOS=true` o `MANTENIMIENTO_DEMO=true`), la pantalla de tareas tiene un botón "Correr revisión": corre la
   tarea diaria del consorcio elegido en la fecha que se indique, a las 08:00 de Buenos Aires.
 - Una tarea espera a la administración si está `fecha_propuesta` o `escalada`, si tiene una pregunta del proveedor sin
   responder, o si está `esperando_proveedor` con un recordatorio posterior al último paso a ese estado. Se ve en:
@@ -349,11 +349,13 @@ Para medir el efecto de editar se guarda lo que propuso el modelo y lo que qued�
   mantiene la visita del …".
 - **Pregunta derivada:** queda pendiente hasta que la administración responde en el chat, y mientras tanto la tarea
   aparece para atender.
-- **Reiniciar demo:** solo con `WEB_SELECTOR_USUARIOS=true`, `consorcio reiniciar-demo-mantenimiento` (los dos consorcios
+- **Reiniciar demo:** solo con `WEB_SELECTOR_USUARIOS=true` o `MANTENIMIENTO_DEMO=true`, `consorcio reiniciar-demo-mantenimiento` (los dos consorcios
   de la demo) y un botón en Tareas (el consorcio elegido, si es de la demo, con una casilla para confirmar) borran las
   tareas, sus eventos, sus avisos, sus llamadas y sus links por tarea, y vuelven los mantenimientos programados de la
   siembra a sus vencimientos contados desde hoy, activos y con su proveedor. No tocan proveedores, links permanentes,
   horario de visitas, usuarios ni gastos.
+- **`MANTENIMIENTO_DEMO=true`** muestra "Correr revisión" y "Reiniciar demo" sin prender el selector de usuarios: sirve
+  para presentar en una web pública. Siguen siendo solo para la administración, y reiniciar solo toca un consorcio de la demo.
 - **Demo sin clave:** con el modelo simulado, el pedido sale con la plantilla, el baseline interpreta y se llama a las
   mismas herramientas que usaría el agente. No pasa con un modelo real.
 - **Chat:** la conversación tiene su propio scroll, con burbujas (el proveedor de un lado; el asistente y la
