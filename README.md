@@ -145,7 +145,7 @@ migraciones/            Alembic, de 0001_base a 0011_administraciones
 tests/                  pytest con el proveedor fake (unos 940 tests)
 scripts/e2e_web.py      prueba de punta a punta por HTTP contra la web levantada
 datos/                  normativa, documentos y expensas reales, facturas, evaluación (ver docs/fuentes.md)
-docs/                   poc, informe, bitácora, evaluaciones/, diseno/ (spec de la web), observabilidad, consigna
+docs/                   poc, informe, bitácora, evaluaciones/, diseno/ (spec de la web), infografias/, observabilidad, consigna
 ```
 
 ## 5. Puesta en marcha
