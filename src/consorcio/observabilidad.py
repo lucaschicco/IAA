@@ -389,9 +389,8 @@ def registrar_revision(traza_id: str | None, veredicto: str, motivo: str | None)
     if not traza_id or not config.mlflow_tracking_uri or not _alcanzable(config.mlflow_tracking_uri):
         return False
     try:
-        from mlflow.entities import AssessmentSource, AssessmentSourceType
-
         import mlflow
+        from mlflow.entities import AssessmentSource, AssessmentSourceType
 
         mlflow.set_tracking_uri(config.mlflow_tracking_uri)
         mlflow.log_feedback(
