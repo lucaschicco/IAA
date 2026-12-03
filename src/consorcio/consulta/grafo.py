@@ -32,7 +32,7 @@ from .buscador import (
     verificar_cita,
     verificar_respuesta,
 )
-from .esquemas import MAX_CITAS, CitasExtraidas, RespuestaRedactada
+from .esquemas import MAX_CITAS, CitasExtraidas, ConsultaReescrita, RespuestaRedactada
 
 MENSAJE_DERIVACION = (
     "No encuentro respaldo suficiente en los documentos del consorcio para responder con seguridad. "
@@ -62,6 +62,8 @@ class EstadoConsulta(TypedDict, total=False):
     _contador: Contador
     _paginas_por_fuente: dict
     _t0: float
+    top1: float  # puntaje de la mejor frase del reranker antes de reescribir (−inf sin secciones)
+    reescrita: str  # la consulta reformulada, si se reescribió
 
 
 def nodo_buscar(estado: EstadoConsulta) -> dict:
@@ -75,19 +77,52 @@ def nodo_buscar(estado: EstadoConsulta) -> dict:
     }
 
 
+def _reescribe() -> bool:
+    return config.consulta_reescribir and config.consulta_extraer == "reranker"
+
+
 def hay_resultados(estado: EstadoConsulta) -> Literal["extraer", "derivar"]:
-    return "extraer" if estado["resultados"] else "derivar"
+    # Con reescritura, una búsqueda vacía también pasa: es el caso más claro de puntaje bajo
+    return "extraer" if estado["resultados"] or _reescribe() else "derivar"
+
+
+def _usuario(pregunta: str, contexto: str) -> str:
+    return f"Pregunta del vecino: {pregunta}\n\nFuentes:\n\n{contexto}"
+
+
+def _extraer_reranker(estado: EstadoConsulta) -> tuple[CitasExtraidas, float]:
+    from ..observabilidad import span_paso
+    from .reranker import extraer_con_puntaje
+
+    with span_paso("extraer", "RERANKER", {"model": config.reranker_dir.name, "provider": "onnx",
+                                           "umbral": config.reranker_umbral}):
+        return extraer_con_puntaje(_usuario(estado["pregunta"], estado["contexto"]))
+
+
+def _reescribir(estado: EstadoConsulta) -> dict:
+    """Reformula la pregunta, busca de nuevo y suma las secciones nuevas a las originales. El reranker puntúa
+    contra la pregunta original con el mismo umbral: la reescritura solo trae candidatos, no afloja la compuerta."""
+    nueva = invocar_estructurado(
+        estado["_contador"], "reescribir", cargar_skill(f"reescribir_{config.consulta_reescribir_modo}", "consulta"),
+        f"Pregunta del vecino: {estado['pregunta']}", ConsultaReescrita,
+    ).consulta
+    vistas = {r["seccion_id"] for r in estado["resultados"]}
+    nuevas = buscar_secciones(nueva, estado.get("k", 3), estado.get("metodo_busqueda", "tsvector"),
+                              estado["consorcio_id"])
+    resultados = estado["resultados"] + [r for r in nuevas if r["seccion_id"] not in vistas]
+    contexto, paginas = armar_contexto(resultados, estado["consorcio_id"])
+    extraidas, _ = _extraer_reranker({**estado, "resultados": resultados, "contexto": contexto})
+    return {"resultados": resultados, "contexto": contexto, "_paginas_por_fuente": paginas,
+            "extraidas": extraidas.model_dump(), "reescrita": nueva}
 
 
 def nodo_extraer(estado: EstadoConsulta) -> dict:
-    usuario = f"Pregunta del vecino: {estado['pregunta']}\n\nFuentes:\n\n{estado['contexto']}"
     if config.consulta_extraer == "reranker":
-        from ..observabilidad import span_paso
-        from .reranker import extraer
-
-        with span_paso("extraer", "RERANKER", {"model": config.reranker_dir.name, "provider": "onnx",
-                                               "umbral": config.reranker_umbral}):
-            return {"extraidas": extraer(usuario).model_dump()}
+        extraidas, top1 = _extraer_reranker(estado)
+        if _reescribe() and top1 < config.consulta_reescribir_umbral:
+            return {**_reescribir(estado), "top1": top1}
+        return {"extraidas": extraidas.model_dump(), "top1": top1}
+    usuario = _usuario(estado["pregunta"], estado["contexto"])
     resp = invocar_estructurado(
         estado["_contador"], "extraer", cargar_skill("extraer", "consulta"), usuario, CitasExtraidas
     )

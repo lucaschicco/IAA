@@ -39,7 +39,7 @@ FILA_SIN_REDONDEO = (
 
 def test_skill_consulta_existe_y_tiene_version():
     assert "cita" in cargar_skill("extraer", "consulta").lower() and "citas" in cargar_skill("redactar", "consulta").lower()
-    assert version_skill("consulta") == "0.4.0"
+    assert version_skill("consulta") == "0.5.0"
     assert len(cargar_skill("liquidacion")) > 100
 
 
@@ -294,6 +294,45 @@ def test_el_reranker_lee_el_contexto_real_de_armar_contexto(monkeypatch):
     assert {q for q, _ in pares} == {"¿Puedo tener un perro?"}
     assert [(c["fuente"], c["pagina"]) for c in citas] == [(1, 4), (1, 5), (2, 2)]
     assert citas[2]["cita"] == "Las expensas vencen el día diez de cada mes."
+
+
+def test_reescritura_condicional_solo_bajo_el_umbral_y_suma_secciones_sin_repetir(monkeypatch):
+    from consorcio.config import config
+    from consorcio.consulta import reranker
+    from consorcio.consulta.esquemas import ConsultaReescrita
+    from consorcio.llm import Contador
+
+    textos = {"d1": "Las expensas vencen el día diez de cada mes.", "d2": "Se permite la tenencia de mascotas pequeñas."}
+    monkeypatch.setattr(buscador, "paginas_de", lambda doc, ini, fin, cid: [{"numero": 1, "texto": textos[doc]}])
+    sec = {d: {"seccion_id": i, "documento_id": d, "pagina_inicio": None, "pagina_fin": None, "documento": d,
+               "tipo_documento": "x", "fecha_documento": None, "titulo": "t", "tema": "t", "resumen": "r"}
+           for i, d in enumerate(textos)}
+    buscadas = []
+    monkeypatch.setattr(grafo_consulta, "buscar_secciones",
+                        lambda q, k, m, cid: buscadas.append(q) or [sec["d1"], sec["d2"]])
+    monkeypatch.setattr(grafo_consulta, "invocar_estructurado",
+                        lambda *a, **kw: ConsultaReescrita(consulta="mascotas animales"))
+    pares = []
+    monkeypatch.setattr(reranker, "puntuar",
+                        lambda p: pares.extend(p) or [3.0 if "mascotas" in f else -4.0 for _, f in p])
+    monkeypatch.setattr(config, "consulta_extraer", "reranker")
+    contexto, paginas = buscador.armar_contexto([sec["d1"]], "edificio-a")
+    estado = {"pregunta": "¿Puedo tener un perro?", "consorcio_id": "edificio-a", "resultados": [sec["d1"]],
+              "contexto": contexto, "_paginas_por_fuente": paginas, "_contador": Contador()}
+
+    sin = grafo_consulta.nodo_extraer(estado)  # apagada: como siempre, con el top-1 anotado
+    assert sin["top1"] == -4.0 and "reescrita" not in sin and not sin["extraidas"]["puede_responder"]
+
+    monkeypatch.setattr(config, "consulta_reescribir", True)
+    monkeypatch.setattr(config, "consulta_reescribir_umbral", -5.0)  # −4 no queda bajo el umbral: no reescribe
+    assert "reescrita" not in grafo_consulta.nodo_extraer(estado) and buscadas == []
+    monkeypatch.setattr(config, "consulta_reescribir_umbral", 0.0)
+    con = grafo_consulta.nodo_extraer(estado)
+    assert buscadas == ["mascotas animales"] and con["reescrita"] == "mascotas animales"
+    assert [r["documento_id"] for r in con["resultados"]] == ["d1", "d2"]  # d1 no se repite
+    assert con["extraidas"]["citas"][0] == {"fuente": 2, "pagina": 1, "cita": textos["d2"]}
+    assert {q for q, _ in pares} == {"¿Puedo tener un perro?"}  # el reranker puntúa contra la pregunta original
+    assert grafo_consulta.hay_resultados({"resultados": []}) == "extraer"  # búsqueda vacía: también reescribe
 
 
 def test_modelos_anota_lo_que_corre_en_cada_nodo(monkeypatch):

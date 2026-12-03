@@ -37,3 +37,7 @@ class RespuestaRedactada(BaseModel):
         None, description="true si las citas contestan lo que se preguntó, aunque sea en parte; false si lo "
         "preguntado no está en las citas y la respuesta solo puede decir qué otra cosa muestran"
     )
+
+
+class ConsultaReescrita(BaseModel):
+    consulta: str = Field(description="La pregunta reformulada (o el pasaje hipotético) para buscar en los documentos")

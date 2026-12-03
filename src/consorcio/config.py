@@ -77,6 +77,13 @@ class Config(BaseSettings):
     # `extraer` de la consulta: llm (modelo de chat) o reranker (cross-encoder ONNX int8, sin chat)
     consulta_extraer: str = "llm"
     reranker_umbral: float = -2.2  # logit del cross-encoder, ajustado en dev
+    # Reescritura condicional (experimento, docs/evaluaciones/2026-12-03-reescritura-condicional.md): con el reranker,
+    # si el mejor puntaje queda bajo el umbral, un modelo reformula la pregunta y se busca de nuevo. Apagada por defecto
+    consulta_reescribir: bool = False
+    consulta_reescribir_umbral: float = 0.0
+    consulta_reescribir_modo: str = "sinonimos"  # sinonimos | pseudodoc (sección del skill de consulta)
+    llm_provider_reescribir: str = ""
+    llm_model_reescribir: str = ""
     reranker_dir: Path = Field(default=RAIZ_REPO / "experimentos" / "benchmark" / "sin_chat" / "onnx" / "modelos" / "mmarco-minilm")
 
     # OCR
