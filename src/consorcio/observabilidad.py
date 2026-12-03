@@ -337,6 +337,11 @@ def _etiquetas_modelos(nombre_corrida: str) -> dict[str, str]:
     if _skill_de(nombre_corrida) == "ingesta":
         return {"proveedor": config.llm_provider, "modelo": config.modelo,
                 "endpoint": _endpoint_proveedor(config.llm_provider)}
+    if _skill_de(nombre_corrida) == "mantenimiento":
+        # Tiene su propio modelo (`MANTENIMIENTO_LLM_*`): los del chat no corren acá (03/12, en la VM el aviso salía
+        # con el router, extraer y redactar del chat)
+        return {"proveedor": config.proveedor_mantenimiento, "modelo": config.modelo_mantenimiento,
+                "endpoint": _endpoint_proveedor(config.proveedor_mantenimiento)}
     etiquetas = {f"modelo_{n}": f"{p}:{m}" for n, (p, m) in config.modelos_por_nodo.items()}
     if config.consulta_extraer == "reranker":
         etiquetas["modelo_extraer"] = f"onnx:{config.reranker_dir.name}"
@@ -389,8 +394,9 @@ def registrar_revision(traza_id: str | None, veredicto: str, motivo: str | None)
     if not traza_id or not config.mlflow_tracking_uri or not _alcanzable(config.mlflow_tracking_uri):
         return False
     try:
-        import mlflow
         from mlflow.entities import AssessmentSource, AssessmentSourceType
+
+        import mlflow
 
         mlflow.set_tracking_uri(config.mlflow_tracking_uri)
         mlflow.log_feedback(
