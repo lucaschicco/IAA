@@ -14,12 +14,32 @@ Consorcio de referencia: **Mercedes 274**, con 142 unidades.
 | Modelo (agente, ingesta y mantenimiento), con Haiku 5.5 | 0,07 USD | **0,21 USD** | 0,58 USD |
 | Twilio, solo SMS (opcional) | 0,10 USD | 0,31 USD | 0,62 USD |
 | Twilio, SMS y llamada (opcional) | 0,81 USD | 2,43 USD | 4,85 USD |
-| Servidor | 5 a 8 USD en total, repartidos entre todos los consorcios | | |
+
+Costos fijos, en total y no por consorcio:
+
+| Por mes, para toda la plataforma | USD |
+|---|---|
+| Servidor (VM de 2 vCPU y 4 GB) | 5 a 8 |
+| Respaldos automáticos de la VM (20 % del precio de la VM) | 1 a 1,60 |
+| Dominio propio (opcional; hoy se usa `sslip.io`, que es gratis) | menos de 1 |
+| Número de Twilio (solo si se usan SMS o llamadas) | 1,15 |
+| **Fijo sin Twilio** | **6,50 a 10,60; se toma 8,80** |
+
+**Costo total por mes**, en el escenario medio:
+
+| Consorcios | Total sin Twilio | Por consorcio | Total con SMS de Twilio | Por consorcio |
+|---|---|---|---|---|
+| 1 | 9,01 USD | 9,01 USD | 10,47 USD | 10,47 USD |
+| 10 | 10,90 USD | 1,09 USD | 15,15 USD | 1,52 USD |
+| 50 | 19,30 USD | 0,39 USD | 35,95 USD | 0,72 USD |
+
+Total sin Twilio = 8,80 + consorcios × 0,21. Con SMS se suman 1,15 del número y 0,31 por consorcio. No se midió si una
+sola VM de 4 GB aguanta 50 consorcios: la fila de 50 supone que sí.
 
 - **El modelo es lo más barato.** En el escenario medio, un consorcio gasta unos 20 centavos de dólar por mes en llamadas
   al modelo.
-- **Lo que más pesa es fijo:** el servidor. Con un solo consorcio, casi todo el costo es la VM; con 20 consorcios, la VM
-  sale unos 0,30 USD por consorcio.
+- **Lo que más pesa es fijo:** el servidor y sus respaldos. Con un solo consorcio, son casi todo el costo; con 50, el
+  costo por consorcio baja a unos 40 centavos.
 - **Si se usan las llamadas de Twilio, pasan a ser el gasto variable más grande**, más de 10 veces el del modelo.
 - **Puesta en marcha:** ingestar los 16 documentos que hoy tiene Mercedes 274 cuesta unos **0,41 USD, una sola vez**.
 
@@ -43,6 +63,9 @@ Precios externos, consultados el 02/12/2026:
 | SMS saliente a la Argentina (Twilio) | 0,1034 USD por segmento | [twilio.com/en-us/sms/pricing/ar](https://www.twilio.com/en-us/sms/pricing/ar) |
 | Llamada saliente a un celular de la Argentina (Twilio) | 0,3528 USD por minuto | [twilio.com/en-us/voice/pricing/ar](https://www.twilio.com/en-us/voice/pricing/ar) |
 | VM de 2 vCPU y 4 GB (Hetzner CX23 o similar) | unos 5 a 8 USD por mes, según el plan | [betterstack.com, reseña de Hetzner 2026](https://betterstack.com/community/guides/web-servers/hetzner-cloud-review/) |
+| Respaldos automáticos de la VM (Hetzner, 7 copias diarias) | 20 % del precio de la VM | [docs.hetzner.com, preguntas de facturación](https://docs.hetzner.com/cloud/billing/faq/) |
+| Número local de EE. UU. (Twilio) | 1,15 USD por mes | [twilio.com/en-us/phone-numbers](https://twilio.com/en-us/phone-numbers) |
+| Dominio `.com.ar` (NIC Argentina) | AR$ 8.500 por año (precio de 2025; no se encontró el de 2026) | [tiendanube.com, guía de NIC](https://www.tiendanube.com/blog/como-registrar-dominio-com-ar-en-nic/) |
 
 ## 2. Supuestos de uso
 
@@ -91,12 +114,15 @@ unos 95 consorcios en el escenario medio, o 34 en el alto. Twilio y el servidor 
   visión cuesta más que una con texto.
 - **Twilio es opcional.** Sin llamadas ni SMS, el mantenimiento sigue funcionando por el chat del proveedor, y su costo
   es solo el del modelo. Si se usa, conviene empezar por el SMS: es unas 7 veces más barato que una llamada de 2 minutos.
-  Falta sumar el alquiler mensual del número de Twilio, que no se consultó.
+  Además, el número de Twilio cuesta 1,15 USD por mes, se use o no.
 - **El servidor no crece con el uso de un consorcio**, sino con la cantidad de consorcios y la memoria que pidan
   Postgres, SeaweedFS y MLflow. Una VM de 4 GB alcanza para la demo; no se midió con cuántos consorcios se satura.
 
 ## 5. Qué no está incluido
 
+- **Un respaldo fuera de Hetzner.** Los respaldos de la tabla son del disco de la VM, que incluye la base y los PDFs, pero
+  quedan en el mismo proveedor. Una copia en otro lado (por ejemplo, un `pg_dump` diario a otro bucket) costaría
+  centavos por mes con estos volúmenes, pero no se consultó.
 - **Avisos a vecinos redactados por el agente** (mantenimiento): no tienen costo medido. Son una llamada corta por
   aviso, del orden del cierre de una visita.
 - **Modelos locales:** no se compararon en costo. Ahorrarían el gasto del modelo, que ya es la partida más chica, pero
