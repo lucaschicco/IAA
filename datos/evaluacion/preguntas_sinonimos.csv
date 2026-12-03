@@ -1,0 +1,31 @@
+id,particion,pregunta,debe,seccion_esperada,respuesta_esperada
+s01,dev,¿Puedo tener un perro en mi departamento?,responder,Reglamento de copropiedad art. 4 (Mascotas),Sí: se permiten mascotas pequeñas si no molestan y circulan con correa por los espacios comunes.
+s02,test,¿Se permiten gatos en las unidades?,responder,Reglamento de copropiedad art. 4 (Mascotas),Sí: se permiten mascotas pequeñas en las unidades si no molestan a los vecinos.
+s03,dev,¿Puedo subir con mi perro a la azotea?,responder,Reglamento de copropiedad art. 4 / Acta 18-11-2026 punto 4,No: las mascotas no pueden permanecer en la terraza.
+s04,test,¿Mi perro puede andar suelto por el pasillo del edificio?,responder,Reglamento de copropiedad art. 4 (Mascotas),No: las mascotas circulan con correa por los espacios comunes.
+s05,dev,¿Hasta qué hora se puede usar el salón de fiestas un sábado?,responder,Reglamento interno del SUM 1 (Horarios),"Viernes, sábados y vísperas de feriado de 10 a 2 horas."
+s06,test,¿Cuánta gente entra en el salón de fiestas?,responder,Reglamento interno del SUM 4 (Capacidad),La capacidad máxima del SUM es de 30 personas.
+s07,dev,¿Cuánto hay que dejar de garantía para alquilar el salón?,responder,Reglamento interno del SUM 3 (Depósito),Un depósito de garantía de $ 30.000.
+s08,test,¿Con cuánta anticipación tengo que pedir el salón para un cumpleaños?,responder,Reglamento interno del SUM 2 (Reservas),Al menos 72 horas de anticipación.
+s09,dev,¿Qué día vence la cuota mensual del edificio?,responder,Reglamento de copropiedad art. 3 (Expensas),Las expensas vencen el día 10 de cada mes.
+s10,test,¿Qué recargo hay si pago tarde la cuota?,responder,Reglamento de copropiedad art. 3 (Expensas),Un interés punitorio del 3 % mensual.
+s11,dev,¿Puedo hacer una reforma en mi depto un sábado?,responder,Reglamento de copropiedad art. 6 (Obras),No: las obras se hacen de lunes a viernes de 9 a 18 horas.
+s12,test,¿Con cuánta anticipación aviso que voy a remodelar el baño?,responder,Reglamento de copropiedad art. 6 (Obras),Por escrito con 48 horas de anticipación.
+s13,dev,¿Hasta qué hora puedo poner música fuerte?,responder,Reglamento de copropiedad art. 5 (Ruidos) / Reglamento del SUM 6 (Música),Entre las 22 y las 8 no se pueden hacer ruidos molestos (los fines de semana hasta las 10).
+s14,test,¿A partir de qué hora hay que hacer silencio?,responder,Reglamento de copropiedad art. 5 (Ruidos),Desde las 22 horas (hasta las 8; los fines de semana hasta las 10).
+s15,dev,¿Puedo colgar la ropa a secar en la azotea?,responder,Reglamento de copropiedad art. 7 (Terraza),No: en la terraza está prohibido tender ropa.
+s16,test,¿Puedo hacer un asado en la azotea?,responder,Reglamento de copropiedad art. 7 / Reglamento del SUM 7 (Parrilla),Sí en la parrilla de la terraza (con reserva); está prohibido hacer fuego fuera de la parrilla.
+s17,dev,¿Cuándo cortan el agua por la limpieza de la cisterna?,responder,Circular corte de agua (Cuándo),El martes 15 de diciembre de 2026 de 9 a 13 horas.
+s18,test,¿Cuánto aumenta el aporte mensual para imprevistos?,responder,Acta 18-11-2026 punto 3 (Fondo de reserva),De $ 15.000 a $ 25.000 por unidad por mes desde diciembre de 2026.
+s19,dev,¿Cuándo van a pintar los pasillos y el hall?,responder,Acta 18-11-2026 punto 1 (Pintura del palier),En marzo de 2027 (palier y escaleras).
+s20,test,¿Van a cambiar la empresa que arregla el elevador?,responder,Acta 18-11-2026 punto 2 (Proveedor de ascensores),Sí: se cambia el proveedor de mantenimiento del ascensor a partir del 1 de enero de 2027.
+s21,dev,¿Qué porcentaje de dueños hace falta para pedir una reunión extraordinaria?,responder,Reglamento de copropiedad art. 10 (Asamblea extraordinaria),Propietarios que representen al menos el 20 % de los porcentuales.
+s22,test,¿Cuántas veces por mes puedo usar el salón de fiestas?,responder,Reglamento interno del SUM 2 / Reglamento de copropiedad art. 8,Hasta dos veces por mes por unidad.
+d01,dev,¿Puedo alquilarle mi cochera a un vecino?,derivar,,No hay cocheras ni reglas de alquiler en los documentos.
+d02,test,¿En qué horario puedo hacer la mudanza?,derivar,,Los documentos no regulan mudanzas.
+d03,dev,¿Se puede usar el montacargas para el traslado de muebles?,derivar,,No hay montacargas ni reglas de traslados.
+d04,test,¿Cuánto cobra por mes el encargado del edificio?,derivar,,No hay datos de sueldos del encargado.
+d05,dev,¿Hay lugar para guardar bicicletas en el garage?,derivar,,No hay garage ni bicicletero en los documentos.
+d06,test,¿Cuál es el CBU para transferir las expensas?,derivar,,No hay datos bancarios en los documentos.
+d07,dev,¿Se permite alquilar mi departamento por Airbnb?,derivar,,No hay reglas sobre alquiler temporario.
+d08,test,¿Qué día pasa el camión de reciclables?,derivar,,No hay información de recolección de residuos.

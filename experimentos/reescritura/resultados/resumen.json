@@ -1,0 +1,55 @@
+{
+ "umbral": -0.024916802133832627,
+ "metricas": {
+  "baseline": {
+   "aciertos": 6,
+   "recuperadas": 0,
+   "nuevas_incorrectas": 0,
+   "rotas": 0,
+   "derivar_responde": 1,
+   "pct_reescribe": 0.0,
+   "seg_mediana": 1.17,
+   "seg_reescribir": 0
+  },
+  "haiku-sinonimos": {
+   "aciertos": 6,
+   "recuperadas": 1,
+   "nuevas_incorrectas": 0,
+   "rotas": 0,
+   "derivar_responde": 2,
+   "pct_reescribe": 92.85714285714286,
+   "seg_mediana": 3.25,
+   "seg_reescribir": 1.1120769230769232
+  },
+  "haiku-pseudodoc": {
+   "aciertos": 6,
+   "recuperadas": 1,
+   "nuevas_incorrectas": 0,
+   "rotas": 0,
+   "derivar_responde": 2,
+   "pct_reescribe": 92.85714285714286,
+   "seg_mediana": 3.39,
+   "seg_reescribir": 1.5573076923076923
+  },
+  "qwen-sinonimos": {
+   "aciertos": 5,
+   "recuperadas": 0,
+   "nuevas_incorrectas": 0,
+   "rotas": 0,
+   "derivar_responde": 2,
+   "pct_reescribe": 92.85714285714286,
+   "seg_mediana": 2.09,
+   "seg_reescribir": 0.33292307692307693
+  },
+  "qwen-pseudodoc": {
+   "aciertos": 6,
+   "recuperadas": 0,
+   "nuevas_incorrectas": 0,
+   "rotas": 0,
+   "derivar_responde": 1,
+   "pct_reescribe": 92.85714285714286,
+   "seg_mediana": 2.06,
+   "seg_reescribir": 0.3565384615384615
+  }
+ }
+}
