@@ -50,13 +50,13 @@ ROTULOS_MOTIVO = {
     "agresivo": "El proveedor fue agresivo",
     "no_vino": "El proveedor no se presentó",
 }
+# El historial muestra los cambios y las acciones, no los mensajes: esos ya están en la conversación. Las llamadas
+# también están ahí, pero son acciones y quedan en los dos
+EN_LA_CONVERSACION = ("pedido", "respuesta_proveedor", "pregunta_derivada", "mensaje_agente", "mensaje_administracion")
 ROTULOS_EVENTO = {
-    "pedido": "Pedido al proveedor", "respuesta_proveedor": "Respuesta del proveedor",
     "reporte_visita": "Reporte de la visita", "cambio_estado": "Cambio de estado", "recordatorio": "Recordatorio",
-    "mensaje_agente": "Mensaje del asistente", "mensaje_administracion": "Mensaje de la administración",
-    "pregunta_derivada": "Pregunta del proveedor para la administración",
     "duracion_informada": "Duración informada por el proveedor", "aviso_publicado": "Aviso publicado",
-    "comprobante_adjuntado": "Comprobante adjuntado",
+    "comprobante_adjuntado": "Comprobante adjuntado", "llamada": "Llamada al proveedor",
 }
 ROTULOS_ACTOR = {"sistema": "Sistema", "administracion": "Administración", "proveedor": "Proveedor"}
 
@@ -88,7 +88,8 @@ def tareas(identidad: Identidad) -> dict:
 
 
 def tarea(identidad: Identidad, tarea_id: int) -> dict | None:
-    """La tarea con su `historial`, en el orden en que se registró. None si no es de este consorcio."""
+    """La tarea con su `historial` (sin los mensajes: `EN_LA_CONVERSACION`), en el orden en que se registró, y su
+    `conversacion`. None si no es de este consorcio."""
     crear_tablas()
     with Session(engine()) as s:
         fila = s.execute(_consulta(identidad).where(Tarea.id == tarea_id)).first()
@@ -96,7 +97,8 @@ def tarea(identidad: Identidad, tarea_id: int) -> dict | None:
             return None
         eventos = s.execute(
             select(TareaEvento, Usuario.nombre).outerjoin(Usuario, Usuario.id == TareaEvento.usuario_id)
-            .where(TareaEvento.tarea_id == tarea_id, TareaEvento.consorcio_id == identidad.consorcio_id)
+            .where(TareaEvento.tarea_id == tarea_id, TareaEvento.consorcio_id == identidad.consorcio_id,
+                   TareaEvento.tipo.not_in(EN_LA_CONVERSACION))
             .order_by(TareaEvento.id)
         ).all()
         historial = [{"fecha": e.creado_en.astimezone(ZONA), "tipo": e.tipo, "estado_origen": e.estado_origen,
@@ -117,29 +119,12 @@ def _como_texto(valor) -> str:
     return str(valor)
 
 
-def _interpretacion(final) -> str | None:
-    """Lo que hizo el agente con un mensaje del proveedor, en una línea."""
-    if not isinstance(final, dict):
-        return None
-    partes = [", ".join(u["herramienta"] for u in final.get("herramientas") or []) or "sin herramientas"]
-    if final.get("fuera_de_tema"):
-        partes.append("fuera de tema")
-    if final.get("resumen"):
-        partes.append(f"para la administración: {final['resumen']}")
-    if final.get("error"):
-        partes.append("no lo pudo procesar")
-    return "Asistente: " + " · ".join(partes)
-
-
 def _detalle(e: TareaEvento) -> dict:
     """Lo que el historial muestra además del texto, sin repetirlo: "Final" si dice otra cosa que el texto y "Propuesto"
-    si es distinto del final (la administración editó o corrigió). De un mensaje del proveedor, en cambio, una nota con
-    lo que hizo el agente."""
-    if e.tipo in conversacion.DEL_PROVEEDOR:
-        return {"propuesto": None, "final": None, "nota": _interpretacion(e.final)}
+    si es distinto del final (la administración editó o corrigió)."""
     final = None if e.final is None or e.final == e.texto or e.tipo in SOLO_DATOS else _como_texto(e.final)
     propuesto = None if e.propuesto is None or e.propuesto == e.final else _como_texto(e.propuesto)
-    return {"propuesto": propuesto, "final": final, "nota": None}
+    return {"propuesto": propuesto, "final": final}
 
 
 def _observaciones(s: Session, tarea_ids: list[int]) -> dict[int, str]:

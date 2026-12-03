@@ -35,7 +35,7 @@ from ..texto import normalizar
 from ..tope import tope_excedido
 from . import baseline
 from .agenda import DIAS
-from .herramientas import Almacen, Herramientas, fecha_texto, ofrecer
+from .herramientas import Almacen, Herramientas, fecha_hablada, fecha_texto, ofrecer
 from .interpretacion import Contexto, InterpretacionCierre
 from .tareas import ZONA
 from .trazas import trazar_paso
@@ -55,6 +55,8 @@ PEDIR_DIA_Y_HORA = "¿Qué día y a qué hora podés venir?"
 HORARIOS = "Estos horarios están libres: {horarios}."
 LINEA_CONFIRMADA = "Visita confirmada: {fecha}."
 LINEA_PROPUESTA = "Fecha propuesta, la administración la confirma: {fecha}."
+CANAL_TELEFONO = "Teléfono: lo que respondas se le dice por voz al proveedor, en una llamada."
+HORARIOS_POR_TELEFONO = 3  # los que se dicen en la respuesta fija que pide día y hora
 # Afirmar que algo quedó confirmado o agendado (sin tildes ni mayúsculas: se compara con `normalizar`). No una pregunta
 # ("¿te confirmo el jueves?") ni una intención ("lo verifico para dejarlo confirmado")
 AFIRMA_CONFIRMADO = re.compile(r"\b(?:queda|quedo|quedan|quedaron|esta|estan|ya esta)\b(?:\s+\w+){0,4}\s+(?:confirmad|agendad|reservad)"
@@ -90,6 +92,7 @@ class ContextoCoordinador:
     aprobar_fechas: bool = False  # el interruptor del consorcio
     fuera_de_tema_seguidos: int = 0  # mensajes anteriores del proveedor, seguidos, marcados fuera de tema
     tarea_id: int | None = None  # solo para MLflow: la conversación de la tarea es la sesión de la traza
+    canal: Literal["chat", "telefono"] = "chat"  # por teléfono, la respuesta se dice por voz (`llamadas.py`)
     # Lo que escribió la administración después de la última pregunta derivada (vacío si no hubo ninguna)
     respuestas_de_la_administracion: list[str] = field(default_factory=list)
 
@@ -142,8 +145,8 @@ def interpretar_cierre(texto: str, contador: Contador | None = None) -> Interpre
     contador = contador or Contador()
     with trazar_paso("reporte-visita", contador.consorcio_id, contador=contador):
         return invocar_estructurado(contador, "mantenimiento_cierre", cargar_skill("interpretar_cierre", "mantenimiento"),
-                                    _bloque("reporte", texto[:MAX_MENSAJE]), InterpretacionCierre, config.modelo_mantenimiento,
-                                    config.proveedor_mantenimiento)
+                                    _bloque("reporte", texto[:MAX_MENSAJE]), InterpretacionCierre,
+                                    modelo=config.modelo_mantenimiento, proveedor=config.proveedor_mantenimiento)
 
 
 def redactar_pedido(contexto: ContextoCoordinador, contador: Contador) -> str | None:
@@ -153,8 +156,8 @@ def redactar_pedido(contexto: ContextoCoordinador, contador: Contador) -> str | 
         _exigir_tope()
         with trazar_paso("pedido", contexto.consorcio_id, contexto.tarea_id, contador=contador):
             texto = invocar_texto(contador, "mantenimiento_pedido", cargar_skill("redactar_pedido", "mantenimiento"),
-                                  _bloque("datos", datos), config.modelo_mantenimiento, MAX_TOKENS_RESPUESTA,
-                                  config.proveedor_mantenimiento).strip()
+                                  _bloque("datos", datos), modelo=config.modelo_mantenimiento,
+                                  max_tokens=MAX_TOKENS_RESPUESTA, proveedor=config.proveedor_mantenimiento).strip()
     except Exception as e:
         log.warning("no se pudo redactar el pedido: %s", type(e).__name__)
         return None
@@ -205,7 +208,13 @@ def _situacion(contexto: ContextoCoordinador) -> str:
         _bloque("visita_confirmada", fecha_texto(visita.astimezone(ZONA)) if visita else "ninguna"),
         _bloque("aprobacion", "La administración aprueba las fechas: confirmar_visita las deja propuestas." if contexto.aprobar_fechas
                 else "confirmar_visita confirma la fecha."),
+        *([_bloque("canal", CANAL_TELEFONO)] if contexto.canal == "telefono" else []),
     ))
+
+
+def _fecha(contexto: ContextoCoordinador, inicio: datetime) -> str:
+    """Por teléfono, como se dice ("el jueves 10 de diciembre a las 10 de la mañana"); en el chat, "jueves 10/12 a las 10:00"."""
+    return fecha_hablada(inicio) if contexto.canal == "telefono" else fecha_texto(inicio)
 
 
 def _mensajes(mensaje: str, contexto: ContextoCoordinador) -> list:
@@ -294,8 +303,8 @@ def _cortada(respuesta) -> bool:
 
 
 def _pedir_dia_y_hora(contexto: ContextoCoordinador) -> str:
-    horarios = ofrecer(contexto.agenda)
-    lista = HORARIOS.format(horarios=", ".join(map(fecha_texto, horarios))) if horarios else ""
+    horarios = ofrecer(contexto.agenda)[:HORARIOS_POR_TELEFONO if contexto.canal == "telefono" else None]
+    lista = HORARIOS.format(horarios=", ".join(_fecha(contexto, h) for h in horarios)) if horarios else ""
     return f"{PEDIR_DIA_Y_HORA} {lista}".strip()
 
 
@@ -326,7 +335,7 @@ def atender(mensaje: str, contexto: ContextoCoordinador, almacen: Almacen) -> Re
             respuesta = ESCALADA if h.motivo or h.resumen else _pedir_dia_y_hora(contexto)
         if h.guardado:
             inicio, propuesta = h.guardado
-            respuesta += "\n\n" + (LINEA_PROPUESTA if propuesta else LINEA_CONFIRMADA).format(fecha=fecha_texto(inicio))
+            respuesta += "\n\n" + (LINEA_PROPUESTA if propuesta else LINEA_CONFIRMADA).format(fecha=_fecha(contexto, inicio))
         # Lo del contador (llamadas, tokens, costo, segundos) lo registra `trazar_paso` al salir
         traza.registrar_metricas({"herramientas": ",".join(u["herramienta"] for u in h.usadas)},
                                  {"herramientas": len(h.usadas), "guardo": int(bool(h.guardado)), "cancelo": int(h.cancelada),

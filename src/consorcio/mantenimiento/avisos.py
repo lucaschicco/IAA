@@ -99,8 +99,8 @@ def redactar(plan: PlanMantenimiento, contador: Contador) -> str | None:
         coordinador._exigir_tope()
         with trazar_paso("aviso", plan.consorcio_id, contador=contador, etiquetas={"plan_id": plan.id}):
             texto = invocar_texto(contador, "mantenimiento_aviso", cargar_skill("redactar_aviso", "mantenimiento"),
-                                  coordinador._bloque("datos", datos), config.modelo_mantenimiento, MAX_TOKENS,
-                                  config.proveedor_mantenimiento).strip()
+                                  coordinador._bloque("datos", datos), modelo=config.modelo_mantenimiento,
+                                  max_tokens=MAX_TOKENS, proveedor=config.proveedor_mantenimiento).strip()
     except Exception as e:
         log.warning("no se pudo redactar el aviso: %s", type(e).__name__)
         return None

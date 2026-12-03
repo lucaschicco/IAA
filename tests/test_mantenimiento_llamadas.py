@@ -2,13 +2,17 @@
 Twilio. Datos de `sembrar-demo`: la tarea es la del ascensor de Las Palmeras, esperando al proveedor."""
 from __future__ import annotations
 
+import html
 import re
+import threading
+import time
 from datetime import date, datetime
 from types import SimpleNamespace
 
 import pytest
 from apoyo_web import cliente_como, vaciar_y_sembrar
 from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from twilio.base.exceptions import TwilioRestException
@@ -18,7 +22,15 @@ from consorcio.agente.semilla import PALMERAS
 from consorcio.almacen import postgres
 from consorcio.config import config
 from consorcio.identidad import resolver_identidad
-from consorcio.mantenimiento import agenda, conversacion, demo, integracion, llamadas, portal
+from consorcio.mantenimiento import (
+    agenda,
+    conversacion,
+    coordinador,
+    demo,
+    integracion,
+    llamadas,
+    portal,
+)
 from consorcio.mantenimiento.tareas import ZONA
 from consorcio.web.app import crear_app
 
@@ -32,6 +44,36 @@ class TwilioFalso:
         self.llamadas, self.sms = [], []
         self.calls = SimpleNamespace(create=lambda **datos: self.llamadas.append(datos) or SimpleNamespace(sid="CA-prueba"))
         self.messages = SimpleNamespace(create=lambda **datos: self.sms.append(datos) or SimpleNamespace(sid="SM-prueba"))
+
+
+class Modelo:
+    """El modelo del agente, simulado: contesta, en orden, lo que se le guionó, y guarda lo que recibió."""
+
+    def __init__(self):
+        self.respuestas, self.recibidos, self.falla = [], [], None
+
+    def bind_tools(self, herramientas):
+        return self
+
+    def invoke(self, mensajes):
+        if self.falla:
+            raise self.falla
+        self.recibidos.append(mensajes)
+        return self.respuestas.pop(0)
+
+
+def _ai(texto: str = "", *llamadas_: tuple[str, dict]) -> AIMessage:
+    return AIMessage(content=texto, tool_calls=[{"name": n, "args": a, "id": f"l{i}"} for i, (n, a) in enumerate(llamadas_)],
+                     usage_metadata={"input_tokens": 1000, "output_tokens": 100, "total_tokens": 1100})
+
+
+@pytest.fixture
+def modelo(monkeypatch) -> Modelo:
+    m = Modelo()
+    monkeypatch.setattr(coordinador, "obtener_llm", lambda *a, **k: m)
+    monkeypatch.setattr(coordinador, "tope_excedido", lambda: False)
+    monkeypatch.setattr(config, "mantenimiento_llm_provider", "anthropic")  # con el simulado iría por la demo
+    return m
 
 
 @pytest.fixture
@@ -99,8 +141,31 @@ def _twilio(ruta: str, datos: dict | None = None, firma: str | None = None):
     return TestClient(crear_app()).post(ruta, data=datos, headers={"X-Twilio-Signature": firma})
 
 
-def _responder(token: str, intento: int = 1, **datos):
-    return _twilio(f"/twilio/llamadas/{token}/respuesta?intento={intento}", datos)
+def _responder(token: str, turno: int = 1, silencios: int = 0, **datos):
+    return _twilio(f"/twilio/llamadas/{token}/respuesta?turno={turno}&silencios={silencios}", datos)
+
+
+def _decir(token: str, habla: str, turno: int = 1):
+    """Lo que dice el proveedor, siguiendo los `Redirect` como Twilio: devuelve el último pedido."""
+    return _seguir(_responder(token, turno, SpeechResult=habla))[0]
+
+
+def _seguir(respuesta) -> tuple:
+    """Sigue los `Redirect` como Twilio, con pedidos firmados. Devuelve el último pedido y cuántas vueltas dio."""
+    vueltas = 0
+    while (volver := re.search(r"<Redirect[^>]*>([^<]+)</Redirect>", respuesta.text)):
+        respuesta, vueltas = _twilio(html.unescape(volver.group(1)).removeprefix(PUBLICA)), vueltas + 1
+    return respuesta, vueltas
+
+
+def _callar(token: str):
+    """El segundo silencio seguido: la llamada termina."""
+    return _responder(token, 1, 1)
+
+
+def _chat(tarea: int) -> list[dict]:
+    with Session(postgres.engine()) as s:
+        return conversacion.mensajes(s, tarea)
 
 
 def _estado(tarea: int) -> tuple:
@@ -143,8 +208,10 @@ def test_la_llamada_ofrece_el_primer_horario_libre_y_lo_dice_en_castellano(twili
     dicha = llamadas.fecha_hablada(inicio)
     assert re.fullmatch(r"el \w+ \d{1,2} de \w+ a las? \d{1,2}( y (cuarto|media|\d+))? (de la mañana|del mediodía|de la tarde)", dicha)
     assert ("Hola, te llamamos de la administración del Edificio Las Palmeras por la revisión mensual del ascensor. "
-            f"¿Podés venir {dicha}?") in twiml
-    assert 'voice="Polly.Lupe-Neural"' in twiml and 'language="es-US"' in twiml and 'numDigits="1"' in twiml
+            f"Tenemos lugar {dicha}. ¿Te sirve, o qué día y hora te queda bien?") in twiml
+    assert 'voice="Polly.Lupe-Neural"' in twiml and 'language="es-US"' in twiml  # la voz que habla
+    assert 'input="speech"' in twiml and 'language="es-AR"' in twiml and "jueves" in twiml  # lo que escucha, con pistas
+    assert "presioná" not in twiml and "numDigits" not in twiml
 
 
 def test_si_twilio_rechaza_la_llamada_el_log_tiene_el_codigo_y_la_pantalla_el_motivo(twilio, caplog):
@@ -166,7 +233,7 @@ def test_la_voz_con_firma_valida_y_sin_sesion_da_200_con_twiml(twilio):
     token, _ = _llamar(twilio, _tarea())
     respuesta = _twilio(f"/twilio/llamadas/{token}/voz", {"CallSid": "CA-prueba", "CallStatus": "in-progress"})
     assert respuesta.status_code == 200 and respuesta.headers["content-type"].startswith("text/xml")
-    assert respuesta.text.startswith("<?xml") and "<Gather" in respuesta.text and "¿Podés venir" in respuesta.text
+    assert respuesta.text.startswith("<?xml") and "<Gather" in respuesta.text and "¿Te sirve" in respuesta.text
 
 
 def _sin_firma(ruta: str, datos: dict):
@@ -182,11 +249,11 @@ def test_sin_firma_la_voz_y_la_respuesta_se_aceptan_solo_con_el_callsid_de_la_ll
         assert _sin_firma(f"/twilio/llamadas/{token}/voz", ajeno).status_code == 403
     assert _sin_firma("/twilio/llamadas/token-que-no-existe/voz", de_twilio).status_code == 403
     voz = _sin_firma(f"/twilio/llamadas/{token}/voz", de_twilio)
-    assert voz.status_code == 200 and "¿Podés venir" in voz.text
+    assert voz.status_code == 200 and "¿Te sirve" in voz.text
     # el estado llega firmado: sin firma no se acepta, ni con el CallSid
     assert _sin_firma(f"/twilio/llamadas/{token}/estado", {**de_twilio, "CallStatus": "completed"}).status_code == 403
-    assert llamadas.AL_PORTAL in _sin_firma(f"/twilio/llamadas/{token}/respuesta?intento=1", {**de_twilio, "Digits": "2"}).text
-    assert _uno("SELECT estado FROM llamadas_proveedor") == "rechazada" and len(twilio.sms) == 1
+    assert llamadas.AL_PORTAL in _sin_firma(f"/twilio/llamadas/{token}/respuesta?turno=1&silencios=1", de_twilio).text
+    assert _uno("SELECT estado FROM llamadas_proveedor") == "sin_respuesta" and len(twilio.sms) == 1
 
 
 def _ofrecido_el(tarea: int, ahora: datetime, limite: date) -> datetime:
@@ -212,7 +279,7 @@ def test_si_la_fecha_limite_no_deja_anticipacion_se_ofrece_el_primero_libre(twil
     assert _ofrecido_el(_tarea(), datetime(2027, 3, 1, 9, tzinfo=ZONA), date(2027, 3, 2)) == datetime(2027, 3, 2, 9, tzinfo=ZONA)
 
 
-@pytest.mark.parametrize("ruta", ["voz", "respuesta?intento=1", "estado"])
+@pytest.mark.parametrize("ruta", ["voz", "respuesta?turno=1&silencios=0", "estado"])
 def test_sin_firma_valida_da_403_con_una_twiml_que_corta(twilio, ruta, caplog):
     token, _ = _llamar(twilio, _tarea())
     # con la cabecera, la firma tiene que ser válida aunque el CallSid sea el de la llamada
@@ -221,73 +288,188 @@ def test_sin_firma_valida_da_403_con_una_twiml_que_corta(twilio, ruta, caplog):
     assert "<Hangup/>" in rechazo.text and "<html" not in rechazo.text
     registro = next(r.getMessage() for r in caplog.records if "firma de Twilio rechazada" in r.getMessage())
     assert f"url_validada={PUBLICA}/twilio/llamadas/<token>/{ruta}" in registro and token not in registro
-    assert _sin_firma(f"/twilio/llamadas/{token}/{ruta}", {"Digits": "1"}).status_code == 403
+    assert _sin_firma(f"/twilio/llamadas/{token}/{ruta}", {"SpeechResult": "sí"}).status_code == 403
     assert _uno("SELECT estado FROM llamadas_proveedor") == "iniciada"
 
 
-# ------------------------------------------------------------------ la respuesta
+# ------------------------------------------------------------------ la conversación por voz
 
 
-@pytest.mark.parametrize("datos", [{"Digits": "1"}, {"SpeechResult": "Sí, puedo."}])
-def test_con_1_o_si_se_confirma_con_la_herramienta_del_agente(twilio, datos):
+@pytest.mark.parametrize(("aprobar", "linea", "estado"), [(False, "Visita confirmada", "confirmada"),
+                                                        (True, "Fecha propuesta, la administración la confirma", "fecha_propuesta")])
+def test_si_acepta_por_voz_el_agente_guarda_la_fecha_y_la_dice_hablada(twilio, modelo, aprobar, linea, estado):
+    conversacion.cambiar_aprobar_fechas(_admin(), aprobar)
     tarea = _tarea()
     token, inicio = _llamar(twilio, tarea)
-    twiml = _responder(token, **datos).text
-    assert f"Listo, quedó confirmado {llamadas.fecha_hablada(inicio)}. ¡Gracias!" in twiml
-    assert _estado(tarea)[:2] == ("confirmada", inicio)
-    assert _eventos_llamada(tarea)[-1] == "Aceptó por teléfono"
-    assert _uno("SELECT count(*) FROM avisos WHERE tarea_id = :t", t=tarea) == 1  # como cualquier confirmación
-    assert twilio.sms == []
+    modelo.respuestas = [_ai("", ("confirmar_visita", {"inicio": f"{inicio:%Y-%m-%d %H:%M}"})), _ai("¡Genial, gracias!")]
+    twiml = _decir(token, "Sí, me sirve").text
+    assert "¡Genial, gracias!" in twiml and f"{linea}: {llamadas.fecha_hablada(inicio)}." in twiml
+    assert "<Hangup" in twiml and "<Gather" not in twiml
+    assert _estado(tarea)[0] == estado and _uno("SELECT estado FROM llamadas_proveedor") == "aceptada" and twilio.sms == []
+    # el agente supo que era por teléfono y vio el horario que se ofreció
+    assert "<canal>" in modelo.recibidos[0][1].content and "se ofreció" in modelo.recibidos[0][2].content
+    # cada turno queda en la conversación, marcado por teléfono, y la administración lo ve en el detalle
+    dicho, contestado = _chat(tarea)[-2:]
+    assert (dicho["clase"], dicho["texto"], dicho["telefono"]) == ("proveedor", "Sí, me sirve", True)
+    assert contestado["clase"] == "asistente" and contestado["telefono"] and linea in contestado["texto"]
+    assert "· por teléfono" in cliente_como(ADMIN, PALMERAS).get(f"/mantenimiento/tareas/{tarea}").text
 
 
-def test_con_el_interruptor_prendido_queda_propuesta(twilio):
-    conversacion.cambiar_aprobar_fechas(_admin(), True)
+def test_si_no_le_sirve_el_agente_repregunta_por_voz_y_despues_confirma(twilio, modelo):
     tarea = _tarea()
-    token, inicio = _llamar(twilio, tarea)
-    assert "a la administración, que lo confirma por el chat" in _responder(token, Digits="1").text
-    assert _estado(tarea) == ("fecha_propuesta", None, inicio)
+    token, _ = _llamar(twilio, tarea)
+    modelo.respuestas = [_ai("Dale. ¿Te queda bien el jueves a las 10 o el viernes a las 9?")]
+    twiml = _decir(token, "Ese día no puedo").text
+    assert "¿Te queda bien el jueves a las 10" in twiml and "<Gather" in twiml and "turno=2&amp;silencios=0" in twiml
+    assert _estado(tarea)[0] == "esperando_proveedor" and _uno("SELECT estado FROM llamadas_proveedor") == "iniciada"
+    with Session(postgres.engine()) as s:
+        otro = agenda.horarios_libres(s, PALMERAS, tarea, AHORA)[-1]
+    modelo.respuestas = [_ai("", ("confirmar_visita", {"inicio": f"{otro:%Y-%m-%d %H:%M}"})), _ai("Perfecto.")]
+    twiml = _decir(token, "Mejor más adelante", turno=2).text
+    assert f"Visita confirmada: {llamadas.fecha_hablada(otro)}." in twiml and "<Hangup" in twiml
+    assert _estado(tarea)[:2] == ("confirmada", otro)
+    assert "Ese día no puedo" in [m.content for m in modelo.recibidos[-1]]  # el agente ve el turno anterior
 
 
-def test_si_el_horario_ya_no_sirve_no_confirma_y_lo_manda_al_portal(twilio):
-    tarea = _tarea()
-    token, inicio = _llamar(twilio, tarea)
-    _sql("DELETE FROM horarios_visitas WHERE consorcio_id = :c AND dia_semana = :d", c=PALMERAS, d=inicio.weekday())
-    twiml = _responder(token, Digits="1").text
-    assert ("Ese horario ya no está disponible. Entrá al link que te compartió la administración: ahí podés elegir otro "
-            "horario o escribirnos. ¡Gracias!") in twiml and "SMS" not in twiml and "mensaje" not in twiml
-    assert _estado(tarea)[0] == "esperando_proveedor"
-    assert _eventos_llamada(tarea)[-2] == "Aceptó, pero el horario ya no estaba libre: se le pidió que coordine por el portal"
-    assert len(twilio.sms) == 1 and _uno("SELECT estado FROM llamadas_proveedor") == "rechazada"
-
-
-@pytest.mark.parametrize(("respuestas", "registrado"), [
-    ([{"Digits": "2"}], "No aceptó por teléfono: se le pidió que coordine por el portal"),
-    ([{"SpeechResult": "no, esa semana no"}], "No aceptó por teléfono: se le pidió que coordine por el portal"),
-    ([{}, {}], "No respondió: se le pidió que coordine por el portal"),
-])
-def test_2_no_o_sin_respuesta_lo_mandan_al_portal_y_se_intenta_el_sms(twilio, respuestas, registrado):
+def test_con_dos_silencios_seguidos_lo_manda_al_link_y_se_intenta_el_sms(twilio, modelo):
     tarea = _tarea()
     proveedor = _uno("SELECT proveedor_id FROM tareas WHERE id = :t", t=tarea)
     viejo = portal.generar_link(_admin(), proveedor)
     token, _ = _llamar(twilio, tarea)
-    for intento, datos in enumerate(respuestas, start=1):
-        twiml = _responder(token, intento, **datos).text
-        if intento < len(respuestas):  # sin respuesta, la primera vez repite la pregunta
-            assert "¿Podés venir" in twiml and "intento=2" in twiml and twilio.sms == []
+    twiml = _responder(token).text
+    assert llamadas.NO_TE_ESCUCHE in twiml and "silencios=1" in twiml and twilio.sms == []
+    twiml = _callar(token).text
     # no promete un SMS: el SMS es un intento extra
-    assert ("No hay problema. Entrá al link que te compartió la administración: ahí podés elegir otro horario o "
-            "escribirnos. ¡Gracias!") in twiml and "SMS" not in twiml and "mensaje" not in twiml
+    assert llamadas.AL_PORTAL in twiml and "<Hangup" in twiml and "SMS" not in twiml and "mensaje" not in twiml
+    assert modelo.recibidos == []  # sin nada que decir, no se llama al modelo
     sms = twilio.sms[0]
     assert sms["to"] == TELEFONO and sms["body"].startswith(
         "Hola, te escribimos de la administración del Edificio Las Palmeras por la revisión mensual del ascensor.")
     assert portal.pedido_del_link(_link_del_sms(sms))[1] == tarea
     # el link permanente sigue andando
     assert portal.proveedor_del_link(viejo) is not None and TestClient(crear_app()).get(f"/proveedor/{viejo}").status_code == 200
-    assert _estado(tarea)[0] == "esperando_proveedor"
-    assert _eventos_llamada(tarea)[-2:] == [registrado, "Se le mandó un SMS con el link al chat de este pedido"]
+    assert _eventos_llamada(tarea)[-2:] == ["No respondió: se le pidió que coordine por el portal",
+                                            "Se le mandó un SMS con el link al chat de este pedido"]
 
 
-def test_si_twilio_rechaza_el_sms_de_la_llamada_queda_registrado_y_sigue(twilio, caplog):
+def test_al_llegar_al_maximo_de_turnos_lo_manda_al_link(twilio, modelo):
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    modelo.respuestas = [_ai("¿Y qué otro día podrías?") for _ in range(llamadas.MAX_TURNOS)]
+    for turno in range(1, llamadas.MAX_TURNOS + 1):
+        twiml = _decir(token, f"No sé, déjame ver ({turno})", turno).text
+        assert ("<Gather" in twiml) == (turno < llamadas.MAX_TURNOS)
+    assert llamadas.AL_PORTAL in twiml and "<Hangup" in twiml
+    assert _eventos_llamada(tarea)[-2:] == [llamadas.SIN_CONFIRMAR["sin_acuerdo"], llamadas.SMS_ENVIADO]
+    assert "Llamada sin acuerdo" in [n["que"] for n in integracion.novedades([_admin()], datetime.now(ZONA))]
+
+
+@pytest.mark.parametrize("falla", ["modelo", "proceso"])
+def test_si_el_agente_falla_termina_con_el_link_y_queda_para_la_administracion(twilio, modelo, monkeypatch, falla):
+    if falla == "modelo":  # el agente responde con su texto fijo y una pregunta para la administración
+        modelo.falla = TimeoutError()
+    else:  # se deshace todo y el mensaje se guarda aparte, como en el portal
+        monkeypatch.setattr(coordinador, "atender", lambda *a, **k: 1 / 0)
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    twiml = _decir(token, "Sí, me sirve").text
+    assert llamadas.AL_PORTAL in twiml and "<Hangup" in twiml and "error" not in twiml.lower()
+    with Session(postgres.engine()) as s:
+        assert conversacion.pregunta_pendiente(s, tarea)
+    assert any(m["derivada"] and m["telefono"] and m["texto"] == "Sí, me sirve" for m in _chat(tarea))
+    assert _eventos_llamada(tarea)[-2:] == [llamadas.SIN_CONFIRMAR["derivada"], llamadas.SMS_ENVIADO]
+
+
+def test_si_el_turno_no_responde_a_tiempo_termina_con_el_link_y_se_cierra_solo(twilio, monkeypatch):
+    liberar = threading.Event()
+
+    def lento(*_, **__):
+        liberar.wait(10)
+        raise RuntimeError("el modelo no respondió")
+
+    monkeypatch.setattr(coordinador, "atender", lento)
+    monkeypatch.setattr(llamadas, "ESPERA_POR_PEDIDO", 0.1)
+    monkeypatch.setattr(llamadas, "ESPERA_TURNO", 0.3)
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    final, vueltas = _seguir(_responder(token, SpeechResult="Sí, me sirve"))
+    assert llamadas.AL_PORTAL in final.text and "<Hangup" in final.text and vueltas >= 1  # nunca el error de Twilio
+    liberar.set()
+    for _ in range(100):  # el turno termina aparte: la pregunta para la administración, el cierre y el SMS
+        if llamadas.SMS_ENVIADO in _eventos_llamada(tarea):
+            break
+        time.sleep(0.1)
+    assert _eventos_llamada(tarea)[-2:] == [llamadas.SIN_CONFIRMAR["derivada"], llamadas.SMS_ENVIADO]
+
+
+def test_un_turno_mas_largo_que_un_pedido_de_twilio_se_contesta_en_la_vuelta_siguiente(twilio, modelo, monkeypatch):
+    """Lo que pasó en la prueba real: Twilio corta cada pedido a los ~5 segundos y el agente tardó 6 o 7. El primer pedido
+    dice "Dame un segundo." y contesta con un Redirect; un pedido siguiente trae la respuesta."""
+
+    class Lento(Modelo):
+        def invoke(self, mensajes):
+            time.sleep(0.3)
+            return super().invoke(mensajes)
+
+    lento = Lento()
+    monkeypatch.setattr(coordinador, "obtener_llm", lambda *a, **k: lento)
+    monkeypatch.setattr(llamadas, "ESPERA_POR_PEDIDO", 0.2)
+    tarea = _tarea()
+    token, inicio = _llamar(twilio, tarea)
+    lento.respuestas = [_ai("", ("confirmar_visita", {"inicio": f"{inicio:%Y-%m-%d %H:%M}"})), _ai("¡Gracias!")]
+    respuesta = _responder(token, SpeechResult="Sí, me sirve")
+    assert "<Redirect" in respuesta.text and "vuelta=1" in respuesta.text
+    dichos = [respuesta.text]
+    while (volver := re.search(r"<Redirect[^>]*>([^<]+)</Redirect>", respuesta.text)):
+        respuesta = _twilio(html.unescape(volver.group(1)).removeprefix(PUBLICA))
+        dichos.append(respuesta.text)
+    assert f"Visita confirmada: {llamadas.fecha_hablada(inicio)}." in dichos[-1] and "<Hangup" in dichos[-1]
+    # "Dame un segundo." una sola vez por turno: en el primer pedido; las otras vueltas esperan en silencio
+    assert len(dichos) >= 3 and llamadas.UN_SEGUNDO in dichos[0]
+    assert not any(llamadas.UN_SEGUNDO in d or "<Say" in d for d in dichos[1:-1])
+    assert _estado(tarea)[:2] == ("confirmada", inicio) and twilio.sms == []
+
+
+@pytest.mark.parametrize("estado", ["confirmada", "fecha_propuesta"])
+def test_si_al_cortar_la_tarea_ya_tiene_fecha_no_se_registra_el_corte_ni_va_el_sms(twilio, estado):
+    tarea = _tarea()
+    token, _ = _llamar(twilio, tarea)
+    _sql("UPDATE tareas SET estado = :e WHERE id = :t", e=estado, t=tarea)  # se guardó mientras tanto
+    eventos = _eventos_llamada(tarea)
+    assert _twilio(f"/twilio/llamadas/{token}/estado", {"CallStatus": "completed"}).status_code == 200
+    assert (_eventos_llamada(tarea), twilio.sms, _uno("SELECT estado FROM llamadas_proveedor")) == (eventos, [], "aceptada")
+
+
+def test_si_el_turno_que_se_paso_del_tiempo_guarda_la_fecha_no_va_el_sms(twilio, modelo, monkeypatch):
+    liberar = threading.Event()
+
+    class Lento(Modelo):
+        def invoke(self, mensajes):
+            liberar.wait(10)
+            return super().invoke(mensajes)
+
+    lento = Lento()
+    monkeypatch.setattr(coordinador, "obtener_llm", lambda *a, **k: lento)
+    monkeypatch.setattr(llamadas, "ESPERA_POR_PEDIDO", 0.1)
+    monkeypatch.setattr(llamadas, "ESPERA_TURNO", 0.2)
+    tarea = _tarea()
+    token, inicio = _llamar(twilio, tarea)
+    lento.respuestas = [_ai("", ("confirmar_visita", {"inicio": f"{inicio:%Y-%m-%d %H:%M}"})), _ai("¡Gracias!")]
+    assert llamadas.AL_PORTAL in _decir(token, "Sí, me sirve").text
+    # Twilio corta con el link y avisa el estado mientras el turno sigue: el statusCallback espera a que termine
+    corte = threading.Thread(target=lambda: _twilio(f"/twilio/llamadas/{token}/estado", {"CallStatus": "completed"}))
+    corte.start()
+    liberar.set()
+    corte.join(10)
+    for _ in range(100):  # en cualquier orden, la llamada termina aceptada
+        if _uno("SELECT estado FROM llamadas_proveedor") != "iniciada":
+            break
+        time.sleep(0.1)
+    assert _estado(tarea)[:2] == ("confirmada", inicio) and _uno("SELECT estado FROM llamadas_proveedor") == "aceptada"
+    assert twilio.sms == [] and llamadas.SIN_CONFIRMAR["completed"] not in _eventos_llamada(tarea)
+
+
+def test_si_twilio_rechaza_el_sms_de_la_llamada_queda_solo_en_el_log_y_sigue(twilio, caplog):
     def rechaza(**_):  # la cuenta de prueba no deja mandar mensajes propios
         raise TwilioRestException(400, "/2010-04-01/Accounts/AC-prueba/Messages.json", code=572006,
                                   msg="Trial accounts can only send predefined messages")
@@ -295,12 +477,13 @@ def test_si_twilio_rechaza_el_sms_de_la_llamada_queda_registrado_y_sigue(twilio,
     twilio.messages = SimpleNamespace(create=rechaza)
     tarea = _tarea()
     token, _ = _llamar(twilio, tarea)
-    respuesta = _responder(token, Digits="2")
+    respuesta = _callar(token)
     assert respuesta.status_code == 200 and llamadas.AL_PORTAL in respuesta.text
-    assert _eventos_llamada(tarea)[-2:] == ["No aceptó por teléfono: se le pidió que coordine por el portal",
-                                            "No se pudo mandar el SMS"]
+    # la conversación la ve el proveedor: el SMS que no salió queda solo en el log
+    assert _eventos_llamada(tarea)[-1] == "No respondió: se le pidió que coordine por el portal"
+    assert "No se pudo mandar el SMS" not in _eventos_llamada(tarea)
     assert any("código=572006 http=400" in r.getMessage() for r in caplog.records)
-    assert "No aceptó por teléfono" in [n["que"] for n in integracion.novedades([_admin()], datetime.now(ZONA))]
+    assert "Llamada sin respuesta" in [n["que"] for n in integracion.novedades([_admin()], datetime.now(ZONA))]
 
 
 def test_el_edificio_se_dice_sin_lo_que_va_entre_parentesis(twilio):
@@ -308,16 +491,16 @@ def test_el_edificio_se_dice_sin_lo_que_va_entre_parentesis(twilio):
     token, _ = _llamar(twilio, tarea)
     twiml = _twilio(f"/twilio/llamadas/{token}/voz").text
     assert "del Edificio Las Palmeras por" in twiml and "(demo)" not in twiml
-    _responder(token, Digits="2")
+    _callar(token)
     assert "del Edificio Las Palmeras por" in twilio.sms[0]["body"] and "(demo)" not in twilio.sms[0]["body"]
 
 
 def test_una_llamada_ya_respondida_no_se_procesa_de_nuevo(twilio):
     tarea = _tarea()
     token, _ = _llamar(twilio, tarea)
-    _responder(token, Digits="2")
+    _callar(token)
     eventos = _eventos_llamada(tarea)
-    assert "<Say" not in _responder(token, Digits="1").text
+    assert "<Say" not in _decir(token, "Sí, me sirve").text
     _twilio(f"/twilio/llamadas/{token}/estado", {"CallStatus": "completed"})
     assert (_estado(tarea)[0], len(twilio.sms), _eventos_llamada(tarea)) == ("esperando_proveedor", 1, eventos)
 
@@ -379,7 +562,7 @@ def test_si_el_sms_del_pedido_falla_el_pedido_se_publica_igual(twilio, caplog):
     twilio.messages = SimpleNamespace(create=falla)
     tarea = _tarea(estado="pendiente")
     assert conversacion.publicar_pedidos(PALMERAS, AHORA) == 1
-    assert _estado(tarea)[0] == "esperando_proveedor" and _eventos_llamada(tarea) == ["No se pudo mandar el SMS"]
+    assert _estado(tarea)[0] == "esperando_proveedor" and _eventos_llamada(tarea) == []
     assert any("código=572006 http=400 mensaje='Trial accounts can only send predefined messages'" in r.getMessage()
                for r in caplog.records)
 

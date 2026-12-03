@@ -2,10 +2,12 @@
 corren con el almacén en memoria; los que necesitan la conversación guardada, contra la base y el portal."""
 from __future__ import annotations
 
+import inspect
 import json
 import re
 from dataclasses import replace
 from datetime import date, datetime, time, timedelta
+from types import SimpleNamespace
 
 import pytest
 from apoyo_web import cliente_como, vaciar_y_sembrar
@@ -14,15 +16,17 @@ from langchain_core.messages import AIMessage
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from consorcio import llm
 from consorcio.agente.semilla import PALMERAS
 from consorcio.almacen import postgres
 from consorcio.cli import main
 from consorcio.config import config
-from consorcio.mantenimiento import coordinador, evaluar
+from consorcio.llm import Contador
+from consorcio.mantenimiento import avisos, coordinador, evaluar
 from consorcio.mantenimiento.agenda import horarios_libres
 from consorcio.mantenimiento.coordinador import ContextoCoordinador, Trabajo, atender
 from consorcio.mantenimiento.herramientas import AlmacenEnMemoria
-from consorcio.mantenimiento.interpretacion import Contexto
+from consorcio.mantenimiento.interpretacion import Contexto, InterpretacionCierre
 from consorcio.mantenimiento.revision_diaria import revisar_consorcio
 from consorcio.mantenimiento.tareas import ZONA
 from consorcio.web.app import crear_app
@@ -223,7 +227,7 @@ def test_evaluar_con_el_agente_corre_dev_con_el_modelo_simulado_y_escribe_el_jso
     (archivo,) = tmp_path.iterdir()
     assert archivo.name.endswith("-mantenimiento-agente-dev-fake.json")
     salida = json.loads(archivo.read_text(encoding="utf-8"))
-    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.4.1")
+    assert (salida["n"], salida["modelo"], salida["skill_version"]) == (33, "fake", "0.5.0")
     assert salida["tipos"]["proveedor"]["etiqueta"]["n"] == 0  # el agente no clasifica: su etiqueta no se mide
     assert salida["tipos"]["proveedor"]["paso"]["n"] == 21 and salida["tipos"]["proveedor"]["errores_del_modelo"] == 0
 
@@ -285,3 +289,29 @@ def test_una_respuesta_cortada_por_el_tope_de_tokens_no_se_publica(modelo):
     cortada.response_metadata = {"stop_reason": "max_tokens", "normalized_finish_reason": "length"}
     r, _ = _atender(modelo, cortada)
     assert (r.respuesta, r.error) == (coordinador.ESCALADA, True) and r.resumen
+
+
+def test_el_proveedor_del_mantenimiento_llega_a_cada_llamada_al_modelo(monkeypatch):
+    """`invocar_texto` sumó `formato` antes de `proveedor`: pasado por posición, el proveedor caía en `formato` y regía
+    LLM_PROVIDER (el pedido salía "[fake] respuesta"). Las falsas tienen la firma de las reales."""
+    monkeypatch.setattr(config, "llm_provider", "fake")
+    monkeypatch.setattr(config, "mantenimiento_llm_provider", "anthropic")
+    monkeypatch.setattr(coordinador, "tope_excedido", lambda: False)
+    recibidos = []
+
+    def como(real, salida):
+        firma = inspect.signature(real)
+
+        def falsa(*args, **kwargs):
+            recibidos.append(firma.bind(*args, **kwargs).arguments.get("proveedor"))
+            return salida
+        return falsa
+
+    monkeypatch.setattr(coordinador, "invocar_texto", como(llm.invocar_texto, "Hola"))
+    monkeypatch.setattr(avisos, "invocar_texto", como(llm.invocar_texto, "Aviso"))
+    monkeypatch.setattr(coordinador, "invocar_estructurado",
+                        como(llm.invocar_estructurado, InterpretacionCierre(resultado="realizada")))
+    coordinador.redactar_pedido(CONTEXTO, Contador())
+    avisos.redactar(SimpleNamespace(tipo="Revisión mensual", equipo="Ascensor", consorcio_id="a", id=1), Contador())
+    coordinador.interpretar_cierre("Vino y lo hizo")
+    assert recibidos == ["anthropic"] * 3

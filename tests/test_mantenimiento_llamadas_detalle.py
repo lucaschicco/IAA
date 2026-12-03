@@ -91,10 +91,10 @@ def test_el_boton_dice_llamando_y_el_estado_de_la_llamada_aparece_en_la_conversa
     token = twilio.token(0)
     _twilio(f"/twilio/llamadas/{token}/voz", {"CallSid": "CA1"})  # atendió
     assert 'Llamando al proveedor… <span class="estado">en curso</span>' in admin.get(detalle).text
-    _twilio(f"/twilio/llamadas/{token}/respuesta?intento=1", {"Digits": "2"})
+    _twilio(f"/twilio/llamadas/{token}/respuesta?turno=1&silencios=1", {})  # calló dos veces seguidas
     _final(token)
     pagina = admin.get(detalle).text
-    assert 'Llamada al proveedor <span class="estado">terminada</span>' in pagina and "No aceptó" in pagina
+    assert 'Llamada al proveedor <span class="estado">terminada</span>' in pagina and "No respondió" in pagina
     assert f"{detalle}/llamar" in pagina and 'hx-trigger="every 10s"' in pagina  # vuelve el botón
 
 
