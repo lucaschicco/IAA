@@ -224,6 +224,8 @@ meses es de expensas. Para la del perro no se propuso nada, porque la causa es l
 
 Medir cuánto cuesta y cuánto tarda cada consulta, y compararlo con el tiempo que hoy le lleva a una persona.
 
+La proyección del costo de operar un consorcio por mes, con modelo, Twilio y servidor, está en `docs/costos.md`.
+
 ### Agente
 
 Cada mensaje suma una llamada al modelo para el router. En dev, con `gemini-3.5-flash-lite` (0,30 y 2,50
