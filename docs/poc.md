@@ -4,6 +4,11 @@ Estado al 01/11/2026. Este documento describe lo que el agente **hace hoy**, pas
 números medidos. Lo que todavía no existe está al final, en "Qué no hace todavía". El diseño completo
 previsto está en el README y en `docs/informe.md` §5; las decisiones y los tropiezos, en `docs/bitacora.md`.
 
+**Lo que no cubre:** el módulo de mantenimiento preventivo (proveedores, tareas, agente coordinador, avisos y
+Twilio), que entró entre el 30/11 y el 02/12. Está resumido en el README (§1 y §8.7) y descripto entero en
+`docs/mantenimiento.md`. Los resultados medidos más recientes están en `docs/informe.md` §8 y §9, y el costo de
+operar, en `docs/costos.md`.
+
 ## 1. Qué es
 
 Un asistente para la administración de un consorcio al que se le habla por la web de pruebas, por

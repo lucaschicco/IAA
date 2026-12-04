@@ -6,10 +6,12 @@ Es un asistente para la administración de consorcios:
 
 - responde consultas sobre reglamento, actas y expensas citando la fuente;
 - registra reclamos y deriva a una persona lo que no puede resolver;
+- coordina los mantenimientos preventivos del edificio con los proveedores y avisa a los vecinos;
 - en las acciones importantes, la administración revisa antes de que se ejecuten.
 
 Para ver cómo funciona hoy la prueba de concepto, con diagramas, el paso a paso de cada petición, números medidos
-y límites, leer [`docs/poc.md`](docs/poc.md).
+y límites, leer [`docs/poc.md`](docs/poc.md). El módulo de mantenimiento está en
+[`docs/mantenimiento.md`](docs/mantenimiento.md), y el costo de operar el sistema, en [`docs/costos.md`](docs/costos.md).
 
 ## Índice
 
@@ -35,6 +37,16 @@ flowchart TD
     A["Administración<br/><small>carga, consulta, aprueba</small>"] --> W
     W["Web (FastAPI + htmx)<br/><small>chat, documentos, bandeja</small>"] --> AG
     T["Telegram<br/><small>congelado, sin router</small>"] --> TO
+    P["Proveedores<br/><small>sin cuenta, por link</small>"] --> PP["Portal del proveedor<br/><small>chat por pedido</small>"]
+
+    subgraph M[Mantenimiento]
+        RD["Revisión diaria<br/><small>sin modelo: vencimientos, recordatorios, escalados</small>"] --> TA["Tareas"]
+        TA --> CO["Agente coordinador<br/><small>modelo con herramientas</small>"]
+        PP --> CO
+        CO --> AV["Avisos a vecinos y consejo"]
+        TW["Twilio<br/><small>SMS y llamada, opcional</small>"] --> P
+        TA --> TW
+    end
 
     subgraph S[Sistema]
         AG["Agente: router<br/><small>1 llamada al modelo</small>"]
@@ -57,16 +69,24 @@ flowchart TD
     F2 --> O2["Importe exacto por SQL"]
     F3 --> O3["Bandeja de aprobación"]
     F4 --> O3
+    TA --> PG
+    CO -- "escalados y fechas a aprobar" --> O3
 ```
 
 - **Consultas:** el sistema busca en los documentos o en las tablas y responde citando. Si no puede verificar la
   cita contra el texto original, deriva a la administración.
 - **Importes:** salen siempre de SQL sobre las liquidaciones, nunca del modelo.
 - **Acciones:** un reclamo queda como solicitud pendiente, y la administración la aprueba, edita o rechaza.
+- **Mantenimiento:** una revisión diaria, sin modelo, detecta los vencimientos de los mantenimientos programados y
+  crea una tarea por cada uno. El agente coordinador conversa con el proveedor en su portal y acuerda día y hora
+  dentro del horario de visitas del edificio. Las fechas las valida el código, no el modelo. Con la visita confirmada
+  salen los avisos a los vecinos y al consejo, y después la administración cuenta cómo fue la visita. Lo que el agente
+  no puede resolver se escala a la administración. Ver §8.7.
 - **Aislamiento:** cada consorcio es una base lógica (`consorcio_id`) y nada cruza entre consorcios. La única
   excepción es el CRM de plataforma, que solo muestra agregados.
 
-En el diseño original había dos flujos más, facturas y proveedores, que no entran en esta etapa.
+En el diseño original había un flujo más, facturas, que no entra en esta etapa. Proveedores y calendario entraron
+con el módulo de mantenimiento.
 
 ## 2. Estado y próximos pasos
 
@@ -92,7 +112,8 @@ La lista detallada de tareas, con lo que encontró el QA y su prioridad, está e
 - [x] Una base por consorcio, crudos en S3 y control de duplicados por hash y por período (01/11)
 - [x] Telegram: PDF → ingesta, texto → consulta, `/expensas` (congelado, sin router)
 - [x] Set de 36 mensajes para evaluar el router y `consorcio evaluar-agente`, que lo compara contra un router por
-  palabras clave (23/11). Falta la corrida con un modelo real
+  palabras clave (23/11). Corrido en dev y una vez en test con Claude Haiku 5.5: intención 17 de 18 contra 10 de 18
+  del router por palabras (29/11, `docs/evaluaciones/2026-11-29-agente-test.md`)
 - [ ] Que un 429 de cuota diaria corte enseguida y no cree una derivación
 - [ ] WhatsApp (la API de Meta pide número de negocio, verificación y webhook público)
 
@@ -107,9 +128,20 @@ La lista detallada de tareas, con lo que encontró el QA y su prioridad, está e
 - [x] Datos personales tapados en las trazas de MLflow y comando para borrar las viejas
   (`docs/2026-11-27-spec-privacidad-trazas.md`, 28/11)
 
+- [x] Ver el PDF original de un documento desde `/documentos` (02/12)
+
+**Mantenimiento** (`docs/mantenimiento.md`)
+- [x] Proveedores, mantenimientos programados, horario de visitas, calendario y feriados (30/11–01/12)
+- [x] Revisión diaria: tareas, recordatorios y escalados, sin modelo (30/11)
+- [x] Portal del proveedor con chat y agente coordinador con herramientas (01–02/12)
+- [x] Avisos a vecinos y consejo, cierre de la visita interpretado por el agente y comprobante (02/12)
+- [x] Llamada y SMS al proveedor con Twilio, para la demo (02/12)
+- [x] Evaluación en test sobre 31 casos: el agente acierta el paso siguiente en 29 contra 18 del baseline sin modelo
+  (02/12, `docs/evaluaciones/2026-12-02-mantenimiento-test.md`)
+
 **Cierre**
-- [ ] Correr la evaluación sobre el set de test
-- [ ] Medir costos y tiempos para el informe
+- [x] Correr la evaluación sobre el set de test: consultas, agente y mantenimiento (29/11 y 02/12)
+- [x] Medir costos y tiempos para el informe (informe §9) y estimar el costo de operar (`docs/costos.md`)
 - [ ] Completar el informe y armar la presentación
 
 ## 3. Stack
@@ -125,6 +157,7 @@ La lista detallada de tareas, con lo que encontró el QA y su prioridad, está e
 | Web | FastAPI, Uvicorn, Jinja2, htmx vendorizado y CSS propio |
 | Login | argon2-cffi, PyJWT (API JSON), email-validator |
 | Observabilidad | MLflow (runs y trazas GenAI) y tablas de costo propias |
+| Mantenimiento | holidays (feriados), phonenumbers (teléfono del proveedor) y Twilio (llamada y SMS, opcional) |
 | Telegram | python-telegram-bot, con long polling |
 | Calidad | pytest, ruff (`E,F,I,UP,B`, línea 100) y httpx para los tests web |
 
@@ -135,14 +168,15 @@ src/consorcio/          paquete Python (mapa de módulos en src/LEEME.md)
   ingesta/              tool 1: PDF → clasificar → extraer → estructurar → persistir
   consulta/             tool 2: buscar → extraer citas → verificar → redactar
   agente/               router, flujos, bandeja, memoria, certeza, revisión, panel, semilla demo
+  mantenimiento/        revisión diaria, tareas, agenda, agente coordinador, avisos, cierre, portal, llamadas
   almacen/              postgres.py (todo el SQL) y crudos.py (S3)
-  web/                  FastAPI: rutas, sesión/CSRF, cargas en segundo plano, plantillas, estáticos
+  web/                  FastAPI: rutas, mantenimiento, portal del proveedor, Twilio, sesión/CSRF, cargas, plantillas
   auth/                 login: cuentas, Argon2, invitaciones, API JSON con JWT
   canales/              telegram.py y formato.py (textos compartidos con la web)
   llm.py · config.py · identidad.py · tope.py · crm.py · observabilidad.py · datos_personales.py · texto.py · cli.py
-skills/                 prompts versionados: ingesta, consulta, agente (SKILL.md con version:)
-migraciones/            Alembic, de 0001_base a 0011_administraciones
-tests/                  pytest con el proveedor fake (unos 940 tests)
+skills/                 prompts versionados: ingesta, consulta, agente, mantenimiento (SKILL.md con version:)
+migraciones/            Alembic, de 0001_base a 0024_llamada_atendida
+tests/                  pytest con el proveedor fake (más de 900 funciones de test)
 scripts/e2e_web.py      prueba de punta a punta por HTTP contra la web levantada
 datos/                  normativa, documentos y expensas reales, facturas, evaluación (ver docs/fuentes.md)
 docs/                   poc, informe, bitácora, evaluaciones/, diseno/ (spec de la web), observabilidad, consigna
@@ -206,6 +240,9 @@ docker compose exec -d -T \
 | `WEB_MAX_MB_PDF`, `WEB_SESION_HORAS` | `20`, `8` | Tamaño máximo de un PDF y duración de la sesión |
 | `JWT_SECRETO` | vacío | Solo para la API JSON del login (`make api`) |
 | `S3_ENDPOINT_URL`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | SeaweedFS local | Sin endpoint, la ingesta sigue sin guardar el crudo, con un warning |
+| `MANTENIMIENTO_LLM_PROVIDER`, `MANTENIMIENTO_LLM_MODEL` | vacío (los de arriba) | Modelo del agente de mantenimiento. Necesita un proveedor con herramientas (Anthropic, Google u OpenAI) |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_NUMERO`, `URL_PUBLICA` | vacío | Llamada y SMS al proveedor. Sin las cuatro no aparece el botón "Llamar al proveedor". `URL_PUBLICA` es la dirección pública de la web (túnel o servidor) |
+| `TWILIO_VOZ`, `NGROK_AUTHTOKEN` | `Polly.Lupe-Neural`, vacío | Voz de la llamada y token del túnel de ngrok |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHATS_PERMITIDOS` | vacío | Bot y lista blanca de chats |
 | `DIR_PROCESADOS`, `DIR_ENTRADA` | `datos/procesados`, `datos/entrada` | Salidas de la ingesta y PDFs recibidos |
 
@@ -226,6 +263,9 @@ Los precios por millón de tokens, usados para el costo y el tope, están en `co
 | `make expensas QUE=resumen\|rubros\|gastos\|unidades [PERIODO=AAAA-MM] [UNIDAD=5-D] [TEXTO=...]` | Liquidaciones por SQL, sin modelo |
 | `make evaluar-consultas [PARTICION=dev\|test\|todas] [CON_MODELO=1]` | recall@3 del buscador y, con modelo, calidad de las respuestas |
 | `make evaluar-agente [PARTICION=dev\|test] [ROUTER=ambos\|modelo\|palabras] [DETALLE=1]` | Router del modelo contra uno por palabras clave, sobre los datos de `sembrar-demo`. Test pide `TEST_FINAL=1` |
+| `make diagnosticar-agente [ARCHIVO=...] [COMPARAR=...]` | Causa de cada falla de una corrida de `evaluar-agente` en dev, sin modelo |
+| `make evaluar-mantenimiento [METODO=baseline\|agente] [PARTICION=dev]` | Agente de mantenimiento contra el baseline sin modelo. Test pide `CONFIRMAR_TEST=1` |
+| `make revisar-mantenimiento [FECHA=AAAA-MM-DD]` | Tarea diaria del mantenimiento: a mano o con un cron del host |
 | `make evaluar-ocr PDF=... REF=...` | Compara la transcripción contra una referencia hecha a mano |
 | `make web` / `web-logs` / `web-down` | Web en el 8000 |
 | `make sembrar-demo` | Consorcios y usuarios inventados, idempotente |
@@ -244,9 +284,10 @@ Los precios por millón de tokens, usados para el costo y el tope, están en `co
 
 ### CLI (`consorcio ...`, dentro de `app`)
 
-`ingestar`, `clasificar`, `evaluar-ocr`, `preguntar`, `expensas`, `evaluar-consultas`, `evaluar-agente`, `documentos`, `consorcios`,
-`administraciones`, `migrar`, `actualizar-base`, `consultas`, `gasto`, `borrar-trazas`, `sembrar-demo`, `dibujar-grafo`
-y `bot`.
+`ingestar`, `clasificar`, `evaluar-ocr`, `preguntar`, `expensas`, `evaluar-consultas`, `evaluar-agente`,
+`evaluar-mantenimiento`, `diagnosticar-agente`, `documentos`, `consorcios`, `administraciones`, `migrar`,
+`actualizar-base`, `consultas`, `gasto`, `borrar-trazas`, `sembrar-demo`, `revisar-mantenimiento`,
+`reiniciar-demo-mantenimiento`, `dibujar-grafo` y `bot`.
 `consorcio <cmd> --help` muestra las opciones. Ejemplos:
 
 ```bash
@@ -336,7 +377,7 @@ buscar (Postgres tsvector 'spanish', sin modelo) → extraer (≤ 3 citas textua
   - `revision.py`: la administración califica las respuestas;
   - `panel.py` y `ficha.py`: vistas por consorcio;
   - `semilla.py`: datos de `sembrar-demo`.
-- **Prompt:** `skills/agente/SKILL.md` (0.1.3). La consulta usa `skills/consulta/SKILL.md` (0.3.0) y la ingesta
+- **Prompt:** `skills/agente/SKILL.md` (0.1.5). La consulta usa `skills/consulta/SKILL.md` (0.4.0) y la ingesta
   `skills/ingesta/SKILL.md` (0.2.0).
 
 ### 8.4 Web (`web/`)
@@ -352,6 +393,12 @@ redirige a `/entrar`, salvo `/salud`, `/entrar`, `/registro` y los estáticos.
 | `/chat`, `/chat/mensaje`, `/chat/feedback`, `/chat/elevar` | vecinos | Chat con el agente, opinión sobre la respuesta y "Pasar a la administración" |
 | `/mis-solicitudes` | vecinos | Reclamos y derivaciones propios, con la respuesta |
 | `/documentos`, `/documentos/cargas` | todos (cargar: administración) | Listado; carga de hasta 10 PDFs en segundo plano con polling |
+| `/documentos/{id}/pdf` | miembros del consorcio | El PDF original, desde el bucket; de otro consorcio da 404 |
+| `/avisos` | vecinos y consejo | Avisos de visitas de mantenimiento, con marca de leído |
+| `/mantenimiento/tareas`, `/planes`, `/proveedores`, `/agenda`, `/calendario` | administración | Tareas con su conversación, mantenimientos programados, proveedores y sus links, horario de visitas y calendario |
+| `/mantenimiento/consejo` | consejo | Solo lectura: programados, próximas visitas, lo realizado y el cumplimiento de los proveedores |
+| `/proveedor/{token}`, `/proveedor/pedido/{token}` | proveedor, sin cuenta | Portal con sus pedidos y el chat de cada uno; el link por tarea abre solo esa tarea |
+| `/twilio/llamadas/{token}/…` | Twilio | Webhooks de la llamada, públicos y con firma verificada |
 | `/bandeja`, `/bandeja/{id}/aprobar\|editar\|rechazar\|resolver` | administración | Solicitudes pendientes |
 | `/revisar`, `/revisar/{turno_id}` | administración | Calificar respuestas del agente |
 | `/consultar` | administración | Consultas sobre los documentos (k=5, sin crear solicitud) |
@@ -389,15 +436,44 @@ redirige a `/entrar`, salvo `/salud`, `/entrar`, `/registro` y los estáticos.
   - se chequea antes de cada corrida, así que no reemplaza al tope de la consola del proveedor.
 - **MLflow** (http://localhost:5000, experimento `consorcio-ingesta`): runs con métricas y trazas GenAI de
   LangGraph. Qué se guarda y quién lo ve está en `docs/observabilidad.md`.
-- **Costo medido** con Claude Haiku 5.5 (25/11): unos 0,001 USD y 2 s por consulta.
+- **Costo medido** con Claude Haiku 5.5: unos 0,0009 USD y 2,7 s por consulta con cita, y 0,00076 USD por mensaje
+  de un proveedor al agente de mantenimiento. Los números están en el informe §9, y la proyección mensual, en
+  `docs/costos.md`.
 
-### 8.7 Telegram (`canales/telegram.py`)
+### 8.7 Mantenimiento (`mantenimiento/`)
+
+El diseño completo, con estados, plazos y pantallas, está en `docs/mantenimiento.md`.
+
+- **Revisión diaria** (`revision_diaria.py`, `make revisar-mantenimiento`): sin modelo, salvo el pedido de cada tarea
+  nueva. Crea una tarea por vencimiento, manda recordatorios y escala lo que no avanza. Correrla dos veces el mismo
+  día no duplica nada. Se corre a mano o con un cron del host; en la demo, desde el botón "Correr revisión".
+- **Agente coordinador** (`coordinador.py`, `herramientas.py`): un grafo de LangGraph aparte del agente de los
+  vecinos, con su skill (`skills/mantenimiento/SKILL.md`, 0.4.0). Conversa con el proveedor y usa herramientas para
+  ver horarios libres, verificar uno, confirmar la visita, registrar una cancelación, pasar a la administración o
+  escalar. Hasta 5 herramientas por mensaje.
+- **Lo que decide el código:** las fechas válidas (`agenda.py`: horario de visitas, feriados, duración y tolerancia),
+  los estados, los destinatarios de los avisos y el próximo vencimiento. El modelo redacta e interpreta, y devuelve
+  salidas estructuradas.
+- **Aprobación humana:** con el interruptor prendido, las fechas y los avisos esperan la aprobación de la
+  administración. Lo escalado aparece en la Bandeja y en el Panel (`integracion.py`).
+- **Avisos** (`avisos.py`): con la visita confirmada, el modelo escribe un texto corto y el código le agrega el bloque
+  fijo con el día, el horario y quién da el acceso. Si el modelo falla, sale una plantilla.
+- **Cierre** (`cierre.py`): la administración cuenta en texto libre cómo fue la visita, el agente lo interpreta
+  (realizada, no vino, no pudo entrar, parcial o requiere seguimiento) y se puede adjuntar un comprobante.
+- **Portal del proveedor** (`portal.py`): sin cuenta, por un link permanente por proveedor o un link por tarea. En la
+  base va solo el hash del token.
+- **Twilio** (`llamadas.py`, opcional): llamada al proveedor con el horario ofrecido y SMS con el link de la tarea.
+- **Demo:** `make sembrar-demo` crea proveedores y mantenimientos programados en Palmeras y Robles. En
+  Mantenimiento > Tareas, "Correr revisión" corre la revisión diaria en la fecha elegida y "Reiniciar demo" borra las
+  tareas. Los dos botones aparecen solo con `WEB_SELECTOR_USUARIOS=true`.
+
+### 8.8 Telegram (`canales/telegram.py`)
 
 Está congelado hasta terminar la web. Usa long polling y las mismas tools, sin router (ver §12).
 
 ## 9. Modelo de datos
 
-El esquema se versiona con Alembic (`migraciones/versions/0001` a `0011`). `crear_tablas()` sube a head solo una
+El esquema se versiona con Alembic (`migraciones/versions/0001` a `0024`). `crear_tablas()` sube a head solo una
 base vacía; con otra frena y dice qué comando correr (`make db-actualizar`). Nunca se edita una revisión ya
 aplicada: se agrega una nueva y se comprueba con `alembic check`.
 
@@ -409,6 +485,7 @@ aplicada: se agrega una nueva y se comprueba con `alembic check`.
 | Expensas | `liquidaciones`, `liquidacion_rubros`, `liquidacion_gastos`, `liquidacion_unidades` |
 | Usuarios | `usuarios` (Argon2, `activo`, `plataforma`), `unidades_funcionales`, `membresias` (rol: `administracion`, `consejo`, `propietario`, `inquilino`), `invitaciones`, `accesos` |
 | Agente | `conversaciones`, `mensajes` (texto), `turnos` (solo métricas, certeza), `solicitudes` (derivaciones y reclamos), `revisiones` |
+| Mantenimiento | `proveedores`, `planes_mantenimiento`, `planes_unidades`, `horarios_visitas`, `tareas`, `tareas_eventos`, `avisos`, `avisos_lecturas`, `links_proveedor`, `links_tarea`, `llamadas_proveedor`, `ajustes_mantenimiento` |
 | Costos | `consultas`, `llamadas_modelo`, `gastos_modelo`, `cargas` |
 
 El id de un documento es `<consorcio>:<hash>`, así que el mismo PDF en dos consorcios da dos documentos
@@ -437,7 +514,8 @@ make lint
   ```
 
 - **Resultados y tiempos:**
-  - la suite completa dio 943 passed y 0 skipped el 25/11, en unos 7 minutos;
+  - la suite completa dio 943 passed y 0 skipped el 25/11, en unos 7 minutos. Desde entonces se sumaron los tests
+    del mantenimiento y del PDF de documentos, así que hoy son más y tarda más;
   - con poca RAM, correrla en dos partes (`tests/test_[a-l]*.py` y `tests/test_[m-z]*.py`).
 - **Qué cubre cada grupo:**
   - **ingesta y almacén:** `test_ingesta`, `test_duplicados`, `test_crudos`, `test_almacen`, `test_migraciones`;
@@ -448,6 +526,8 @@ make lint
   - **login y altas:** `test_auth`, `test_alta`, `test_identidad`, `test_administraciones`;
   - **CRM, tope y observabilidad:** `test_crm`, `test_crm_web`, `test_tope`, `test_observabilidad`,
     `test_datos_personales`;
+  - **mantenimiento:** los 17 archivos `test_mantenimiento_*` (agenda, revisión, coordinador, portal, avisos, cierre,
+    llamadas, trazas y evaluación);
   - **otros:** `test_recorrido` (recorre todas las pantallas con los datos demo y el fake guionado), `test_semilla`,
     `test_telegram`, `test_entorno`.
 
@@ -458,6 +538,9 @@ make lint
   `docs/evaluaciones/<fecha>-consultas-test.json`, que es lo que muestra el CRM.
 - Evaluación del agente: `make sembrar-demo` y después `make evaluar-agente PARTICION=dev`. El plan está fijado en
   `docs/evaluaciones/2026-11-21-plan-agente.md`: test se corre una sola vez, con `TEST_FINAL=1`.
+- Evaluación del mantenimiento: `make evaluar-mantenimiento METODO=agente` contra `METODO=baseline`, sobre los casos
+  de `datos/mantenimiento/`. El plan está en `docs/evaluaciones/2026-12-01-plan-mantenimiento.md`, y la corrida única
+  en test, en `2026-12-02-mantenimiento-test.md`.
 
 ### 10.3 Punta a punta por HTTP (`scripts/e2e_web.py`)
 
@@ -502,9 +585,10 @@ make sembrar-demo            # sin modelo, sin bucket y sin datos/
 make web                     # http://127.0.0.1:8000
 ```
 
-`sembrar-demo` crea dos consorcios inventados, `demo-palmeras` y `demo-robles`, cada uno con reglamento, acta y dos
-liquidaciones. Salvo el de plataforma, los usuarios también entran con `<usuario>@demo.test` y la contraseña
-`demo-consorcio-2026`:
+`sembrar-demo` crea dos consorcios inventados, `demo-palmeras` y `demo-robles`, cada uno con reglamento, acta, dos
+liquidaciones, tres proveedores y cuatro mantenimientos programados. Se puede correr de nuevo sin duplicar nada: una
+base sembrada antes del módulo de mantenimiento necesita correrlo otra vez para tenerlo. Salvo el de plataforma, los
+usuarios también entran con `<usuario>@demo.test` y la contraseña `demo-consorcio-2026`:
 
 | Usuario | Qué ve |
 |---|---|
@@ -512,15 +596,28 @@ liquidaciones. Salvo el de plataforma, los usuarios también entran con `<usuari
 | `demo-prop-palmeras` | Propietario de la UF 3 de Palmeras: chat, documentos y sus solicitudes |
 | `demo-prop-robles` | Propietario de la UF 1 de Robles: lo mismo, en otro consorcio |
 | `demo-multi` | Propietario en Palmeras y administración en Robles: elige consorcio al entrar |
+| `demo-admin-dos` | Administración de Palmeras y de Robles: va al Panel de los dos |
+| `demo-consejo` | Consejo de Palmeras y de Robles: avisos y la vista de mantenimiento del consejo |
 | `demo-plataforma` | Equipo de plataforma, sin membresías: va directo a `/crm` |
 
-**Para probar:**
+**Para probar el asistente:**
 
 1. preguntar por el reglamento o las expensas;
 2. pedir un listado de documentos;
 3. cargar un reclamo;
 4. aprobarlo desde la bandeja con el administrador;
 5. ver la respuesta en "Mis solicitudes".
+
+**Para probar el mantenimiento:**
+
+1. entrar como administración de Palmeras e ir a Mantenimiento > Tareas;
+2. "Reiniciar demo" y después "Correr revisión": se crea la tarea del ascensor y sale el pedido al proveedor;
+3. en Proveedores, generar el link del proveedor y abrirlo en una ventana de incógnito;
+4. chatear como proveedor hasta acordar una fecha. Con el interruptor de aprobación prendido, la fecha y el aviso
+   esperan que la administración los apruebe desde la tarea; después se ven en el calendario y en Avisos.
+
+Los documentos demo no tienen PDF guardado, así que en `/documentos` no se pueden abrir. Para ver un PDF, cargar uno
+desde la web con el bucket configurado (`S3_ENDPOINT_URL`).
 
 **Cuentas reales.** Una cuenta real se crea desde una invitación:
 
