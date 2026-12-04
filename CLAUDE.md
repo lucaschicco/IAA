@@ -29,9 +29,9 @@ Idioma del proyecto: **español** en docs, nombres, mensajes de commit y textos 
 | Ruta | Qué hay |
 |---|---|
 | `src/consorcio/` | El paquete. El mapa de módulos está en `src/LEEME.md` (actualizarlo al agregar uno) |
-| `skills/{ingesta,consulta,agente}/SKILL.md` | Prompts versionados (frontmatter `version:`). Los prompts no van en el código |
-| `migraciones/versions/` | Alembic, de `0001_base` a `0011_administraciones`. Toda tabla o columna nueva lleva una revisión |
-| `tests/` | pytest (unos 940 tests). Usan el proveedor `fake`: no gastan tokens |
+| `skills/{ingesta,consulta,agente,mantenimiento}/SKILL.md` | Prompts versionados (frontmatter `version:`). Los prompts no van en el código |
+| `migraciones/versions/` | Alembic, de `0001_base` a `0024_llamada_atendida`. Toda tabla o columna nueva lleva una revisión |
+| `tests/` | pytest (más de 900 funciones de test). Usan el proveedor `fake`: no gastan tokens |
 | `scripts/e2e_web.py` | Prueba de punta a punta contra la web levantada (carga masiva y preguntas como un navegador) |
 | `datos/` | Documentos **reales** del consorcio Mercedes 274, normativa, preguntas de evaluación (ver §9) |
 | `docs/` | `poc.md` (cómo funciona hoy), `informe.md`, `bitacora.md`, `evaluaciones/`, `diseno/` (spec de la web), `observabilidad.md`, `fuentes.md`, `consigna.md`, `propuesta/` |
