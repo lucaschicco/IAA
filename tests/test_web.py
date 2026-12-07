@@ -829,11 +829,17 @@ def test_los_cortes_tienen_texto_propio(monkeypatch, final, esperado):
 # ------------------------------------------------------------------ configuración del despliegue
 
 
-def test_servicio_web_de_compose_con_perfil_y_solo_local():
+def test_servicio_web_de_compose_arranca_solo_y_solo_local():
     compose = yaml.safe_load((RAIZ / "docker-compose.yml").read_text(encoding="utf-8"))
     web = compose["services"]["web"]
-    assert web["profiles"] == ["web"] and web["ports"] == ["127.0.0.1:8000:8000"]
-    assert web["command"] == "uvicorn --factory consorcio.web.app:crear_app --host 0.0.0.0 --port 8000"
+    # Sin perfil: `docker compose up` la levanta. El puerto se publica solo en la máquina local.
+    assert "profiles" not in web and web["ports"] == ["127.0.0.1:${WEB_PUERTO:-8000}:8000"]
+    script = web["command"][-1]
+    assert "consorcio sembrar-demo" in script
+    assert "exec uvicorn --factory consorcio.web.app:crear_app --host 0.0.0.0 --port 8000" in script
+    # El .env es opcional, y lo que diga manda sobre los defaults del modo demo
+    assert web["env_file"] == [{"path": ".env", "required": False}]
+    assert web["environment"]["WEB_SELECTOR_USUARIOS"] == "${WEB_SELECTOR_USUARIOS:-true}"
 
 
 def test_conversacion_guarda_usuario_y_consorcio_de_la_sesion():

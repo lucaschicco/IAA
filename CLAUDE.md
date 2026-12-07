@@ -40,20 +40,17 @@ Idioma del proyecto: **español** en docs, nombres, mensajes de commit y textos 
 ## 3. Cómo levantarlo
 
 Todo corre en Docker. El proyecto de Compose se llama `iaa` (volúmenes `iaa_pgdata` e `iaa_seaweeddata`).
+El `.env` es opcional: sin él, la web arranca en modo demo (fake guionado, selector de usuarios, `sembrar-demo` al
+arrancar). Con una base existente de un esquema viejo, la web frena: `make respaldar` y `make db-actualizar`.
 
 ```bash
-cp .env.example .env              # LLM_PROVIDER=fake corre sin clave
-docker compose build
-docker compose up -d              # app (sleep infinity), postgres, seaweedfs, mlflow
-make db-actualizar                # sobre una base existente; una vacía se crea sola en head
-make sembrar-demo                 # consorcios y usuarios inventados (demo-*), idempotente
-make web                          # http://127.0.0.1:8000 (servicio `web`, perfil web)
+docker compose up -d --build      # web en http://localhost:8000 + app, postgres, seaweedfs, mlflow
 ```
 
 | Servicio | Contenedor | Puerto (solo 127.0.0.1) |
 |---|---|---|
 | app (CLI, tests, web a mano) | `consorcio-app` | 8001 (web a mano) y 8002 (API del login, `make api`) |
-| web (`make web`) | `consorcio-web` | 8000 |
+| web (arranca con `docker compose up`) | `consorcio-web` | 8000 |
 | postgres 16 | `consorcio-postgres` | 5432 |
 | seaweedfs (S3 de PDFs crudos) | `consorcio-seaweedfs` | 8333 |
 | mlflow | `consorcio-mlflow` | 5000 |
