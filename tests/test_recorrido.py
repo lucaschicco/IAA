@@ -1,4 +1,4 @@
-"""Ninguna sección rota, por ningún canal (objetivo A de docs/producto/plan-tanda-perfiles.md).
+"""Ninguna sección rota, por ningún canal (objetivo A de docs/desarrollo/plan-tanda-perfiles.md).
 
 Es el crawler de la auditoría de QA del 20/11 pasado a pytest. Con los datos de `sembrar-demo` y actividad
 generada con el guion fake (reclamos, derivaciones, consultas, una solicitud resuelta y una revisión):

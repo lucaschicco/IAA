@@ -82,7 +82,7 @@ cross-encoder mmarco-mMiniLMv2-L12 (ONNX int8) para `extraer`.
 | e5 (τ 0,50) → Qwen3 1.7B + LoRA, imatrix + cross-encoder | — | 39 / 33 | 35 / 31 | **2** | ídem |
 | Qwen3 1.7B forzado, sin ajustar | 12 · 13 | 29 / 25 | — | — | `2026-11-29-lora-router.md` |
 
-Experimentos del router que se descartaron, todos sobre dev (`2026-11-29-papers-router.md` y `docs/bitacora.md`):
+Experimentos del router que se descartaron, todos sobre dev (`2026-11-29-papers-router.md` y `docs/desarrollo/bitacora.md`):
 
 - DSPy con Haiku: sin diferencia fuera del ruido.
 - LoRA sin calibrar: 3 bucles en `unidad`. Con imatrix, 0; con la imatrix genérica, 1.

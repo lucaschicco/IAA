@@ -58,7 +58,7 @@ class EvaluacionNoPermitida(ValueError):
 
 # Las mismas reglas de `guion_fake._intencion` (la primera que coincide gana; sin coincidencia, reglamento).
 # Copiadas y no importadas: el baseline queda fijo aunque cambie el guion de los tests. Se ajustan solo
-# mirando dev, y cada cambio se anota en docs/bitacora.md.
+# mirando dev, y cada cambio se anota en docs/desarrollo/bitacora.md.
 REGLAS_PALABRAS: list[tuple[tuple[str, ...], str]] = [
     (("expensa", "pagar", "gasto", "rubro"), "expensas"),
     (("documento",), "documentos"),

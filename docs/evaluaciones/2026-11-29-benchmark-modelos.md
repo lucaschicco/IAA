@@ -288,4 +288,4 @@ Dev de los locales en GPU. Tabla completa en `benchmark/tablas-test-gpu.md`.
 3. Las variantes de DSPy que mejoren en dev, una vez en test.
 4. La corrida D: latencia y RAM en la VM, o en esta PC con todo lo demás quieto si no hay acceso a la VM.
 5. El costo real de la VM por hora, para reemplazar el supuesto de US$ 0,10.
-6. La recomendación por tarea con la regla del plan, y el resumen en `docs/informe.md`.
+6. La recomendación por tarea con la regla del plan, y el resumen en `docs/resultados.md`.

@@ -7,7 +7,7 @@ descripcion: Instrucciones que recibe el modelo al transcribir páginas escanead
 # Skill de ingesta de documentos de consorcio
 
 Iterar este archivo es la forma de mejorar la extracción sin tocar código.
-Cada cambio tiene que atacar una falla observada; anotarla en `docs/bitacora.md`.
+Cada cambio tiene que atacar una falla observada; anotarla en `docs/desarrollo/bitacora.md`.
 
 | Versión | Cambio | Falla que atacó |
 |---|---|---|

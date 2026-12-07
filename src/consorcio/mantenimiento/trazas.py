@@ -1,5 +1,5 @@
-"""MLflow para las llamadas al modelo del mantenimiento: `docs/2026-12-01-spec-mlflow-mantenimiento.md` y
-`docs/2026-12-02-spec-mlflow-agente-mantenimiento.md`.
+"""MLflow para las llamadas al modelo del mantenimiento: `docs/desarrollo/2026-12-01-spec-mlflow-mantenimiento.md` y
+`docs/desarrollo/2026-12-02-spec-mlflow-agente-mantenimiento.md`.
 
 Cada llamada del módulo (el pedido al proveedor, la respuesta a un mensaje del proveedor, el aviso y la interpretación
 del reporte de la visita) corre dentro de `trazar_paso`:

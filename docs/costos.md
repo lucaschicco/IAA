@@ -1,7 +1,7 @@
 # Estimación del costo de operar el sistema (02/12/2026)
 
-Cuánto costaría tener un consorcio funcionando un mes, partiendo de lo que ya se midió. Los costos medidos están en el
-informe (§9) y en `docs/evaluaciones/`; acá se los combina con **supuestos de uso**, que están marcados como tales. La
+Cuánto costaría tener un consorcio funcionando un mes, partiendo de lo que ya se midió. Los costos medidos están en
+`docs/resultados.md` (§2) y en `docs/evaluaciones/`; acá se los combina con **supuestos de uso**, que están marcados como tales. La
 única forma de saber el uso real es medirlo con un consorcio en marcha: la tabla `turnos`, `gastos_modelo` y el CRM ya lo
 registran.
 
@@ -49,10 +49,10 @@ Todo con precios de lista. Precios de los modelos en `src/consorcio/config.py` (
 
 | Qué | Modelo | Costo medido | Fuente |
 |---|---|---|---|
-| Mensaje al agente (router y respuesta) | Claude Haiku 5.5 | 0,00037 USD por mensaje (0,0066 USD los 18 de test) | informe §9, `2026-11-29-agente-test.md` |
-| Consulta con cita (dos llamadas) | Claude Haiku 5.5 | 0,0008 a 0,0009 USD | informe §9 |
-| Ingesta de un PDF con texto | gemini-3.5-flash-lite | 0,0013 a 0,0037 USD por página; la liquidación de 16 páginas, 0,02 USD | informe §9 |
-| Ingesta de un PDF escaneado (visión) | gemini-3.5-flash-lite | 0,0025 a 0,0058 USD por página; el reglamento de 60 páginas, 0,17 USD | informe §9 |
+| Mensaje al agente (router y respuesta) | Claude Haiku 5.5 | 0,00037 USD por mensaje (0,0066 USD los 18 de test) | resultados §2, `2026-11-29-agente-test.md` |
+| Consulta con cita (dos llamadas) | Claude Haiku 5.5 | 0,0008 a 0,0009 USD | resultados §2 |
+| Ingesta de un PDF con texto | gemini-3.5-flash-lite | 0,0013 a 0,0037 USD por página; la liquidación de 16 páginas, 0,02 USD | resultados §2 |
+| Ingesta de un PDF escaneado (visión) | gemini-3.5-flash-lite | 0,0025 a 0,0058 USD por página; el reglamento de 60 páginas, 0,17 USD | resultados §2 |
 | Mensaje de un proveedor (mantenimiento) | Claude Haiku 5.5 | 0,00076 USD (0,0152 USD los 20 de test) | `2026-12-02-mantenimiento-test.md` |
 | Cierre de una visita (mantenimiento) | Claude Haiku 5.5 | 0,00015 USD (0,0016 USD los 11 de test) | `2026-12-02-mantenimiento-test.md` |
 
@@ -128,5 +128,5 @@ unos 95 consorcios en el escenario medio, o 34 en el alto. Twilio y el servidor 
 - **Modelos locales:** no se compararon en costo. Ahorrarían el gasto del modelo, que ya es la partida más chica, pero
   pedirían una VM con más memoria o con GPU, que es la partida más grande.
 - **El tiempo de la administración:** no hay datos de cuánto tarda hoy en responder una consulta, así que no se puede
-  calcular el ahorro (informe §9).
+  calcular el ahorro (`docs/resultados.md` §2).
 - **Impuestos y tipo de cambio:** todos los precios son en dólares, sin IVA.

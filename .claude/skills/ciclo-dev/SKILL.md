@@ -6,7 +6,7 @@ description: Ciclo de diagnóstico y corrección del agente en la partición dev
 
 # Ciclo de dev
 
-Spec: `docs/evaluaciones/2026-11-29-spec-ciclo-dev.md`. Leela antes de empezar si no la tenés en contexto.
+Spec: `docs/desarrollo/2026-11-29-spec-ciclo-dev.md`. Leela antes de empezar si no la tenés en contexto.
 
 El objetivo no es un número de aciertos: es encontrar causas y corregirlas sin sobreajustar 18 mensajes.
 Nunca fuerces un mensaje puntual.
@@ -69,7 +69,7 @@ Solo con una propuesta que la persona aprobó en esta conversación. Si no la ap
    `ciclo/<fecha>-<tema>` desde la rama actual.
 2. Escribí primero un test que muestre el problema y comprobá que **falla** con el código actual.
 3. Escribí el cambio. Si es un prompt (`skills/*/SKILL.md`): subí `version:`, agregá su fila a la tabla de
-   versiones con la falla que lo motivó y una entrada en `docs/bitacora.md`.
+   versiones con la falla que lo motivó y una entrada en `docs/desarrollo/bitacora.md`.
 4. `ruff check src tests` y los tests de los archivos tocados. Si algo falla, corregí y repetí.
 5. Con eso en verde, la suite completa (en dos mitades si hay poca memoria, ver `CLAUDE.md`).
 6. `python3 scripts/revisar_cambio.py --base <base>`.

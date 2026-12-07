@@ -10,7 +10,7 @@ El **router**: una llamada al modelo por mensaje que elige el camino (reglamento
 documentos, reclamo, derivar o fuera de alcance) y saca los datos que ese camino necesita (período,
 unidad, título del reclamo). Si elige mal, el sistema contesta otra cosa o le pasa trabajo a la
 administración. Hasta ahora solo se probó a mano una vez, el 02/11, con 16 frases y `gpt-oss:120b`
-(ver `docs/bitacora.md`): no hay un set con etiquetas ni un baseline. Los tests usan el router de la
+(ver `docs/desarrollo/bitacora.md`): no hay un set con etiquetas ni un baseline. Los tests usan el router de la
 demo (`agente/guion_fake.py`), que decide por palabras clave.
 
 ## Hipótesis
@@ -100,7 +100,7 @@ Haiku 5.5 y Gemini 2.5 Flash, como en la evaluación de consultas.
    así la memoria de una fila no influye en otra.
 3. Las dos configuraciones corren con el mismo modelo, la misma base de demo y en el mismo orden.
 4. Dev se corre todas las veces que haga falta. Cada cambio al prompt del router
-   (`skills/agente/SKILL.md`) o a las reglas del baseline se anota en `docs/bitacora.md`.
+   (`skills/agente/SKILL.md`) o a las reglas del baseline se anota en `docs/desarrollo/bitacora.md`.
 5. Test se corre una vez por configuración, con las versiones finales. Antes no se prueba, ni siquiera a
    mano en la web. Lo que salga se informa, gane quien gane.
 6. Los turnos se guardan con `origen='evaluacion'`, así no cuentan en el CRM.

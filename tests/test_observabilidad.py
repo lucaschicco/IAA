@@ -7,7 +7,7 @@
   anterior: `get_last_active_trace_id` se actualiza recién cuando termina el span raíz.
 - 28/11: los datos personales y la identidad se tapan antes de que el span salga hacia MLflow, y las
   trazas viejas, guardadas sin tapar, se borran con `borrar-trazas`
-  (docs/2026-11-27-spec-privacidad-trazas.md, casos 7 a 10).
+  (docs/desarrollo/2026-11-27-spec-privacidad-trazas.md, casos 7 a 10).
 
 Usa MLflow real, con sqlite en una carpeta temporal y nunca el del proyecto. Cada guion corre en otro
 proceso porque el autolog de LangChain y el destino de MLflow son globales: así no se filtran a los

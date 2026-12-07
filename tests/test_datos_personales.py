@@ -1,4 +1,4 @@
-"""Tapar datos personales antes de que lleguen a MLflow (docs/2026-11-27-spec-privacidad-trazas.md,
+"""Tapar datos personales antes de que lleguen a MLflow (docs/desarrollo/2026-11-27-spec-privacidad-trazas.md,
 opción B). Los patrones y los conocidos armados a mano no necesitan base de datos ni MLflow; leer los
 conocidos de Postgres sí (caso 6), y ese test borra la base de prueba."""
 import pytest

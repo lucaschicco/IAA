@@ -122,7 +122,7 @@ Revisa el diff de la rama contra su base y falla, con el motivo, si:
 - se tocó `datos/evaluacion/`, `src/consorcio/agente/evaluar.py` o `router_palabras`;
 - se borró o se cambió una fila de la tabla de versiones de un skill;
 - un archivo de `skills/` contiene el texto de un mensaje de dev, entero o 5 palabras seguidas;
-- cambió un `SKILL.md` sin subir su `version:`, o sin una entrada nueva en `docs/bitacora.md`.
+- cambió un `SKILL.md` sin subir su `version:`, o sin una entrada nueva en `docs/desarrollo/bitacora.md`.
 
 ## Bloqueos (hooks de Claude Code)
 

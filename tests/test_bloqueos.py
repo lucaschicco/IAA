@@ -1,4 +1,4 @@
-"""`.claude/hooks/bloqueos.py`: caso 12 de `docs/evaluaciones/2026-11-29-spec-ciclo-dev.md`. Cada bloqueo con
+"""`.claude/hooks/bloqueos.py`: caso 12 de `docs/desarrollo/2026-11-29-spec-ciclo-dev.md`. Cada bloqueo con
 un caso que frena y otro parecido que pasa."""
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ PASAN = [
     # 29/11: un heredoc que escribe la bitácora y menciona las rutas protegidas como texto
     "python3 - <<'EOF'\np.write_text(s + 'no se toca `src/consorcio/agente/evaluar.py` ni `.env`')\nEOF",
     "cp .env.example /tmp/ejemplo",
-    "echo 'el archivo .claude/sin-bloqueos lo crea una persona' >> docs/bitacora.md",
+    "echo 'el archivo .claude/sin-bloqueos lo crea una persona' >> docs/desarrollo/bitacora.md",
     "ls -la .claude/sin-bloqueos",
     "echo x > docs/evaluar.py.md",
 ]

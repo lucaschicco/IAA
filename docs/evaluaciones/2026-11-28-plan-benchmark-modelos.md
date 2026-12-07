@@ -173,7 +173,7 @@ y en `docs/evaluaciones/benchmark/<config>-<particion>.json`. Con eso se reprodu
 - el punto de equilibrio: cuántas consultas por mes necesita la VM para costar menos que Haiku;
 - la recomendación por tarea.
 
-El resumen pasa a la sección de evaluación y costos de `docs/informe.md`.
+El resumen pasa a la sección de evaluación y costos de `docs/resultados.md`.
 
 ## Regla de decisión (fijada antes de ver resultados)
 

@@ -27,7 +27,7 @@ de dev). Falla 1 de 18 mensajes, con categoría y evidencia en la traza. No hay 
   `resultados: []`, así que `hay_resultados` fue a `derivar` con el motivo "la búsqueda no encontró secciones
   relacionadas". La consulta no hizo ninguna llamada al modelo (`costo.llamadas = 0`). El reglamento de Los
   Robles habla de "animales" y el mensaje dice "perro": por palabras no hay coincidencia. Es la falla ya
-  anotada en la bitácora (02/11 y 21/11) y en `docs/TODO.md` §1.2.
+  anotada en la bitácora (02/11 y 21/11) y en `docs/desarrollo/TODO.md` §1.2.
 - **Cambio propuesto: ninguno en este ciclo.** La causa es de vocabulario de la búsqueda y está fuera del
   alcance del ciclo. Le corresponde la tarea P1 "Sinónimos o embeddings" del TODO (lista de sinónimos del
   dominio, pesos por título o embeddings con pgvector), que antes hay que medir contra el baseline con
