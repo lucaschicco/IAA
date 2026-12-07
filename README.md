@@ -11,7 +11,8 @@ Es un asistente para la administración de consorcios:
 
 Para ver cómo funciona hoy la prueba de concepto, con diagramas, el paso a paso de cada petición, números medidos
 y límites, leer [`docs/poc.md`](docs/poc.md). El módulo de mantenimiento está en
-[`docs/mantenimiento.md`](docs/mantenimiento.md), y el costo de operar el sistema, en [`docs/costos.md`](docs/costos.md).
+[`docs/mantenimiento.md`](docs/mantenimiento.md). Los resultados de la evaluación, en
+[`docs/resultados.md`](docs/resultados.md), y el costo de operar el sistema, en [`docs/costos.md`](docs/costos.md).
 
 ## Levantarlo en cualquier compu
 
@@ -119,7 +120,7 @@ con el módulo de mantenimiento.
 
 ## 2. Estado y próximos pasos
 
-La lista detallada de tareas, con lo que encontró el QA y su prioridad, está en [`docs/TODO.md`](docs/TODO.md).
+La lista detallada de tareas, con lo que encontró el QA y su prioridad, está en [`docs/desarrollo/TODO.md`](docs/desarrollo/TODO.md).
 
 **Datos**
 - [x] OCR del reglamento de copropiedad y las 4 actas (76 páginas escaneadas) (26/10). Falta revisarlo a mano
@@ -138,7 +139,7 @@ La lista detallada de tareas, con lo que encontró el QA y su prioridad, está e
 
 **Agente y canales**
 - [x] Router con reglamento, expensas, documentos, reclamo, derivar y fuera de alcance (01/11)
-- [x] Una base por consorcio, crudos en S3 y control de duplicados por hash y por período (01/11)
+- [x] Un solo Postgres separado por consorcio (`consorcio_id`), crudos en S3 y control de duplicados por hash y por período (01/11)
 - [x] Telegram: PDF → ingesta, texto → consulta, `/expensas` (congelado, sin router)
 - [x] Set de 36 mensajes para evaluar el router y `consorcio evaluar-agente`, que lo compara contra un router por
   palabras clave (23/11). Corrido en dev y una vez en test con Claude Haiku 5.5: intención 17 de 18 contra 10 de 18
@@ -155,7 +156,7 @@ La lista detallada de tareas, con lo que encontró el QA y su prioridad, está e
 - [x] Prueba de punta a punta con un consorcio nuevo y Claude Haiku 5.5: 31 de 47 correctas y 0 incorrectas (25/11)
 - [ ] Juez automático y casos de prueba a partir de las revisiones
 - [x] Datos personales tapados en las trazas de MLflow y comando para borrar las viejas
-  (`docs/2026-11-27-spec-privacidad-trazas.md`, 28/11)
+  (`docs/desarrollo/2026-11-27-spec-privacidad-trazas.md`, 28/11)
 
 - [x] Ver el PDF original de un documento desde `/documentos` (02/12)
 
@@ -170,8 +171,8 @@ La lista detallada de tareas, con lo que encontró el QA y su prioridad, está e
 
 **Cierre**
 - [x] Correr la evaluación sobre el set de test: consultas, agente y mantenimiento (29/11 y 02/12)
-- [x] Medir costos y tiempos para el informe (informe §9) y estimar el costo de operar (`docs/costos.md`)
-- [ ] Completar el informe y armar la presentación
+- [x] Medir costos y tiempos (`docs/resultados.md` §2) y estimar el costo de operar (`docs/costos.md`)
+- [x] Informe y presentación (se entregan por fuera del repo)
 
 ## 3. Stack
 
@@ -208,7 +209,8 @@ migraciones/            Alembic, de 0001_base a 0024_llamada_atendida
 tests/                  pytest con el proveedor fake (más de 900 funciones de test)
 scripts/e2e_web.py      prueba de punta a punta por HTTP contra la web levantada
 datos/                  normativa, documentos y expensas reales, facturas, evaluación (ver docs/fuentes.md)
-docs/                   poc, informe, bitácora, evaluaciones/, diseno/ (spec de la web), observabilidad, consigna
+docs/                   poc, resultados, costos, mantenimiento, evaluaciones/, diseno/ (spec de la web), observabilidad,
+                        consigna, propuesta/ y desarrollo/ (bitácora, TODO y specs internas)
 ```
 
 ## 5. Puesta en marcha
@@ -471,7 +473,7 @@ redirige a `/entrar`, salvo `/salud`, `/entrar`, `/registro` y los estáticos.
 - **MLflow** (http://localhost:5000, experimento `consorcio-ingesta`): runs con métricas y trazas GenAI de
   LangGraph. Qué se guarda y quién lo ve está en `docs/observabilidad.md`.
 - **Costo medido** con Claude Haiku 5.5: unos 0,0009 USD y 2,7 s por consulta con cita, y 0,00076 USD por mensaje
-  de un proveedor al agente de mantenimiento. Los números están en el informe §9, y la proyección mensual, en
+  de un proveedor al agente de mantenimiento. Los números están en `docs/resultados.md` §2, y la proyección mensual, en
   `docs/costos.md`.
 
 ### 8.7 Mantenimiento (`mantenimiento/`)
@@ -759,4 +761,7 @@ a los `docker compose exec` que llevan rutas.
 
 ## Integrantes
 
-Pendiente.
+- Lucas Chicco
+- Jessica Sandagorda
+- Daniela Volpellier
+- Joaquin Rodriguez Kalmbach

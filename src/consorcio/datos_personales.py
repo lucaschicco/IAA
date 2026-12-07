@@ -1,5 +1,5 @@
 """Tapar datos personales en un texto antes de mandarlo a MLflow (opción B de docs/observabilidad.md;
-spec en docs/2026-11-27-spec-privacidad-trazas.md).
+spec en docs/desarrollo/2026-11-27-spec-privacidad-trazas.md).
 
 Por patrón: mails, CUIT y CUIL, teléfonos, DNI, direcciones (después de "calle", "av.", "domicilio
 en"…) y nombres (después de "Sra.", "vecino", "propietaria"…). Además, los nombres y direcciones

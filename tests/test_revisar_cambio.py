@@ -1,4 +1,4 @@
-"""`scripts/revisar_cambio.py`: casos 7 a 11 de `docs/evaluaciones/2026-11-29-spec-ciclo-dev.md`, sobre
+"""`scripts/revisar_cambio.py`: casos 7 a 11 de `docs/desarrollo/2026-11-29-spec-ciclo-dev.md`, sobre
 repos de git armados en `tmp_path`."""
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def repo(tmp_path) -> tuple[Path, str]:
         "src/consorcio/agente/evaluar.py": "REGLAS = []\n",
         "src/consorcio/agente/nodos.py": "def f():\n    return 1\n",
         "tests/test_viejo.py": "def test_uno():\n    assert 1 == 1\n",
-        "docs/bitacora.md": "# Bitácora\n\n- 28/11 – algo.\n",
+        "docs/desarrollo/bitacora.md": "# Bitácora\n\n- 28/11 – algo.\n",
     }
     for ruta, contenido in archivos.items():
         (tmp_path / ruta).parent.mkdir(parents=True, exist_ok=True)
@@ -60,7 +60,7 @@ def editar(raiz: Path, ruta: str, viejo: str, nuevo: str) -> None:
 
 
 def anotar_bitacora(raiz: Path) -> None:
-    with open(raiz / "docs/bitacora.md", "a", encoding="utf-8") as f:
+    with open(raiz / "docs/desarrollo/bitacora.md", "a", encoding="utf-8") as f:
         f.write("- 29/11 – cambio del ciclo.\n")
 
 

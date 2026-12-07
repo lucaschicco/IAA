@@ -1,6 +1,6 @@
 """Hook `PreToolUse` de Claude Code para el ciclo de dev: frena por código lo que no se puede hacer.
 
-Spec: `docs/evaluaciones/2026-11-29-spec-ciclo-dev.md`. Se registra solo en `.claude/settings.local.json`
+Spec: `docs/desarrollo/2026-11-29-spec-ciclo-dev.md`. Se registra solo en `.claude/settings.local.json`
 de quien lo quiera (no se commitea), así no se les impone a los demás integrantes.
 
 Siempre:

@@ -109,7 +109,7 @@ decisión y ya está hecho (20/11).
 3. Ingesta: `texto.md` y `extraccion.json` se siguen subiendo completos al run.
 4. Las trazas viejas con datos reales se borran, con un comando que corre cada integrante en su máquina.
 
-El cómo está en `docs/2026-11-27-spec-privacidad-trazas.md`, aprobada antes del código, y quedó hecho
+El cómo está en `docs/desarrollo/2026-11-27-spec-privacidad-trazas.md`, aprobada antes del código, y quedó hecho
 el 28/11:
 
 - `src/consorcio/datos_personales.py` tapa por patrón y con los nombres y direcciones que ya están en
@@ -184,8 +184,8 @@ entero, y la respuesta no cambia. Los importes que escribe el sistema salen siem
 de 6 cifras o menos. Se eligió tapar de más: si la regla del DNI pidiera la palabra "DNI" delante, un
 documento escrito solo, como `12345678`, pasaría sin tapar.
 
-## Costo y latencia en el informe
+## Costo y latencia
 
-El costo y la latencia por tarea están en el informe (§9, 30/11). Salen de `turnos` (agente), de
+El costo y la latencia por tarea están en `docs/resultados.md` (§2, 30/11). Salen de `turnos` (agente), de
 `gastos_modelo` y de `documentos.costo_usd` (ingesta por documento).
 MLflow guarda el mismo detalle por nodo y sirve para revisar un caso puntual.

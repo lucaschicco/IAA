@@ -53,7 +53,7 @@ pero el resultado en ninguno. La traza de MLflow del caso 3 mostró la causa. An
 pagar de expensas en agosto?", el router devolvía `periodo: "2024-08"`, y las liquidaciones de la demo
 son de 2026. El router de palabras no completa el año y acertaba esos mismos casos.
 
-Arreglo, en el código y en el prompt (`docs/bitacora.md`, 29/11):
+Arreglo, en el código y en el prompt (`docs/desarrollo/bitacora.md`, 29/11):
 
 - en el código, `agente/nodos.py` usa el período del router solo si el año aparece en lo que escribió
   el vecino; si no aparece, busca la liquidación más reciente de ese mes;

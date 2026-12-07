@@ -1,6 +1,6 @@
 """Revisión automática del diff de un cambio del ciclo de dev, antes de commitearlo.
 
-Spec: `docs/evaluaciones/2026-11-29-spec-ciclo-dev.md`. Compara el árbol de trabajo (lo commiteado, lo que
+Spec: `docs/desarrollo/2026-11-29-spec-ciclo-dev.md`. Compara el árbol de trabajo (lo commiteado, lo que
 no y los archivos nuevos) contra `--base` y falla si el cambio:
 
 - modifica o borra una línea de un test existente (agregar tests sí se puede);
@@ -8,7 +8,7 @@ no y los archivos nuevos) contra `--base` y falla si el cambio:
   palabras);
 - borra o cambia una fila de la tabla de versiones de un skill;
 - copia en un skill 5 palabras seguidas de un mensaje de dev;
-- cambia un `SKILL.md` sin subir su `version:` o sin una entrada nueva en `docs/bitacora.md`.
+- cambia un `SKILL.md` sin subir su `version:` o sin una entrada nueva en `docs/desarrollo/bitacora.md`.
 
 Solo biblioteca estándar: corre igual en el Codespace y en el contenedor.
 
@@ -98,8 +98,8 @@ def revisar(raiz: Path, base: str) -> list[str]:
                 version_nueva = [linea for linea in c["mas"] if linea.startswith("version:")]
                 if not version_nueva or version_nueva == version_vieja:
                     motivos.append(f"{ruta}: cambia el skill sin subir `version:`")
-                if not todo.get("docs/bitacora.md", {}).get("mas"):
-                    motivos.append(f"{ruta}: cambia el skill sin una entrada nueva en docs/bitacora.md")
+                if not todo.get("docs/desarrollo/bitacora.md", {}).get("mas"):
+                    motivos.append(f"{ruta}: cambia el skill sin una entrada nueva en docs/desarrollo/bitacora.md")
     return motivos
 
 

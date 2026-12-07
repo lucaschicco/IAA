@@ -101,7 +101,7 @@ La observación del cierre no se mide: es texto libre.
    la primera corrida con un modelo. No se cambian mirando resultados de test.
 2. Test incluye 8 casos escritos por Daniela y no se le suman más. Las métricas se informan también por autor, porque
    los otros 23 los escribió Claude, que también escribe el baseline y el agente.
-3. Dev se corre todas las veces que haga falta. Cada cambio al prompt del agente se anota en `docs/bitacora.md`. El
+3. Dev se corre todas las veces que haga falta. Cada cambio al prompt del agente se anota en `docs/desarrollo/bitacora.md`. El
    baseline no se cambia más.
 4. Test se corre una sola vez por método, con la versión final, y no se ajusta nada mirándolo. Lo que salga se informa,
    gane quien gane. El baseline corre en test el mismo día que el agente.

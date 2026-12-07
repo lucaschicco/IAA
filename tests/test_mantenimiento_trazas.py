@@ -1,4 +1,4 @@
-"""MLflow en las llamadas al modelo del mantenimiento: `docs/2026-12-01-spec-mlflow-mantenimiento.md`."""
+"""MLflow en las llamadas al modelo del mantenimiento: `docs/desarrollo/2026-12-01-spec-mlflow-mantenimiento.md`."""
 from __future__ import annotations
 
 import sys
@@ -169,7 +169,7 @@ def test_trazas_es_un_modulo_sin_estado():
 
 
 # ------------------------------------------------------------------ la capa sobre el agente de Dani
-# `docs/2026-12-02-spec-mlflow-agente-mantenimiento.md`
+# `docs/desarrollo/2026-12-02-spec-mlflow-agente-mantenimiento.md`
 
 from dataclasses import replace  # noqa: E402
 

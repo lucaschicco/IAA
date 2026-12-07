@@ -34,7 +34,7 @@ Idioma del proyecto: **español** en docs, nombres, mensajes de commit y textos 
 | `tests/` | pytest (más de 900 funciones de test). Usan el proveedor `fake`: no gastan tokens |
 | `scripts/e2e_web.py` | Prueba de punta a punta contra la web levantada (carga masiva y preguntas como un navegador) |
 | `datos/` | Documentos **reales** del consorcio Mercedes 274, normativa, preguntas de evaluación (ver §9) |
-| `docs/` | `poc.md` (cómo funciona hoy), `informe.md`, `bitacora.md`, `evaluaciones/`, `diseno/` (spec de la web), `observabilidad.md`, `fuentes.md`, `consigna.md`, `propuesta/` |
+| `docs/` | `poc.md` (cómo funciona hoy), `resultados.md`, `costos.md`, `mantenimiento.md`, `evaluaciones/`, `desarrollo/` (bitácora, TODO, specs), `diseno/` (spec de la web), `observabilidad.md`, `fuentes.md`, `consigna.md`, `propuesta/` |
 | `docker-compose.yml`, `Dockerfile`, `Makefile` | Entorno: todo corre en Docker |
 
 ## 3. Cómo levantarlo
@@ -211,14 +211,14 @@ Grafos de LangGraph (estado tipado, nodos, aristas condicionales). Se dibujan co
 
 ## 10. Documentación que hay que mantener
 
-- `docs/bitacora.md`: una entrada con fecha ante cada decisión, falla o bloqueo relevante.
+- `docs/desarrollo/bitacora.md`: una entrada con fecha ante cada decisión, falla o bloqueo relevante.
 - `docs/poc.md`: diagramas y paso a paso. Actualizarlo cuando cambie un grafo, un canal o los resultados.
 - `docs/evaluaciones/`: un archivo por evaluación, con fecha. Los resultados tienen que poder reproducirse desde
   el repo.
-- `docs/TODO.md`: tareas pendientes con prioridad. Tildar al cerrar y sumar lo nuevo que encuentre el QA.
+- `docs/desarrollo/TODO.md`: tareas pendientes con prioridad. Tildar al cerrar y sumar lo nuevo que encuentre el QA.
 - `README.md`: referencia técnica y checklist de próximos pasos.
 - `src/LEEME.md`: mapa de módulos.
-- `docs/informe.md`: informe final, una sección por ítem de la consigna.
+- `docs/resultados.md`: evaluación, costos y límites medidos (el informe final se entrega por fuera del repo).
 
 ## 11. Git
 

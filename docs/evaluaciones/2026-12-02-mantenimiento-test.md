@@ -76,7 +76,7 @@ Claude escribió también el baseline y el agente (plan, regla 2).
 ## Dev y test
 
 - **Dev:** el agente dio 33 de 33 (skill 0.2.5), pero ese resultado está ajustado. La última línea del prompt salió de
-  mirar p09 en dev (`docs/bitacora.md`, 02/12), y antes se habían hecho dos cambios de medición también mirando dev (ver
+  mirar p09 en dev (`docs/desarrollo/bitacora.md`, 02/12), y antes se habían hecho dos cambios de medición también mirando dev (ver
   el plan).
 - **Test:** la medida que vale es la de test, 29 de 31 (28 de 31 en sentido estricto).
 - **Baseline:** pasa de 32 de 33 en dev a 18 de 31 en test, como anticipaba el plan: sus palabras clave se eligieron

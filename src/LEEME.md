@@ -7,7 +7,7 @@ Paquete `consorcio/` (se instala con `pip install -e .`; dentro de Docker ya est
 | `config.py` | Configuración desde `.env` (proveedor de modelo, umbrales de OCR, conexiones, precios) |
 | `llm.py` | Acceso al modelo independiente del proveedor (`google_genai`, `anthropic`, `openai`, `fake`) + contador de llamadas, tokens y costo |
 | `observabilidad.py` | Trazas en MLflow (opcional), con los datos personales tapados antes de salir (`_tapar_span`), `borrar_trazas` (`consorcio borrar-trazas`) y logging |
-| `datos_personales.py` | `tapar`: reemplaza mails, CUIT, teléfonos, DNI, direcciones y nombres antes de mandar un texto a MLflow, por patrón y con los nombres y direcciones que ya están en Postgres (`cargar_conocidos`, releídos cada 5 minutos). Spec en `docs/2026-11-27-spec-privacidad-trazas.md` |
+| `datos_personales.py` | `tapar`: reemplaza mails, CUIT, teléfonos, DNI, direcciones y nombres antes de mandar un texto a MLflow, por patrón y con los nombres y direcciones que ya están en Postgres (`cargar_conocidos`, releídos cada 5 minutos). Spec en `docs/desarrollo/2026-11-27-spec-privacidad-trazas.md` |
 | `cli.py` | Línea de comandos `consorcio ...`; junto con la evaluación, el único lugar que resuelve `CONSORCIO_POR_DEFECTO` |
 | `identidad.py` | `Identidad` inmutable y `resolver_identidad(sujeto_externo, consorcio_id)`, que falla sin membresía activa y junta los roles y unidades de esa persona en el consorcio (rol principal y UF); equipo de plataforma y última actividad. Agnóstico al login |
 | `auth/` | Login de Lucas: `cuentas.py` (autenticar con bloqueo, invitaciones), `seguridad.py` (Argon2, JWT), la API JSON (`app.py`, `make api`) y `alta.py` (alta de consorcios y unidades por terminal). Ver `auth/LEEME.md` |
@@ -26,4 +26,4 @@ El esquema de Postgres se versiona con Alembic en `migraciones/` (fuera del paqu
 
 Las instrucciones que recibe el modelo viven en `skills/ingesta/SKILL.md` (transcribir, clasificar, estructurar, liquidación), `skills/consulta/SKILL.md` (responder con cita) y `skills/agente/SKILL.md` (router), no en el código.
 
-Fuera del paquete, para el ciclo de dev (`docs/evaluaciones/2026-11-29-spec-ciclo-dev.md`): `scripts/revisar_cambio.py` (revisión automática del diff de un cambio), `.claude/hooks/bloqueos.py` (hook de Claude Code; cada integrante lo registra en su `.claude/settings.local.json` si lo quiere) y `.claude/skills/ciclo-dev/SKILL.md` (`/ciclo-dev diagnosticar` y `/ciclo-dev aplicar`).
+Fuera del paquete, para el ciclo de dev (`docs/desarrollo/2026-11-29-spec-ciclo-dev.md`): `scripts/revisar_cambio.py` (revisión automática del diff de un cambio), `.claude/hooks/bloqueos.py` (hook de Claude Code; cada integrante lo registra en su `.claude/settings.local.json` si lo quiere) y `.claude/skills/ciclo-dev/SKILL.md` (`/ciclo-dev diagnosticar` y `/ciclo-dev aplicar`).

@@ -13,7 +13,7 @@ Dev se corrió antes de cerrar la revisión (experimento LoRA) y se volvió a pu
    cada fila dice por qué tiene esa etiqueta.
 3. Si un caso no se puede decidir, reemplazarlo por uno claro de la misma intención, el mismo estilo y la misma
    partición. No moverlo de partición.
-4. Anotar la revisión en `docs/bitacora.md`: quién la hizo, la fecha y qué se cambió.
+4. Anotar la revisión en `docs/desarrollo/bitacora.md`: quién la hizo, la fecha y qué se cambió.
 
 ## Distribución
 

@@ -1,4 +1,4 @@
-"""Elevar a la administración (objetivo C de docs/producto/plan-tanda-perfiles.md): el botón bajo cada respuesta
+"""Elevar a la administración (objetivo C de docs/desarrollo/plan-tanda-perfiles.md): el botón bajo cada respuesta
 del chat (`POST /chat/elevar`) y el mensaje directo desde Mis solicitudes (`POST /mis-solicitudes`).
 
 Datos inventados de `sembrar-demo`, proveedor fake con `FAKE_GUIONADO`."""

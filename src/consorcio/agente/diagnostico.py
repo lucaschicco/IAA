@@ -1,6 +1,6 @@
 """`consorcio diagnosticar-agente`: la causa de cada falla de una corrida de `evaluar-agente` en dev.
 
-Spec: `docs/evaluaciones/2026-11-29-spec-ciclo-dev.md` (parte A1). Sin modelo: cada fila que falla recibe
+Spec: `docs/desarrollo/2026-11-29-spec-ciclo-dev.md` (parte A1). Sin modelo: cada fila que falla recibe
 una categoría por reglas, con la salida del paso `router` de su traza de MLflow y, de Postgres, el error del
 turno y el motivo de la consulta. Las propuestas de cambio las agrega después Claude, en la sesión
 (`/ciclo-dev diagnosticar`), en la sección del informe que este comando deja preparada y no pisa.

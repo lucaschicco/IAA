@@ -1,4 +1,4 @@
-"""`consorcio diagnosticar-agente`: casos 1 a 6 de `docs/evaluaciones/2026-11-29-spec-ciclo-dev.md`."""
+"""`consorcio diagnosticar-agente`: casos 1 a 6 de `docs/desarrollo/2026-11-29-spec-ciclo-dev.md`."""
 from __future__ import annotations
 
 import json
