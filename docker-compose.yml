@@ -1,19 +1,32 @@
 # Nombre fijo: los volúmenes (iaa_pgdata, iaa_seaweeddata) no dependen de cómo se llame la carpeta del repo.
 name: iaa
 
+# Lo que comparten app, web y bot. El .env es opcional: sin él, todo corre en modo demo (LLM_PROVIDER=fake, sin
+# clave). Las conexiones apuntan a los servicios de esta red; cada valor se puede pisar desde el .env.
+x-app: &app
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    POSTGRES_URL: ${POSTGRES_URL:-postgresql+psycopg://consorcio:consorcio@postgres:5432/consorcio}
+    S3_ENDPOINT_URL: ${S3_ENDPOINT_URL-http://seaweedfs:8333}
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:-consorcio}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:-consorcio123}
+    MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI-http://mlflow:5000}
+  volumes:
+    - .:/app
+  working_dir: /app
+  depends_on:
+    seaweedfs:
+      condition: service_healthy
+    postgres:
+      condition: service_healthy
+
 services:
   app:
-    build: .
+    <<: *app
     container_name: consorcio-app
-    env_file: .env
-    volumes:
-      - .:/app
-    working_dir: /app
-    depends_on:
-      seaweedfs:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
     # Solo en la máquina local. 8001: la web demo que se levanta a mano dentro de `app`.
     # 8002: la API JSON del login (`make api`); antes compartía el 8001 y chocaba con la demo.
     # El puerto nuevo se publica al recrear el contenedor (`docker compose up -d app`).
@@ -25,31 +38,28 @@ services:
   # Bot de Telegram. Tiene perfil para que `docker compose up -d` no lo levante sin token:
   # `make bot` (= docker compose --profile bot up -d bot), `make bot-logs`, `make bot-down`.
   bot:
-    build: .
+    <<: *app
     container_name: consorcio-bot
     profiles: ["bot"]
-    env_file: .env
-    volumes:
-      - .:/app
-    working_dir: /app
-    depends_on:
-      seaweedfs:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
     restart: unless-stopped
     command: consorcio bot
 
-  # Web de pruebas. Con perfil, como el bot: `docker compose up -d` no la levanta.
-  # `make web`, `make web-logs`, `make web-down`. Solo se publica en la máquina local.
+  # Web. Arranca con `docker compose up` (también `make web`) en http://localhost:8000, solo en la máquina local.
+  # Siembra los consorcios y usuarios demo (idempotente; SEMBRAR_DEMO=false lo saltea) y, sin .env, entra con el
+  # selector de usuarios demo y las respuestas guionadas del modelo fake: no hace falta ninguna clave.
   web:
-    build: .
+    <<: *app
     container_name: consorcio-web
-    profiles: ["web"]
-    env_file: .env
-    volumes:
-      - .:/app
-    working_dir: /app
+    environment:
+      POSTGRES_URL: ${POSTGRES_URL:-postgresql+psycopg://consorcio:consorcio@postgres:5432/consorcio}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL-http://seaweedfs:8333}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-consorcio}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-consorcio123}
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI-http://mlflow:5000}
+      FAKE_GUIONADO: ${FAKE_GUIONADO:-true}
+      WEB_SELECTOR_USUARIOS: ${WEB_SELECTOR_USUARIOS:-true}
+      MANTENIMIENTO_DEMO: ${MANTENIMIENTO_DEMO:-true}
+      SEMBRAR_DEMO: ${SEMBRAR_DEMO:-true}
     depends_on:
       seaweedfs:
         condition: service_healthy
@@ -60,8 +70,14 @@ services:
         condition: service_started
         required: false
     ports:
-      - "127.0.0.1:8000:8000"
-    command: uvicorn --factory consorcio.web.app:crear_app --host 0.0.0.0 --port 8000
+      - "127.0.0.1:${WEB_PUERTO:-8000}:8000"
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - |
+        if [ "$$SEMBRAR_DEMO" = "true" ]; then consorcio sembrar-demo; fi
+        exec uvicorn --factory consorcio.web.app:crear_app --host 0.0.0.0 --port 8000
 
   postgres:
     image: postgres:16

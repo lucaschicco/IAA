@@ -13,6 +13,35 @@ Para ver cómo funciona hoy la prueba de concepto, con diagramas, el paso a paso
 y límites, leer [`docs/poc.md`](docs/poc.md). El módulo de mantenimiento está en
 [`docs/mantenimiento.md`](docs/mantenimiento.md), y el costo de operar el sistema, en [`docs/costos.md`](docs/costos.md).
 
+## Levantarlo en cualquier compu
+
+Solo hace falta [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows o macOS) o Docker con
+Compose v2 (Linux). No hace falta `.env`, ni `make`, ni ninguna clave:
+
+```bash
+git clone https://github.com/lucaschicco/IAA
+cd IAA
+docker compose up -d --build
+```
+
+Abrir **http://localhost:8000** y elegir un usuario en "Modo desarrollo". Por ejemplo, Pablo Propietario para el chat
+o Daniela Administradora para la bandeja y el mantenimiento. La primera vez tarda unos minutos en construir la
+imagen. Al arrancar, la web crea la base y siembra dos consorcios inventados (Las Palmeras y Los Robles).
+
+Sin clave, el modelo es `fake`: contesta con un guion, para recorrer la web sin gastar. Para respuestas reales,
+crear un `.env` con el proveedor y la clave, y recrear la web con `docker compose up -d web`:
+
+```bash
+LLM_PROVIDER=anthropic
+LLM_MODEL=claude-haiku-5-5
+LLM_MODEL_VISION=claude-haiku-5-5
+ANTHROPIC_API_KEY=...
+```
+
+`docker compose down` apaga todo, y los datos quedan en los volúmenes. `docker compose down -v` los borra. Si el
+puerto 8000 está ocupado: `WEB_PUERTO=8080 docker compose up -d`. El detalle de servicios y variables está en la
+sección 5.
+
 ## Índice
 
 1. [Cómo funciona](#1-cómo-funciona)
@@ -187,11 +216,16 @@ docs/                   poc, informe, bitácora, evaluaciones/, diseno/ (spec de
 Hace falta Docker con Compose v2. `make` es opcional: sin él, usar el comando equivalente del `Makefile`.
 
 ```bash
-cp .env.example .env        # con LLM_PROVIDER=fake corre sin clave
-docker compose build
-docker compose up -d        # app, postgres, seaweedfs, mlflow
+cp .env.example .env        # opcional: sin .env corre en modo demo, sin clave
+docker compose up -d --build   # web, app, postgres, seaweedfs, mlflow
 make test && make lint
 ```
+
+El `.env` es opcional. Sin él, las conexiones apuntan a los servicios de Compose y la web arranca en modo demo:
+`FAKE_GUIONADO`, `WEB_SELECTOR_USUARIOS` y `MANTENIMIENTO_DEMO` valen `true` salvo que el `.env` diga otra cosa.
+Al arrancar, la web corre `consorcio sembrar-demo` (idempotente); con `SEMBRAR_DEMO=false` no lo hace. Una base
+vacía se crea sola en head. Una base existente con un esquema viejo frena la web con el comando a correr
+(`make db-actualizar`, después de `make respaldar`).
 
 El proyecto de Compose se llama `iaa`. Los volúmenes `iaa_pgdata` e `iaa_seaweeddata` no dependen del nombre de la
 carpeta.
@@ -199,7 +233,7 @@ carpeta.
 | Servicio | Contenedor | Puerto | Para qué |
 |---|---|---|---|
 | `app` | `consorcio-app` | 127.0.0.1:8001, 8002 | CLI, tests, web a mano (8001) y API del login (8002). Corre `sleep infinity` y monta el repo en `/app` |
-| `web` (perfil `web`) | `consorcio-web` | 127.0.0.1:8000 | `make web` |
+| `web` | `consorcio-web` | 127.0.0.1:8000 (`WEB_PUERTO`) | La web. Arranca con `docker compose up` y siembra la demo |
 | `bot` (perfil `bot`) | `consorcio-bot` | — | `make bot` |
 | `postgres` | `consorcio-postgres` | 5432 | Base `consorcio` y la de tests, `consorcio_test` |
 | `seaweedfs` | `consorcio-seaweedfs` | 127.0.0.1:8333 | Bucket S3 de PDF originales |
@@ -571,7 +605,8 @@ El método, los criterios y los resultados de las rondas 1 a 5 están en
 
 ## 11. Probarlo por la web
 
-Para probarla sin clave ni datos reales, agregar al `.env`:
+Sin clave ni datos reales alcanza con `docker compose up -d` (ver "Levantarlo en cualquier compu"). Sin `.env`, la
+web ya arranca con estos valores; si el `.env` los define, mandan los del `.env`:
 
 ```bash
 LLM_PROVIDER=fake
@@ -579,11 +614,8 @@ FAKE_GUIONADO=true           # sin esto, el fake deriva casi todo
 WEB_SELECTOR_USUARIOS=true   # usuarios demo sin contraseña; solo desarrollo, nunca expuesto a una red
 ```
 
-```bash
-make db-actualizar           # con una base existente, después de make respaldar
-make sembrar-demo            # sin modelo, sin bucket y sin datos/
-make web                     # http://127.0.0.1:8000
-```
+La web corre `sembrar-demo` al arrancar (sin modelo, sin bucket y sin `datos/`). Con una base de antes de la
+última migración: `make respaldar`, `make db-actualizar` y `docker compose up -d web`.
 
 `sembrar-demo` crea dos consorcios inventados, `demo-palmeras` y `demo-robles`, cada uno con reglamento, acta, dos
 liquidaciones, tres proveedores y cuatro mantenimientos programados. Se puede correr de nuevo sin duplicar nada: una
